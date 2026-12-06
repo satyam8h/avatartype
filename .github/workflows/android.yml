@@ -53,6 +53,29 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk "dist/Avatartype-dev-${short_sha}.apk"
           echo "short_sha=${short_sha}" >> "$GITHUB_OUTPUT"
 
+      # Guards for promises the app makes: no network access, and the suggestion engine and its
+      # dictionary are really inside the APK.
+      - name: Check APK contents
+        run: |
+          set -euo pipefail
+          apk=$(ls dist/*.apk)
+          aapt2=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/aapt2
+          "$aapt2" dump permissions "$apk" | tee permissions.txt
+          if grep -q "android.permission.INTERNET'" permissions.txt; then
+            echo "::error::The APK requests the INTERNET permission. Avatartype promises no network access."
+            exit 1
+          fi
+          unzip -l "$apk" > contents.txt
+          for abi in arm64-v8a armeabi-v7a x86 x86_64; do
+            grep -q "lib/$abi/libavatartype_latinime.so" contents.txt \
+              || { echo "::error::libavatartype_latinime.so missing for $abi"; exit 1; }
+          done
+          grep -q "assets/ime/dict/latinime/main_en.dict" contents.txt \
+            || { echo "::error::English dictionary missing from the APK"; exit 1; }
+          unzip -p "$apk" 'classes*.dex' | grep -aq "Lcom/android/inputmethod/latin/BinaryDictionary;" \
+            || { echo "::error::Suggestion engine glue classes missing from the APK"; exit 1; }
+          echo "APK checks passed"
+
       - uses: actions/upload-artifact@v4
         with:
           name: Avatartype-dev-${{ steps.apk.outputs.short_sha }}
