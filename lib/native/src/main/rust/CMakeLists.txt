@@ -1,3 +1,4 @@
+# Modified by Avatartype (2026): also builds the LatinIME engine library.
 cmake_minimum_required(VERSION 3.22)
 
 project(florisboard)
@@ -53,6 +54,13 @@ add_custom_target(
 )
 
 add_dependencies(fl_native fl_native_rust_build)
+
+# Avatartype: AOSP LatinIME suggestion engine, built as its own shared library
+# (libavatartype_latinime.so), see libnative/latinime/CMakeLists.txt.
+add_subdirectory(
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../libnative/latinime
+    ${CMAKE_CURRENT_BINARY_DIR}/latinime
+)
 
 # TODO: check if there's a better way than allowing multiple symbol definitions
 target_link_libraries(fl_native

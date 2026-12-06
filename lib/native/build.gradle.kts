@@ -3,6 +3,9 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 /*
  * Copyright (C) 2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): builds the LatinIME engine library, Java glue sources and
+ * keep rules for it.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -37,10 +40,11 @@ android {
 
     defaultConfig {
         minSdk = projectMinSdk.toInt()
+        consumerProguardFiles("consumer-rules.pro")
 
         externalNativeBuild {
             cmake {
-                targets("fl_native")
+                targets("fl_native", "latinime")
                 arguments(
                     "-DCMAKE_ANDROID_API=$minSdk",
                 )
@@ -74,7 +78,7 @@ android {
     sourceSets {
         maybeCreate("main").apply {
             java {
-                srcDirs("src/main/kotlin")
+                srcDirs("src/main/kotlin", "src/main/java")
             }
         }
     }

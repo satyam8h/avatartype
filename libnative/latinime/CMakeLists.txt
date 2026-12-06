@@ -1,9 +1,16 @@
+# Modified by Avatartype (2026): builds a shared JNI library (libavatartype_latinime.so) that the
+# Java glue in lib/native loads on its own, instead of a static library linked into fl_native;
+# no -Werror (toolchain upgrades must not break the build); always optimized; 16 KB page aligned.
 cmake_minimum_required(VERSION 4.0)
 
-add_library(latinime STATIC)
+add_library(latinime SHARED)
+set_target_properties(latinime PROPERTIES
+    OUTPUT_NAME "avatartype_latinime"
+    CXX_STANDARD 17
+    CXX_STANDARD_REQUIRED ON
+)
 
 target_compile_options(latinime PRIVATE
-    "-Werror"
     "-Wall"
     "-Wextra"
     "-Weffc++"
@@ -24,7 +31,16 @@ target_compile_options(latinime PRIVATE
     "-Wno-unused-function"
     # To allow for VLAs on the stack
     "-Wno-vla"
+    "-Wno-vla-cxx-extension"
+    # Debug builds of the app would otherwise compile the engine with -O0 and type slowly.
+    "-O2"
 )
+
+if(ANDROID)
+    target_link_libraries(latinime PRIVATE log)
+    # Android 15+ devices may use 16 KB memory pages; Google Play requires aligned libraries.
+    target_link_options(latinime PRIVATE "-Wl,-z,max-page-size=16384")
+endif()
 
 target_include_directories(latinime PRIVATE src)
 
