@@ -1,6 +1,12 @@
 # Avatartype: build plan
 
-Version 1, 6 December 2026. Copyright (C) 2026 The Avatartype authors. All rights reserved.
+Version 2, 6 December 2026 (updated after Phase 2, session 1). Copyright (C) 2026 The Avatartype authors. All rights reserved.
+
+## Status
+
+- Phase 0 done. Phase 2 moved ahead of Phase 1 at the owner's request.
+- Phase 2, session 1 done: English word suggestions and spell checking from the AOSP engine.
+- Next: Phase 2, session 2 (autocorrect).
 
 ## The goal
 
@@ -25,8 +31,8 @@ Avatartype is FlorisBoard v0.6.0-alpha02 (January 2026), rebranded. That is the 
 - Space-bar and delete-key swipe gestures; keys for arrows, select, copy and paste, undo and redo
 - No internet permission
 
-**Missing**
-- Autocorrect and word suggestions. There are none at all: the code returns an empty list.
+**Missing** (as found in FlorisBoard; see Phase 2 for what's been added since)
+- Autocorrect and word suggestions. There were none at all: the code returned an empty list.
 - Spell checking: placeholder only
 - Next-word prediction
 - Voice typing: the mic key only switches to another voice keyboard
@@ -74,13 +80,14 @@ Avatartype is FlorisBoard v0.6.0-alpha02 (January 2026), rebranded. That is the 
 
 ## Phase 2: the typing brain (the hard 80%)
 
-1. Add the AOSP LatinIME suggestion engine (C++, Apache-2.0), which Gboard grew out of. FlorisBoard already copied the Android 16 QPR2 sources on its branch `feat/add-latinime-word-prediction` (commit `fd525aa9`). Reuse that, then write the Kotlin connection by porting the original AOSP classes (`BinaryDictionary`, `ProximityInfo`, `DicTraverseSession`). Take them from AOSP, never from HeliBoard or OpenBoard, which are GPL.
-2. Dictionaries: start with the AOSP word lists (check their notice files before release). English first, then Hindi and Hinglish.
-3. Make `ime/nlp/latin/LatinLanguageProvider.kt` return real suggestions and real spell checks.
+1. ✅ Add the AOSP LatinIME suggestion engine (C++, Apache-2.0), which Gboard grew out of. Done in session 1: the Android 16 QPR2 sources from FlorisBoard's branch `feat/add-latinime-word-prediction` are built as `libavatartype_latinime.so`, with Java glue ported from AOSP (never from HeliBoard or OpenBoard, which are GPL).
+2. Dictionaries: ✅ AOSP English main dictionary (version 54). Still to do: Hindi and Hinglish. The AOSP dictionary has no word-pair data.
+3. ✅ `ime/nlp/latin/LatinLanguageProvider.kt` returns real suggestions and spell checks (English only).
+   - Still rough: typo correction uses estimated QWERTY key positions, not your real touch points, and the typed word isn't offered when it's not in the dictionary.
 4. Autocorrect rules: confidence thresholds, undo with backspace, never correct inside code mode, URLs or email addresses.
-5. Learn your words and phrases on the phone only.
+5. Learn your words and phrases on the phone only. This is also how next-word prediction will work, because the AOSP dictionary has no word-pair data.
 6. Swipe typing: feed it from the same dictionaries, improve scoring, and test with recorded swipes.
-7. Measure everything: time from key press to letter, suggestion time (target under 20 ms), memory use.
+7. Measure everything: time from key press to letter, suggestion time (target under 20 ms), memory use. Desktop measurement: about 2 ms per suggestion lookup (`tools/latinime-hosttest/run.sh`).
 
 **Blunt expectation:** with the AOSP engine we can get close to Gboard on common English typing. Matching Gboard's swipe accuracy is not guaranteed. Google has years of data from billions of users.
 
@@ -117,5 +124,6 @@ No internet permission means large models must ship with the app, or come in som
 
 ## Next steps
 
-1. Install the dev APK, use it as your main keyboard for a day, and note everything that feels worse than Gboard.
-2. Next session: Phase 1 clipboard items 1–5, one at a time, each tested on your phone.
+1. Install the dev APK, type in English for a day, and note where suggestions feel wrong or slow compared with Gboard.
+2. Next session (Phase 2, session 2): autocorrect on space, undo with backspace, show the typed word, use real touch positions.
+3. Then Phase 1 (clipboard and code mode).
