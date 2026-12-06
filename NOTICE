@@ -1,0 +1,17 @@
+Avatartype
+Copyright 2026 The Avatartype authors
+
+This product is derived from FlorisBoard
+(https://github.com/florisboard/florisboard), version v0.6.0-alpha02
+(commit 0ea0481c40616b0fd6eb4cd09c57521181b9a4b6),
+Copyright 2020-2026 The FlorisBoard Contributors,
+licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Files taken from FlorisBoard that Avatartype has changed carry a
+"Modified by Avatartype" notice near the top of the file.
+
+Avatartype is not affiliated with or endorsed by the FlorisBoard project.
+The name "FlorisBoard" is used only to identify where the code came from.
+
+Third-party libraries bundled in the app, and their licenses, are listed in
+the app under Settings > About > Third-party licenses.
