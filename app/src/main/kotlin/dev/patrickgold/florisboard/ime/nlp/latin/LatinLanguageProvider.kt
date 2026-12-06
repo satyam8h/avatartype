@@ -1,6 +1,9 @@
 /*
  * Copyright (C) 2022-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): real word suggestions and spell checking from the AOSP LatinIME
+ * engine with its English dictionary (replaces the empty placeholder and the demo spelling results).
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -17,6 +20,7 @@
 package dev.patrickgold.florisboard.ime.nlp.latin
 
 import android.content.Context
+import com.avatartype.latinime.SuggestionEngine
 import dev.patrickgold.florisboard.appContext
 import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.editor.EditorContent
@@ -24,58 +28,127 @@ import dev.patrickgold.florisboard.ime.nlp.SpellingProvider
 import dev.patrickgold.florisboard.ime.nlp.SpellingResult
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.SuggestionProvider
+import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
 import dev.patrickgold.florisboard.lib.devtools.flogDebug
+import dev.patrickgold.florisboard.lib.devtools.flogError
+import dev.patrickgold.florisboard.lib.devtools.flogInfo
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import org.florisboard.lib.android.readText
 import org.florisboard.lib.kotlin.guardedByLock
+import java.io.File
+import java.util.Locale
 
 class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProvider {
     companion object {
         // Default user ID used for all subtypes, unless otherwise specified.
         // See `ime/core/Subtype.kt` Line 210 and 211 for the default usage
         const val ProviderId = "org.florisboard.nlp.providers.latin"
+
+        // Avatartype: the AOSP English main dictionary ships in the APK assets and is copied out
+        // once, because the native engine memory-maps a real file. Bump DictVersion whenever the
+        // asset changes, so the old copy gets replaced.
+        private const val DictAssetPath = "ime/dict/latinime/main_en.dict"
+        private const val DictVersion = "aosp-54"
+        private const val DictDirName = "latinime"
+        private const val EngineLanguage = "en"
     }
 
     private val appContext by context.appContext()
 
+    // Word list used by glide typing (unchanged from FlorisBoard).
     private val wordData = guardedByLock { mutableMapOf<String, Int>() }
     private val wordDataSerializer = MapSerializer(String.serializer(), Int.serializer())
+
+    private val engineGuard = Mutex()
+    private var engine: SuggestionEngine? = null
+    private var engineLoadFailed = false
 
     override val providerId = ProviderId
 
     override suspend fun create() {
-        // Here we initialize our provider, set up all things which are not language dependent.
+        // Nothing language-independent to set up.
     }
 
-    override suspend fun preload(subtype: Subtype) = withContext(Dispatchers.IO) {
-        // Here we have the chance to preload dictionaries and prepare a neural network for a specific language.
-        // Is kept in sync with the active keyboard subtype of the user, however a new preload does not necessary mean
-        // the previous language is not needed anymore (e.g. if the user constantly switches between two subtypes)
+    override suspend fun preload(subtype: Subtype) {
+        withContext(Dispatchers.IO) {
+            wordData.withLock { wordData ->
+                if (wordData.isEmpty()) {
+                    // Here we use readText() because the test dictionary is a json dictionary
+                    val rawData = appContext.assets.readText("ime/dict/data.json")
+                    val jsonData = Json.decodeFromString(wordDataSerializer, rawData)
+                    wordData.putAll(jsonData)
+                }
+            }
+            getEngine(subtype)
+        }
+    }
 
-        // To read a file from the APK assets the following methods can be used:
-        // appContext.assets.open()
-        // appContext.assets.reader()
-        // appContext.assets.bufferedReader()
-        // appContext.assets.readText()
-        // To copy an APK file/dir to the file system cache (appContext.cacheDir), the following methods are available:
-        // appContext.assets.copy()
-        // appContext.assets.copyRecursively()
-
-        // The subtype we get here contains a lot of data, however we are only interested in subtype.primaryLocale and
-        // subtype.secondaryLocales.
-
-        wordData.withLock { wordData ->
-            if (wordData.isEmpty()) {
-                // Here we use readText() because the test dictionary is a json dictionary
-                val rawData = appContext.assets.readText("ime/dict/data.json")
-                val jsonData = Json.decodeFromString(wordDataSerializer, rawData)
-                wordData.putAll(jsonData)
+    /**
+     * The suggestion engine for this subtype, or null if its language has no dictionary yet or the engine can't
+     * start. Never throws: a broken engine must not take the keyboard down with it.
+     */
+    private suspend fun getEngine(subtype: Subtype): SuggestionEngine? {
+        if (subtype.primaryLocale.language != EngineLanguage) {
+            return null
+        }
+        return engineGuard.withLock {
+            val current = engine
+            if (current != null || engineLoadFailed) {
+                current
+            } else {
+                val opened = openEngine()
+                engine = opened
+                engineLoadFailed = opened == null
+                opened
             }
         }
+    }
+
+    private suspend fun openEngine(): SuggestionEngine? = withContext(Dispatchers.IO) {
+        try {
+            if (!SuggestionEngine.isNativeAvailable()) {
+                flogError { "Suggestion engine library not available: ${SuggestionEngine.getNativeLoadError()}" }
+                return@withContext null
+            }
+            val dictFile = ensureDictionaryFile()
+            val opened = SuggestionEngine.open(dictFile, Locale.ENGLISH)
+            if (opened == null) {
+                flogError { "Could not open dictionary ${dictFile.path}" }
+            } else {
+                flogInfo { "Suggestion engine ready (${dictFile.length()} bytes dictionary)" }
+            }
+            opened
+        } catch (e: Throwable) {
+            flogError { "Failed to start the suggestion engine: $e" }
+            null
+        }
+    }
+
+    private fun ensureDictionaryFile(): File {
+        val dir = File(appContext.noBackupFilesDir, DictDirName)
+        val target = File(dir, "main_en-$DictVersion.dict")
+        if (target.isFile && target.length() > 0) {
+            return target
+        }
+        dir.mkdirs()
+        // Remove copies from older dictionary versions.
+        dir.listFiles()?.forEach { file ->
+            if (file != target) {
+                file.delete()
+            }
+        }
+        val tmp = File(dir, "${target.name}.tmp")
+        appContext.assets.open(DictAssetPath).use { input ->
+            tmp.outputStream().use { output -> input.copyTo(output) }
+        }
+        check(tmp.renameTo(target)) { "Could not move dictionary into place" }
+        return target
     }
 
     override suspend fun spell(
@@ -87,14 +160,19 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         allowPossiblyOffensive: Boolean,
         isPrivateSession: Boolean,
     ): SpellingResult {
-        return when (word.lowercase()) {
-            // Use typo for typing errors
-            "typo" -> SpellingResult.typo(arrayOf("typo1", "typo2", "typo3"))
-            // Use grammar error if the algorithm can detect this. On Android 11 and lower grammar errors are visually
-            // marked as typos due to a lack of support
-            "gerror" -> SpellingResult.grammarError(arrayOf("grammar1", "grammar2", "grammar3"))
-            // Use valid word for valid input
-            else -> SpellingResult.validWord()
+        val engine = getEngine(subtype) ?: return SpellingResult.validWord()
+        if (word.isBlank() || word.any { !it.isLetter() && it != '\'' && it != '’' && it != '-' }) {
+            // Numbers, codes, emails etc. aren't spell checked.
+            return SpellingResult.validWord()
+        }
+        return withContext(Dispatchers.Default) {
+            if (engine.isValidWord(word)) {
+                SpellingResult.validWord()
+            } else {
+                val textBefore = if (precedingWords.isEmpty()) "" else precedingWords.joinToString(" ") + " "
+                val result = engine.spell(word, textBefore, maxSuggestionCount, !allowPossiblyOffensive)
+                SpellingResult.typo(result.candidates.map { it.word }.toTypedArray())
+            }
         }
     }
 
@@ -105,25 +183,34 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         allowPossiblyOffensive: Boolean,
         isPrivateSession: Boolean,
     ): List<SuggestionCandidate> {
-        return emptyList()
-        /*val word = content.composingText.ifBlank { "next" }
-        val suggestions = buildList {
-            for (n in 0 until maxCandidateCount) {
-                add(WordSuggestionCandidate(
-                    text = "$word$n",
-                    secondaryText = if (n % 2 == 1) "secondary" else null,
-                    confidence = 0.5,
-                    isEligibleForAutoCommit = false,//n == 0 && word.startsWith("auto"),
-                    // We set ourselves as the source provider so we can get notify events for our candidate
-                    sourceProvider = this@LatinLanguageProvider,
-                ))
-            }
+        val composing = content.composingText
+        // No next-word predictions yet: the AOSP main dictionary has no word-pair data.
+        if (composing.isBlank()) {
+            return emptyList()
         }
-        return suggestions*/
+        val engine = getEngine(subtype) ?: return emptyList()
+        val textBefore = if (content.localComposing.isValid) {
+            content.text.substring(0, content.localComposing.start.coerceIn(0, content.text.length))
+        } else {
+            content.textBeforeSelection
+        }
+        val result = withContext(Dispatchers.Default) {
+            engine.suggest(composing, textBefore, maxCandidateCount, !allowPossiblyOffensive)
+        }
+        val count = result.candidates.size
+        return result.candidates.mapIndexed { index, candidate ->
+            WordSuggestionCandidate(
+                text = candidate.word,
+                confidence = (count - index).toDouble() / count,
+                // Autocorrect comes in a later step; for now suggestions are only shown.
+                isEligibleForAutoCommit = false,
+                isEligibleForUserRemoval = false,
+                sourceProvider = this@LatinLanguageProvider,
+            )
+        }
     }
 
     override suspend fun notifySuggestionAccepted(subtype: Subtype, candidate: SuggestionCandidate) {
-        // We can use flogDebug, flogInfo, flogWarning and flogError for debug logging, which is a wrapper for Logcat
         flogDebug { candidate.toString() }
     }
 
@@ -145,7 +232,9 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     }
 
     override suspend fun destroy() {
-        // Here we have the chance to de-allocate memory and finish our work. However this might never be called if
-        // the app process is killed (which will most likely always be the case).
+        engineGuard.withLock {
+            engine?.close()
+            engine = null
+        }
     }
 }

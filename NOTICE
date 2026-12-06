@@ -13,5 +13,12 @@ Files taken from FlorisBoard that Avatartype has changed carry a
 Avatartype is not affiliated with or endorsed by the FlorisBoard project.
 The name "FlorisBoard" is used only to identify where the code came from.
 
+This product includes the Android Open Source Project's LatinIME keyboard
+engine (native/jni sources, android16-qpr2-release, in libnative/latinime and
+the Java glue in lib/native/src/main/java) and its English main dictionary
+(main_en.dict, dictionary version 54),
+Copyright The Android Open Source Project,
+licensed under the Apache License, Version 2.0.
+
 Third-party libraries bundled in the app, and their licenses, are listed in
 the app under Settings > About > Third-party licenses.
