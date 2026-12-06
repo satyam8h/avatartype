@@ -1,6 +1,9 @@
 /*
  * Copyright (C) 2022-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): backported upstream fix florisboard#3303
+ * (cap clipboard display text at 5000 chars so very long clips no longer crash the view).
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -27,6 +30,7 @@ import android.provider.BaseColumns
 import android.provider.MediaStore.Images.Media
 import android.provider.OpenableColumns
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.database.getStringOrNull
 import androidx.core.net.toUri
@@ -104,6 +108,8 @@ data class ClipboardItem @OptIn(ExperimentalSerializationApi::class) constructor
          */
         private val TEXT_PLAIN = listOf("text/plain")
         private val MEDIA_PROJECTION = arrayOf(OpenableColumns.DISPLAY_NAME)
+        // Display-only cap. Pasting always uses the full `text`, never this preview.
+        private const val CLIPBOARD_TEXT_MAX_DISPLAY_LENGTH = 5000
 
         const val FLORIS_CLIP_LABEL = "florisboard/clipboard_item"
 
@@ -187,7 +193,7 @@ data class ClipboardItem @OptIn(ExperimentalSerializationApi::class) constructor
     @Composable
     inline fun displayText(): String {
         val context = LocalContext.current
-        return displayText(context)
+        return remember(this) { displayText(context) }
     }
 
     fun displayText(context: Context): String {
@@ -231,7 +237,11 @@ data class ClipboardItem @OptIn(ExperimentalSerializationApi::class) constructor
 
     fun stringRepresentation(): String {
         return when {
-            text != null -> text
+            text != null -> if (text.length > CLIPBOARD_TEXT_MAX_DISPLAY_LENGTH) {
+                text.take(CLIPBOARD_TEXT_MAX_DISPLAY_LENGTH) + Typography.ellipsis
+            } else {
+                text
+            }
             uri != null -> "(Image) $uri"
             else -> "#ERROR"
         }
