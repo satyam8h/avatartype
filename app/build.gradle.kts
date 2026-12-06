@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2022-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): app ID, app names, dev signing config.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -72,7 +74,9 @@ android {
     }
 
     defaultConfig {
-        applicationId = "dev.patrickgold.florisboard"
+        // Avatartype app ID. Kotlin packages keep the upstream `dev.patrickgold.florisboard`
+        // namespace on purpose, so upstream fixes can still be cherry-picked cleanly.
+        applicationId = "com.avatartype.keyboard"
         minSdk = projectMinSdk.toInt()
         targetSdk = projectTargetSdk.toInt()
         versionCode = projectVersionCode.toInt()
@@ -110,8 +114,21 @@ android {
         compose = true
     }
 
+    signingConfigs {
+        // DEV-ONLY key, committed on purpose so every CI build of the debug app can be
+        // installed over the previous one without losing settings or clipboard history.
+        // NEVER use this key for Play Store / public releases.
+        create("dev") {
+            storeFile = file("avatartype-dev.keystore")
+            storePassword = "avatartype-dev"
+            keyAlias = "avatartype-dev"
+            keyPassword = "avatartype-dev"
+        }
+    }
+
     buildTypes {
         named("debug") {
+            signingConfig = signingConfigs.getByName("dev")
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug+${getGitCommitHash(short = true).get()}"
 
@@ -121,7 +138,7 @@ android {
             resValue("mipmap", "floris_app_icon", "@mipmap/ic_app_icon_debug")
             resValue("mipmap", "floris_app_icon_round", "@mipmap/ic_app_icon_debug_round")
             resValue("drawable", "floris_app_icon_foreground", "@drawable/ic_app_icon_debug_foreground")
-            resValue("string", "floris_app_name", "FlorisBoard Debug")
+            resValue("string", "floris_app_name", "Avatartype Dev")
         }
 
         create("beta") {
@@ -135,7 +152,7 @@ android {
             resValue("mipmap", "floris_app_icon", "@mipmap/ic_app_icon_beta")
             resValue("mipmap", "floris_app_icon_round", "@mipmap/ic_app_icon_beta_round")
             resValue("drawable", "floris_app_icon_foreground", "@drawable/ic_app_icon_beta_foreground")
-            resValue("string", "floris_app_name", "FlorisBoard Beta")
+            resValue("string", "floris_app_name", "Avatartype Beta")
         }
 
         named("release") {
@@ -160,7 +177,7 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += listOf("release")
 
-            resValue("string", "floris_app_name", "FlorisBoard Bench")
+            resValue("string", "floris_app_name", "Avatartype Bench")
         }
     }
 

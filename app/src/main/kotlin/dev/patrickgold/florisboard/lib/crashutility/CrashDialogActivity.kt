@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2020-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): app name in crash reports.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -85,7 +87,7 @@ class CrashDialogActivity : ComponentActivity() {
         }
         errorReport.apply {
             appendLine("#### Environment information")
-            appendLine("- FlorisBoard $versionName (${BuildConfig.VERSION_CODE})")
+            appendLine("- Avatartype $versionName (${BuildConfig.VERSION_CODE}), based on FlorisBoard v0.6.0-alpha02")
             appendLine("- Device: ${Devtools.getDeviceName()}")
             appendLine("- Android: ${Devtools.getAndroidVersion()}")
             appendLine()
