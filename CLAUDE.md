@@ -46,6 +46,21 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
   updates install over each other. Release signing is not set up. Never use the dev key
   for the Play Store.
 
+## Suggestion engine
+
+- The AOSP LatinIME C++ engine lives in `libnative/latinime` and is built as
+  `libavatartype_latinime.so` (second target of `lib/native/src/main/rust/CMakeLists.txt`).
+- Java glue is in `lib/native/src/main/java`. The `com.android.inputmethod.*` class names, native
+  method signatures and `WordInputEventForPersonalization` field names are fixed by the engine's
+  `RegisterNatives` tables: don't rename or change them, or the library won't load.
+  `com.avatartype.latinime.SuggestionEngine` is the API the app uses
+  (`ime/nlp/latin/LatinLanguageProvider.kt`).
+- English dictionary: `app/src/main/assets/ime/dict/latinime/main_en.dict` (AOSP version 54,
+  see `docs/dictionaries.md`). It has no word-pair data, so next-word prediction needs another
+  source (e.g. learning from the user). Bump `DictVersion` in `LatinLanguageProvider` if it changes.
+- Test engine or glue changes on the desktop first, it takes seconds instead of a 10-minute CI
+  build: `tools/latinime-hosttest/run.sh` (needs CMake >= 4, e.g. `pip install cmake`).
+
 ## Owner
 
 - Works from an Android phone and tests by installing the dev-latest APK.
