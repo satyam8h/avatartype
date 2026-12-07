@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): key preview is a compact rounded bubble (app-icon corners) with a large letter.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -16,7 +18,12 @@
 
 package dev.patrickgold.florisboard.ime.popup
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredHeight
@@ -27,6 +34,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import dev.patrickgold.florisboard.ime.keyboard.Key
@@ -38,10 +50,14 @@ import org.florisboard.lib.snygg.SnyggSelector
 import org.florisboard.lib.snygg.ui.SnyggBox
 import org.florisboard.lib.snygg.ui.SnyggColumn
 import org.florisboard.lib.snygg.ui.SnyggIcon
+import org.florisboard.lib.snygg.ui.rememberSnyggThemeQuery
 import org.florisboard.lib.snygg.ui.SnyggRow
 import org.florisboard.lib.snygg.ui.SnyggText
 
 val GlobalStateNumPopupsShowing = MutableStateFlow(0)
+
+/** Avatartype: corner radius of the key preview bubble, rounded like an app icon. */
+private val PopupBubbleShape = RoundedCornerShape(percent = 30)
 
 @Composable
 fun PopupBaseBox(
@@ -57,29 +73,36 @@ fun PopupBaseBox(
         }
     }
 
-    SnyggBox(
-        elementName = FlorisImeUi.KeyPopupBox.elementName,
-        attributes = attributes,
-        modifier = modifier,
+    // Avatartype: a compact, very round bubble with a big letter (Gboard-like), instead of a tall box
+    // reaching down over the key. Colours still come from the theme.
+    val style = rememberSnyggThemeQuery(FlorisImeUi.KeyPopupBox.elementName, attributes)
+    val themeFontSize = style.fontSize(default = 22.sp)
+    val fontSize = if (themeFontSize.isSp) (themeFontSize.value * 1.5f).sp else 32.sp
+    Box(
+        modifier = modifier
+            .shadow(elevation = 3.dp, shape = PopupBubbleShape)
+            .background(style.background(default = Color.DarkGray), PopupBubbleShape),
     ) {
         key.label?.let { label ->
-            SnyggBox(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(key.visibleBounds.height.toDp())
-                    .align(Alignment.TopCenter),
-            ) {
-                SnyggText(
-                    modifier = Modifier.align(Alignment.Center),
-                    text = label,
-                )
-            }
+            BasicText(
+                modifier = Modifier.align(Alignment.Center),
+                text = label,
+                style = TextStyle(
+                    color = style.foreground(default = Color.White),
+                    fontSize = fontSize,
+                ),
+                maxLines = 1,
+                softWrap = false,
+            )
         }
         if (shouldIndicateExtendedPopups) {
             SnyggIcon(
                 elementName = FlorisImeUi.KeyPopupExtendedIndicator.elementName,
                 attributes = attributes,
-                modifier = Modifier.align(Alignment.CenterEnd),
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 2.dp)
+                    .size(16.dp),
                 imageVector = Icons.Default.MoreHoriz,
             )
         }

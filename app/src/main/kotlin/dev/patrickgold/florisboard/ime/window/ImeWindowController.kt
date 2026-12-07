@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2025-2026 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): keeps the gesture-start spec during resizing (smooth resize preview).
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -417,6 +419,14 @@ class ImeWindowController(
         val version: StateFlow<Int>
             field = MutableStateFlow(0)
 
+        /**
+         * Avatartype: window spec at the start of the running resize gesture, or null. While set, the
+         * keyboard keeps its layout from that moment and is only scaled to the new size (cheap), instead of
+         * being laid out again for every finger movement. See [Modifier.resizePreview].
+         */
+        val resizeBaseSpec: StateFlow<ImeWindowSpec?>
+            field = MutableStateFlow(null)
+
         private fun syncFromPrefs() {
             version.update { it + 1 }
         }
@@ -427,6 +437,7 @@ class ImeWindowController(
         }
 
         fun disable() {
+            resizeBaseSpec.value = null
             state.value = EditorState.INACTIVE
             syncFromPrefs()
         }
@@ -476,10 +487,12 @@ class ImeWindowController(
 
         fun beginResizeGesture(): ImeWindowSpec {
             state.value = EditorState.ACTIVE_RESIZE_GESTURE
+            resizeBaseSpec.value = activeWindowSpec.value
             return activeWindowSpec.value
         }
 
         fun endResizeGesture(spec: ImeWindowSpec) {
+            resizeBaseSpec.value = null
             var keepEnabled = true
             updateWindowConfig { config ->
                 when (spec) {
@@ -503,6 +516,7 @@ class ImeWindowController(
         }
 
         fun cancelGesture() {
+            resizeBaseSpec.value = null
             state.value = EditorState.INACTIVE
             syncFromPrefs()
         }

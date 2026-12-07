@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): row heights frozen during a resize gesture.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -119,10 +121,13 @@ fun ProvideKeyboardRowBaseHeight(content: @Composable () -> Unit) {
     val windowController = LocalWindowController.current
     val density = LocalDensity.current
 
-    val windowSpec by windowController.activeWindowSpec.collectAsState()
+    val activeWindowSpec by windowController.activeWindowSpec.collectAsState()
+    // Avatartype: while resizing, keep the gesture-start heights; the window scales the result instead.
+    val resizeBaseSpec by windowController.editor.resizeBaseSpec.collectAsState()
 
     val heights by remember {
         derivedStateOf {
+            val windowSpec = resizeBaseSpec ?: activeWindowSpec
             val rowHeight = windowSpec.calcRowHeight(windowSpec.props.keyboardHeight)
             val smartbarRowHeight = windowSpec.calcSmartbarRowHeight(windowSpec.props.keyboardHeight)
             rowHeight to smartbarRowHeight

@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2025-2026 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): smooth resize preview (content scaled instead of re-laid-out during the gesture).
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -78,6 +80,11 @@ import org.florisboard.lib.snygg.ui.SnyggBox
 import org.florisboard.lib.snygg.ui.SnyggIcon
 import org.florisboard.lib.snygg.ui.SnyggIconButton
 import org.florisboard.lib.snygg.ui.rememberSnyggThemeQuery
+import androidx.compose.ui.composed
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.graphics.TransformOrigin
+import kotlin.math.roundToInt
 
 /**
  * The main entry point of the IME user interface. This includes the keyboard itself, devtools overlays,
@@ -222,7 +229,8 @@ private fun ImeInnerWindow() {
             },
         allowClip = false,
     ) {
-        Column {
+        val resizeBaseSpec by windowController.editor.resizeBaseSpec.collectAsState()
+        Column(modifier = Modifier.resizePreview(resizeBaseSpec, windowSpec)) {
             when (state.imeUiMode) {
                 ImeUiMode.TEXT -> TextInputLayout()
                 ImeUiMode.MEDIA -> ProvideActualLayoutDirection { MediaInputLayout() }
@@ -388,6 +396,40 @@ private fun BoxScope.OneHandedPanel(spec: ImeWindowSpec.Fixed) {
                         attributes = attributes,
                     )
                 }
+            }
+        }
+    }
+}
+
+/**
+ * Avatartype: smooth live resizing. While a resize gesture runs ([baseSpec] != null), the content keeps the
+ * size it had when the gesture started (so the keyboard isn't laid out again for every finger movement)
+ * and is drawn scaled to the new size. When the gesture ends, it is laid out once at the final size.
+ */
+private fun Modifier.resizePreview(baseSpec: ImeWindowSpec?, liveSpec: ImeWindowSpec): Modifier = composed {
+    val lastSize = remember { IntArray(2) }
+    layout { measurable, constraints ->
+        val frozenWidth = lastSize[0]
+        val frozenHeight = lastSize[1]
+        if (baseSpec == null || frozenWidth <= 0 || frozenHeight <= 0 || !constraints.hasBoundedWidth) {
+            val placeable = measurable.measure(constraints)
+            if (baseSpec == null) {
+                lastSize[0] = placeable.width
+                lastSize[1] = placeable.height
+            }
+            return@layout layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+        }
+        val placeable = measurable.measure(Constraints.fixed(frozenWidth, frozenHeight))
+        // Height follows the keyboard height ratio (smartbar included approximately, it snaps when done).
+        val baseHeight = baseSpec.props.keyboardHeight.value
+        val ratio = if (baseHeight > 0f) liveSpec.props.keyboardHeight.value / baseHeight else 1f
+        val targetWidth = constraints.maxWidth
+        val targetHeight = (frozenHeight * ratio).roundToInt().coerceIn(constraints.minHeight, constraints.maxHeight)
+        layout(targetWidth, targetHeight) {
+            placeable.placeWithLayer(0, 0) {
+                transformOrigin = TransformOrigin(0f, 0f)
+                scaleX = targetWidth.toFloat() / frozenWidth
+                scaleY = targetHeight.toFloat() / frozenHeight
             }
         }
     }
