@@ -6,6 +6,7 @@ Version 2, 6 December 2026 (updated after Phase 2, session 1). Copyright (C) 202
 
 - Phase 0 done. Phase 2 moved ahead of Phase 1 at the owner's request.
 - Phase 2, session 1 done: English word suggestions and spell checking from the AOSP engine.
+- Owner requests (7 Dec): Gboard-sized emojis; "Keyboard photo" (own picture as background) in Settings > Theme.
 - Next: Phase 2, session 2 (autocorrect).
 
 ## The goal
