@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2020-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): applies the user's keyboard photo to the active theme.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -105,6 +107,7 @@ class ThemeManager(context: Context) {
             previewThemeId,
             previewThemeInfo,
             configurationChangeCounter,
+            prefs.theme.photoBackground.asFlow(),
         ) {}.collectIn(scope) {
             updateActiveTheme()
         }
@@ -123,7 +126,7 @@ class ThemeManager(context: Context) {
         val activeName = evaluateActiveThemeName()
         val cachedInfo = cachedThemeInfos.find { it.name == activeName }
         if (cachedInfo != null) {
-            _activeThemeInfo.value = cachedInfo
+            _activeThemeInfo.value = withPhoto(cachedInfo)
             return@withLock
         }
         val themeExt = extensionManager.getExtensionById(activeName.extensionId) as? ThemeExtension
@@ -150,7 +153,7 @@ class ThemeManager(context: Context) {
             onSuccess = { newStylesheet ->
                 val newInfo = ThemeInfo(activeName, themeConfig, newStylesheet, loadedDir, null)
                 cachedThemeInfos.add(newInfo)
-                _activeThemeInfo.value = newInfo
+                _activeThemeInfo.value = withPhoto(newInfo)
             },
             onFailure = { cause ->
                 _activeThemeInfo.value = ThemeInfo.DEFAULT.copy(
@@ -158,6 +161,11 @@ class ThemeManager(context: Context) {
                 )
             },
         )
+    }
+
+    /** Avatartype: lays the user's keyboard photo (if any) under the theme. */
+    private fun withPhoto(info: ThemeInfo): ThemeInfo {
+        return PhotoBackground.applyTo(appContext, info, prefs.theme.photoBackground.get())
     }
 
     private fun evaluateActiveThemeName(): ExtensionComponentName {

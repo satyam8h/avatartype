@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): "Keyboard photo" setting.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -20,10 +22,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Brightness2
 import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.ColorLens
+import androidx.compose.material.icons.filled.HideImage
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.WbTwilight
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
@@ -34,6 +42,7 @@ import dev.patrickgold.florisboard.app.Routes
 import dev.patrickgold.florisboard.app.enumDisplayEntriesOf
 import dev.patrickgold.florisboard.app.ext.AddonManagementReferenceBox
 import dev.patrickgold.florisboard.app.ext.ExtensionListScreenType
+import dev.patrickgold.florisboard.ime.theme.PhotoBackground
 import dev.patrickgold.florisboard.ime.theme.ThemeManager
 import dev.patrickgold.florisboard.ime.theme.ThemeMode
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
@@ -45,6 +54,8 @@ import dev.patrickgold.jetpref.datastore.ui.ListPreference
 import dev.patrickgold.jetpref.datastore.ui.LocalTimePickerPreference
 import dev.patrickgold.jetpref.datastore.ui.Preference
 import dev.patrickgold.jetpref.datastore.ui.isMaterialYou
+import kotlinx.coroutines.launch
+import org.florisboard.lib.android.showLongToast
 import org.florisboard.lib.color.ColorMappings
 import org.florisboard.lib.compose.stringRes
 
@@ -120,6 +131,47 @@ fun ThemeScreen() = FlorisScreen {
                 }
             }
         )
+
+        // Avatartype: own picture as keyboard background, like Gboard's "My image" themes.
+        val photoVersion by prefs.theme.photoBackground.observeAsState()
+        val scope = rememberCoroutineScope()
+        val photoErrorText = stringRes(R.string.pref__theme__photo__error)
+        val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    PhotoBackground.import(context, uri).fold(
+                        onSuccess = { version -> prefs.theme.photoBackground.set(version) },
+                        onFailure = { cause ->
+                            context.showLongToast("$photoErrorText ${cause.message ?: cause}")
+                        },
+                    )
+                }
+            }
+        }
+        Preference(
+            icon = Icons.Default.Image,
+            title = stringRes(R.string.pref__theme__photo__label),
+            summary = if (photoVersion.isBlank()) {
+                stringRes(R.string.pref__theme__photo__summary_none)
+            } else {
+                stringRes(R.string.pref__theme__photo__summary_set)
+            },
+            onClick = {
+                pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
+        )
+        if (photoVersion.isNotBlank()) {
+            Preference(
+                icon = Icons.Default.HideImage,
+                title = stringRes(R.string.pref__theme__photo__remove),
+                onClick = {
+                    scope.launch {
+                        prefs.theme.photoBackground.set("")
+                        PhotoBackground.delete(context)
+                    }
+                },
+            )
+        }
 
         AddonManagementReferenceBox(type = ExtensionListScreenType.EXT_THEME)
     }

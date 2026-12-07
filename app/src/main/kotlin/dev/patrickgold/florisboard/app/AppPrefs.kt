@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): word suggestions on by default.
+ * Modified by Avatartype (2026): word suggestions on by default; keyboard photo setting.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -747,6 +747,11 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         val editorLevel = enum(
             key = "theme__editor_level",
             default = SnyggLevel.ADVANCED,
+        )
+        // Avatartype: version id of the user's keyboard photo ("" = no photo), see PhotoBackground.
+        val photoBackground = string(
+            key = "theme__photo_background",
+            default = "",
         )
     }
 

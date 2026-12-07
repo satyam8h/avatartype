@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2022-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): larger emojis in the emoji panel, like Gboard.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -106,8 +108,9 @@ import org.florisboard.lib.snygg.ui.rememberSnyggThemeQuery
 import kotlin.math.ceil
 
 private val EmojiCategoryValues = EmojiCategory.entries
-private val EmojiBaseWidth = 42.dp
-private val EmojiDefaultFontSize = 22.sp
+// Avatartype: Gboard-sized emojis (8 per row on a typical phone, was 10).
+private val EmojiBaseWidth = 50.dp
+private val EmojiDefaultFontSize = 32.sp
 
 private val VariantsTriangleShapeLtr = GenericShape { size, _ ->
     moveTo(x = size.width, y = 0f)
