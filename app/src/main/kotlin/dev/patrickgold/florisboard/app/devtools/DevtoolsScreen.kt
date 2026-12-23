@@ -70,6 +70,11 @@ fun DevtoolsScreen() = FlorisScreen {
             summary = "Measure how fast the keyboard reacts on this phone",
             onClick = { navController.navigate(Routes.Devtools.TypingLab) },
         )
+        Preference(
+            title = "Typing check",
+            summary = "Compare Avatartype with another keyboard, and see what autocorrect has changed",
+            onClick = { navController.navigate(Routes.Devtools.TypingCheck) },
+        )
 
         PreferenceGroup(title = stringRes(R.string.devtools__title)) {
             SwitchPreference(

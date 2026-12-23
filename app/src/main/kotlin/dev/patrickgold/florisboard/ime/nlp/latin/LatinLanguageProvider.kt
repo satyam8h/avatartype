@@ -27,6 +27,8 @@ package dev.patrickgold.florisboard.ime.nlp.latin
 import android.content.Context
 import androidx.core.os.UserManagerCompat
 import com.avatartype.latinime.SuggestionEngine
+import com.avatartype.latinime.TapHabit
+import com.avatartype.latinime.Taps
 import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
@@ -34,6 +36,7 @@ import dev.patrickgold.florisboard.appContext
 import dev.patrickgold.florisboard.editorInstance
 import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.editor.EditorContent
+import dev.patrickgold.florisboard.ime.lab.CorrectionList
 import dev.patrickgold.florisboard.ime.lab.TypingLab
 import dev.patrickgold.florisboard.ime.nlp.SpellingProvider
 import dev.patrickgold.florisboard.ime.nlp.SpellingResult
@@ -89,6 +92,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         // What was learned from the user. In noBackupFilesDir, so it never leaves the phone with a backup.
         private const val LearnedDirName = "learned"
         private const val LearnedFileName = "words.txt"
+        private const val TapHabitFileName = "taps.txt"
         private const val DamagedFileName = "words-damaged.txt"
         private const val SaveDelayMs = 3_000L
         private const val EngineLanguage = "en"
@@ -107,9 +111,13 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     private var engine: SuggestionEngine? = null
 
     /** The latest answer of the engine for a word at the cursor. */
-    private class Answer(val word: String, val textBefore: String, val autocorrection: String?)
+    private class Answer(val word: String, val textBefore: String, val autocorrection: String?, val isKnownWord: Boolean)
     @Volatile
     private var lastAnswer: Answer? = null
+    /** Where the user's fingers usually land. */
+    private val tapHabit = TapHabit()
+    private val tapHabitFile: File
+        get() = File(File(appContext.noBackupFilesDir, LearnedDirName), TapHabitFileName)
     /** Words the user took back. The engine knows them too, but only a moment later. */
     private val rejectedWords = ConcurrentHashMap.newKeySet<String>()
     private var engineLoadFailed = false
@@ -179,6 +187,11 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
             if (opened == null) {
                 flogError { "Could not open dictionary ${dictFile.path}" }
             } else {
+                try {
+                    if (tapHabitFile.isFile) tapHabit.load(tapHabitFile.readText())
+                } catch (e: IOException) {
+                    flogError { "The tap habit can't be read: $e" }
+                }
                 if (!opened.loadLearned(learnedFile)) {
                     flogError { "The learned words can't be read, starting again" }
                     learnedFile.renameTo(File(learnedFile.parentFile, DamagedFileName))
@@ -261,7 +274,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         engine.setHinglishEnabled(prefs.suggestion.hinglishEnabled.get())
         engine.setCapitalizing(prefs.correction.autoCapitalization.get())
         val textBefore = textBeforeWord(content)
-        val taps = editorInstance.taps.of(composing)
+        val taps = tapHabit.corrected(composing, editorInstance.taps.of(composing))
         val result = withContext(Dispatchers.Default) {
             TypingLab.timeEngine {
                 engine.suggest(composing, textBefore, maxCandidateCount, !allowPossiblyOffensive, taps)
@@ -271,7 +284,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
             isAutocorrectWanted(content, textBefore) && composing.lowercase() !in rejectedWords
         }
         if (composing.isNotEmpty()) {
-            lastAnswer = Answer(composing, textBefore, result.autocorrection)
+            lastAnswer = Answer(composing, textBefore, result.autocorrection, result.isTypedWordValid)
         }
         val count = result.candidates.size
         val candidates = result.candidates.mapIndexedTo(mutableListOf()) { index, candidate ->
@@ -324,13 +337,29 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         if (word.isBlank() || subtype.primaryLocale.language != EngineLanguage) return null
         val textBefore = textBeforeWord(content)
         if (!isAutocorrectWanted(content, textBefore) || word.lowercase() in rejectedWords) return null
-        lastAnswer?.let { if (it.word == word && it.textBefore == textBefore) return it.autocorrection }
-        val engine = engine ?: return null
-        val taps = editorInstance.taps.of(word)
-        val answer = saveScope.async(Dispatchers.Default) {
-            engine.suggest(word, textBefore, 4, prefs.suggestion.blockPossiblyOffensive.get(), taps).autocorrection
+        val rawTaps = editorInstance.taps.of(word)
+        lastAnswer?.let { answer ->
+            if (answer.word == word && answer.textBefore == textBefore) {
+                learnTaps(word, answer, rawTaps)
+                return answer.autocorrection
+            }
         }
-        return runBlocking { withTimeoutOrNull(MaxAutocorrectWaitMs) { answer.await() } }
+        val engine = engine ?: return null
+        val taps = tapHabit.corrected(word, rawTaps)
+        val pending = saveScope.async(Dispatchers.Default) {
+            val result = engine.suggest(word, textBefore, 4, prefs.suggestion.blockPossiblyOffensive.get(), taps)
+            Answer(word, textBefore, result.autocorrection, result.isTypedWordValid)
+        }
+        val answer = runBlocking { withTimeoutOrNull(MaxAutocorrectWaitMs) { pending.await() } } ?: return null
+        learnTaps(word, answer, rawTaps)
+        return answer.autocorrection
+    }
+
+    /** Learns where the fingers land from a word that is known, or that has a clear correction. */
+    private fun learnTaps(word: String, answer: Answer, taps: Taps.Offsets?) {
+        if (!editorInstance.isLearningAllowed) return
+        val meant = answer.autocorrection ?: if (answer.isKnownWord) word else return
+        tapHabit.learn(word, meant, taps)
     }
 
     /** The user took back a correction: this word is left alone from now on. */
@@ -382,6 +411,14 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     }
 
     private suspend fun saveLearned() = saveGuard.withLock {
+        tapHabit.takeChanges()?.let { content ->
+            try {
+                tapHabitFile.parentFile?.mkdirs()
+                SuggestionEngine.saveLearned(tapHabitFile, content)
+            } catch (e: IOException) {
+                flogError { "Could not save the tap habit: $e" }
+            }
+        }
         val content = engineGuard.withLock { engine }?.takeLearnedChanges() ?: return@withLock
         try {
             learnedFile.parentFile?.mkdirs()
@@ -399,6 +436,8 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     suspend fun forgetLearnedWords() = withContext(Dispatchers.IO) {
         saveGuard.withLock {
             engineGuard.withLock { engine }?.clearLearned()
+            tapHabit.clear()
+            CorrectionList.clear(appContext)
             learnedFile.parentFile?.listFiles()?.forEach { it.delete() }
         }
         saveLearned()

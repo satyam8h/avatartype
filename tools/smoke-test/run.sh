@@ -212,6 +212,15 @@ for row in "Touch to key shown" "Finger lifted to letter sent" "Finger lifted to
 done
 no_crash "Typing Lab"
 
+echo "== Typing check"
+sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/devtools/typing-check -p $PKG > /dev/null; sleep 8; shot check-start
+tap_text "Start check"; sleep 8
+for i in $(seq 16); do type_keys "sorry_yaar_kal_"; [ "$i" = 1 ] && shot check-typing; tap_text "$([ "$i" = 16 ] && echo Finish || echo Next)"; sleep 2; done
+sleep 4; shot check-result
+ui | grep "words wrong" > /dev/null && ok "typing check shows a result" || fail "typing check has no result"
+[ -n "$(sh_ "ls /data/data/$PKG/no_backup/learned/taps.txt")" ] && ok "tap habit saved" || fail "tap habit was not saved"
+no_crash "typing check"
+
 echo "== Emoji panel"
 open_keyboard; sh_ input tap 333 2198; sleep 1; shot emoji-1s; sleep 4; shot emoji-panel
 sh_ input swipe 900 1900 150 1900 200; sleep 3; shot emoji-swiped

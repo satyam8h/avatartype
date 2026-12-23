@@ -48,6 +48,7 @@ import dev.patrickgold.florisboard.ime.input.CapitalizationBehavior
 import dev.patrickgold.florisboard.ime.input.InputEventDispatcher
 import dev.patrickgold.florisboard.ime.input.InputKeyEventReceiver
 import dev.patrickgold.florisboard.ime.input.InputShiftState
+import dev.patrickgold.florisboard.ime.lab.CorrectionList
 import dev.patrickgold.florisboard.ime.nlp.ClipboardSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.PunctuationRule
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
@@ -556,7 +557,11 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     /** The user goes on to the next word: corrects the one at the cursor if it is clearly mistyped. */
     private fun autocorrect() {
         val correction = nlpManager.autocorrect() ?: return
-        undoableAutocorrection = editorInstance.commitAutocorrection(correction)
+        undoableAutocorrection = editorInstance.commitAutocorrection(correction)?.also {
+            if (prefs.correction.keepCorrectionList.get() && editorInstance.isLearningAllowed) {
+                CorrectionList.add(appContext, it.typedWord, it.correction)
+            }
+        }
     }
 
     /** Remembers where the finger hit the key, for the word that is being typed. */
@@ -747,6 +752,9 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             if (undoable != null && editorInstance.undoAutocorrection(undoable)) {
                 editorInstance.taps.clear()
                 nlpManager.rejectCorrection(undoable.typedWord)
+                if (prefs.correction.keepCorrectionList.get()) {
+                    CorrectionList.markTakenBack(appContext, undoable.typedWord, undoable.correction)
+                }
                 return@batchEdit
             }
             editorInstance.taps.onBackspace()

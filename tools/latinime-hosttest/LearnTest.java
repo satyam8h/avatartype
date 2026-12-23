@@ -3,8 +3,10 @@
  */
 
 import com.avatartype.latinime.SuggestionEngine;
+import com.avatartype.latinime.TapHabit;
 import com.avatartype.latinime.Taps;
 import com.avatartype.latinime.TypedText;
+import com.avatartype.latinime.TypingCheck;
 
 import java.io.File;
 import java.io.IOException;
@@ -187,6 +189,47 @@ public final class LearnTest {
         engine.close();
     }
 
+    private static String mistakes(final String wanted, final String typed) {
+        final StringBuilder out = new StringBuilder();
+        for (final String[] m : TypingCheck.mistakes(wanted, typed)) {
+            out.append(m[0]).append('>').append(m[1]).append(' ');
+        }
+        return out.toString().trim();
+    }
+
+    private static void testRealTyping() {
+        check("no mistakes", "", mistakes("kal milte hain, ok?", "Kal milte hain ok "));
+        check("wrong word", "milte>mulye", mistakes("kal milte hain", "kal mulye hain"));
+        check("missing and additional", "kal> >yaar", mistakes("kal milte hain", "milte hain yaar"));
+        check("forgotten space", "milte>miltehain hain>", mistakes("kal milte hain", "kal miltehain"));
+        check("nothing typed", "ok>", mistakes("ok", ""));
+
+        // Somebody who always hits the keys 0.2 too far right and 0.1 too low.
+        final TapHabit habit = new TapHabit();
+        final Taps.Offsets raw = new Taps.Offsets(new float[] {0.2f, 0.2f, 0.2f}, new float[] {0.1f, 0.1f, 0.1f});
+        check("nothing learned: taps unchanged", 0.2f, habit.corrected("kal", raw).x[0]);
+        for (int i = 0; i < 300; i++) {
+            habit.learn("kal", "kal", raw);
+        }
+        check("learned key", true, Math.abs(habit.corrected("kal", raw).x[0]) < 0.03f && Math.abs(habit.corrected("kal", raw).y[0]) < 0.03f);
+        check("other keys follow the average", true, habit.corrected("ppp", raw).x[0] < 0.05f);
+        final String saved = habit.takeChanges();
+        check("saved file has no letters of words", false, saved.contains("kal"));
+        check("nothing new to save", true, habit.takeChanges() == null);
+        final TapHabit loaded = new TapHabit();
+        loaded.load(saved);
+        check("survives a restart", true, Math.abs(loaded.corrected("kal", raw).x[0] - habit.corrected("kal", raw).x[0]) < 0.01f);
+        loaded.load("garbage");
+        check("damaged file is ignored", 0.2f, loaded.corrected("kal", raw).x[0]);
+        final TapHabit slips = new TapHabit();
+        for (int i = 0; i < 300; i++) {
+            slips.learn("ksl", "kal", new Taps.Offsets(new float[] {0, -0.4f, 0}, new float[3]));
+        }
+        check("a slip counts for the key that was meant", true, slips.corrected("a", new Taps.Offsets(new float[1], new float[1])).x[0] < -0.2f);
+        habit.clear();
+        check("forgotten", 0.2f, habit.corrected("kal", raw).x[0]);
+    }
+
     private static int scoreOf(final SuggestionEngine engine, final String typed, final String word, final float[] x) {
         for (final SuggestionEngine.Candidate c : engine.suggest(typed, "I ", 8, true, new Taps.Offsets(x, new float[x.length])).candidates) {
             if (c.word.equals(word)) {
@@ -358,6 +401,7 @@ public final class LearnTest {
         dict = args[0];
         testTypedText();
         testAutocorrect();
+        testRealTyping();
         testLearning();
         testSize();
         System.out.println(failures == 0 ? "ALL PASSED" : failures + " FAILED");

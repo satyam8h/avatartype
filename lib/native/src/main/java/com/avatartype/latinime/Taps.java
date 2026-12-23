@@ -20,8 +20,8 @@ public final class Taps {
 
     /** Distances from the middle of the key to the finger, for each letter of a word: 0.5 is the edge of the key. */
     public static final class Offsets {
-        final float[] x;
-        final float[] y;
+        public final float[] x;
+        public final float[] y;
 
         public Offsets(final float[] x, final float[] y) {
             this.x = x;

@@ -42,6 +42,7 @@ import dev.patrickgold.florisboard.app.devtools.AndroidLocalesScreen
 import dev.patrickgold.florisboard.app.devtools.AndroidSettingsScreen
 import dev.patrickgold.florisboard.app.devtools.DevtoolsScreen
 import dev.patrickgold.florisboard.app.devtools.ExportDebugLogScreen
+import dev.patrickgold.florisboard.app.devtools.TypingCheckScreen
 import dev.patrickgold.florisboard.app.devtools.TypingLabScreen
 import dev.patrickgold.florisboard.app.ext.CheckUpdatesScreen
 import dev.patrickgold.florisboard.app.ext.ExtensionEditScreen
@@ -224,6 +225,10 @@ object Routes {
         @Serializable
         @Deeplink("devtools/typing-lab")
         object TypingLab
+
+        @Serializable
+        @Deeplink("devtools/typing-check")
+        object TypingCheck
     }
 
     object Ext {
@@ -338,6 +343,7 @@ object Routes {
             }
             composableWithDeepLink(Devtools.ExportDebugLog::class) { ExportDebugLogScreen() }
             composableWithDeepLink(Devtools.TypingLab::class) { TypingLabScreen() }
+            composableWithDeepLink(Devtools.TypingCheck::class) { TypingCheckScreen() }
 
             composableWithDeepLink(Ext.Home::class) { ExtensionHomeScreen() }
             composableWithDeepLink(Ext.List::class) { navBackStack ->

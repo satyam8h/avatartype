@@ -171,6 +171,10 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "correction__autocorrect_enabled",
             default = true,
         )
+        val keepCorrectionList = boolean(
+            key = "correction__keep_correction_list",
+            default = false,
+        )
         val autoSpacePunctuation = boolean(
             key = "correction__auto_space_punctuation",
             default = false,

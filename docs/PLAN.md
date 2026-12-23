@@ -37,6 +37,12 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
   inaccurate fingers, damaged words per 100 correct ones): Hinglish 0.32, English 0.12 and 0.00, chat short forms 0.47.
   It fixes 56% of wrong words in Hinglish, 57 to 71% in English and a third in heavy short-form chat. The chat list was
   written by Claude, so real chats are still the real test.
+- Stage 3B, first half built: the keyboard learns where the fingers usually land (simulated: 2 to 6 points more mistakes
+  fixed for off-centre thumbs, no change for centred ones), a typing check with fixed sentences for any keyboard, and an
+  optional list of corrections (Settings > Other > Devtools > Typing check). **Still open: the tuning itself**, which needs
+  the owner's results from Avatartype and Gboard and the corrections list.
+- Idea to test with real data: move the keys' borders by the learned shift too. In the simulation most mistakes of
+  off-centre thumbs come from hitting the wrong key in the first place.
 - Fixed with 3A: about 50 common Hinglish words were unknown because English has the same letters as a rare name or
   abbreviation ("wo" and WO, "jana" and Jana).
 - Before a release NOTICE must be shown in the app (the next-word data is CC BY 4.0 and needs a visible credit).
@@ -57,7 +63,7 @@ Each phase ends when its gate passes on the owner's phone (Snapdragon 695, 120 H
 | 2B 🔨 | Learn words and word pairs on the phone; next-word suggestions | |
 | 2C 🔨 | Suggestion bar behaviour | |
 | 3A 🔨 | Real tap positions, autocorrect on space, undo with backspace | Under 1 wrong correction per 100 correct words, English and Hinglish |
-| 3B | Tuning from real typing | |
+| 3B 🔨 | Tuning from real typing | |
 | 4A | Test the FUTO context model; train a small Hinglish model | Clearly beats Phase 3 and adds under 20 ms, else not shipped |
 | 4B | Run it on the phone | |
 | 5A | FUTO swipe encoder with our own search code | Right word first in 85% of 200 swipes, top four in 95% |
@@ -195,4 +201,4 @@ No internet permission means large models must ship with the app, or come in som
 
 1. Owner: run the Typing Lab on the 0B build, then on the 1B build (it contains 1A), and send both results. Type a few real Hinglish chats and note words that
    get a wrong first suggestion.
-2. Next session: write both above. If 95% of taps show on the next frame, phase 1 is done. Then stage 3B.
+2. Next session: write both above. If 95% of taps show on the next frame, phase 1 is done. Then tune 3B with them.
