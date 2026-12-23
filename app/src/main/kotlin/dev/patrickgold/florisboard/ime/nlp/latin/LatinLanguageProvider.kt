@@ -2,7 +2,8 @@
  * Copyright (C) 2022-2025 The FlorisBoard Contributors
  *
  * Modified by Avatartype (2026): real word suggestions and spell checking from the AOSP LatinIME
- * engine with its English dictionary (replaces the empty placeholder and the demo spelling results).
+ * engine with its English dictionary (replaces the empty placeholder and the demo spelling results);
+ * timing hook for the Typing Lab.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,6 +25,7 @@ import com.avatartype.latinime.SuggestionEngine
 import dev.patrickgold.florisboard.appContext
 import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.editor.EditorContent
+import dev.patrickgold.florisboard.ime.lab.TypingLab
 import dev.patrickgold.florisboard.ime.nlp.SpellingProvider
 import dev.patrickgold.florisboard.ime.nlp.SpellingResult
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
@@ -195,7 +197,9 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
             content.textBeforeSelection
         }
         val result = withContext(Dispatchers.Default) {
-            engine.suggest(composing, textBefore, maxCandidateCount, !allowPossiblyOffensive)
+            TypingLab.timeEngine {
+                engine.suggest(composing, textBefore, maxCandidateCount, !allowPossiblyOffensive)
+            }
         }
         val count = result.candidates.size
         return result.candidates.mapIndexed { index, candidate ->

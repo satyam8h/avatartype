@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): timing hooks for the Typing Lab.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -69,6 +71,7 @@ import dev.patrickgold.florisboard.ime.keyboard.ComputingEvaluator
 import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardMode
 import dev.patrickgold.florisboard.ime.keyboard.SpaceBarMode
+import dev.patrickgold.florisboard.ime.lab.TypingLab
 import dev.patrickgold.florisboard.ime.popup.ExceptionsForKeyCodes
 import dev.patrickgold.florisboard.ime.popup.PopupUiController
 import dev.patrickgold.florisboard.ime.popup.rememberPopupUiController
@@ -180,6 +183,7 @@ fun TextKeyboardLayout(
                                 // Make sure to prevent MotionEvent memory leakage
                                 // in case the input channel is full
                                 clonedEvent.recycle()
+                                TypingLab.onTouchLost()
                             }
                         return@pointerInteropFilter true
                     }
@@ -608,6 +612,7 @@ private class TextKeyboardLayoutController(
             }
             inputFeedbackController?.keyPress(key.computedData)
             key.isPressed = true
+            TypingLab.onKeyDownHandled(event)
             if (pointer.initialKey == null) {
                 pointer.initialKey = key
             }
@@ -658,6 +663,7 @@ private class TextKeyboardLayoutController(
         val initialKey = pointer.initialKey
         val activeKey = pointer.activeKey
         if (initialKey != null && activeKey != null) {
+            TypingLab.onKeyLifted(event)
             activeKey.isPressed = false
             if (popupUiController.isSuitableForPopups(activeKey)) {
                 val retData = popupUiController.getActiveKeyData(activeKey)
@@ -689,6 +695,7 @@ private class TextKeyboardLayoutController(
                     }
                 }
             }
+            TypingLab.onKeyUpHandled(event)
             pointer.activeKey = null
         }
         pointer.hasTriggeredGestureMove = false

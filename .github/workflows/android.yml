@@ -43,6 +43,12 @@ jobs:
       - name: Set up CMake and Ninja
         uses: lukka/get-cmake@v4.0.2
 
+      # Stops a build whose suggestions got worse than the accepted scores in tools/scoreboard/baseline.tsv.
+      - name: Test the suggestion engine and print the scoreboard
+        run: |
+          bash tools/latinime-hosttest/run.sh
+          bash tools/scoreboard/run.sh
+
       - name: Set up Gradle (with build cache)
         uses: gradle/actions/setup-gradle@v4
 

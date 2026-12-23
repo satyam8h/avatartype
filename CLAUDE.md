@@ -77,7 +77,16 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
   see `docs/dictionaries.md`). It has no word-pair data, so next-word prediction needs another
   source (e.g. learning from the user). Bump `DictVersion` in `LatinLanguageProvider` if it changes.
 - Test engine or glue changes on the desktop first, it takes seconds instead of a 10-minute CI
-  build: `tools/latinime-hosttest/run.sh` (needs CMake >= 4, e.g. `pip install cmake`).
+  build: `tools/latinime-hosttest/run.sh`.
+- `tools/scoreboard/run.sh` scores English and Hinglish suggestions (20 seconds). CI fails if a score
+  drops below `baseline.tsv`; after a real improvement run it with `--update` and commit the file. Don't
+  tune for it by copying its word lists into a dictionary. Gates use fresh lists.
+
+## Typing Lab
+
+- `ime/lab/TypingLab.kt` measures delays on the owner's phone (Settings > Other > Devtools > Typing Lab).
+  It must never look at which keys were pressed. When key drawing or touch handling is rewritten, keep
+  its hooks: key down handled, key lifted, letter sent, touch lost, suggestions ready.
 
 ## Owner
 

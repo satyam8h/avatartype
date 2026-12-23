@@ -1,0 +1,317 @@
+# Copyright (C) 2026 The Avatartype authors. All rights reserved.
+# Common Hinglish words, written for this test. First the usual spelling, then other spellings people type.
+# This list is for watching progress. Never copy it into a dictionary: the 2A gate uses a fresh, unseen list.
+hai h
+hain hn
+nahi nahin nhi nai
+kya kyaa
+main mai
+mein me
+hoon hun hu
+ho
+tum
+tu
+aap ap
+hum ham
+woh wo voh
+yeh ye
+yahan yaha
+wahan waha
+kahan kaha
+kab
+kyun kyu kyon
+kaise kese
+kaisa
+kaisi
+kaun kon
+kitna
+kitne
+kitni
+kuch kuchh
+koi
+sab
+sabhi
+bahut bohot bhot
+thoda thora
+thodi
+zyada jyada
+kam
+bhi
+hi
+toh to
+aur or
+ya
+lekin lakin
+magar
+par pr
+pe
+se
+ko
+ka
+ki
+ke
+ne
+tak
+liye lie
+saath sath
+paas pass
+baad
+pehle pahle
+phir fir
+ab
+abhi abi
+aaj aj
+kal
+parso
+subah
+shaam sham
+raat rat
+din
+baje
+haan han haa
+na
+mat
+bas
+bilkul
+zaroor jarur
+zaroori jaruri
+shayad sayad
+sach
+jhooth jhuth
+sahi
+galat
+accha acha achha
+achhi acchi
+bura
+bada
+badi
+chhota chota
+chhoti choti
+naya
+nayi
+purana
+sundar
+theek thik tik
+mera mere
+meri
+tera
+teri
+tere
+tumhara
+tumhari
+hamara
+hamari
+apna
+apni
+apne
+uska
+uski
+uske
+iska
+iski
+unka
+unki
+mujhe mujhko
+tujhe tujhko
+usse
+usko use
+isko ise
+unko unhe
+humko hume
+tumko tumhe
+kisko kise
+kisi
+karna krna
+karta krta
+karti
+karte
+karo kro
+kar kr
+kiya
+karenge
+karunga krunga
+karega
+raha rha
+rahi rhi
+rahe rhe
+tha
+thi
+the
+hoga
+hogi
+honge
+hua
+hui
+hue
+gaya gya
+gayi gyi
+gaye
+jaana jana
+jaata
+jao
+jaunga
+jayega
+aana ana
+aao
+aaya
+aayi
+aayega
+aa
+ja
+dekho
+dekha
+dekhna
+dekh
+suno
+suna
+sunna
+bolo
+bola
+bolna
+bol
+bata
+batao
+bataya
+batana
+pata
+samajh samaj
+samjha
+samjho
+socha
+sochna
+soch
+lena
+le
+lo
+liya
+dena
+de
+do
+diya
+dedo
+chahiye chaiye
+chahta
+sakta skta
+sakti
+sakte
+milna
+mila
+milte
+milenge
+chalo chlo
+chal
+chalna
+chala
+rukna
+ruko
+ruk
+baitho
+khana
+khaya
+khao
+peena
+pani paani
+chai
+doodh
+roti
+chawal
+sabzi sabji
+sona
+soja
+neend nind
+uthna
+utho
+padhna padna
+padhai padai
+likhna
+likho
+kaam kam
+paisa
+paise
+ghar
+dukaan dukan
+bazaar bajar
+gaon gaav
+sheher shahar
+rasta
+gaadi gadi
+bhai bhaii
+bhaiya
+behen behan
+didi
+mummy
+papa
+beta
+beti
+dost
+dosto
+yaar yar
+ladka
+ladki
+log
+aadmi admi
+aurat
+bachha bacha
+bachhe bache
+dil
+pyaar pyar
+gussa
+khushi
+khush
+dukh
+dard
+maza maja
+mazaak majak
+hasna
+rona
+naam nam
+baat bat
+baatein baate
+cheez chiz
+jagah
+samay
+waqt wakt
+saal sal
+mahina
+hafta
+ek
+teen
+chaar char
+paanch panch
+saat
+aath
+nau
+das
+sau
+hazaar hajar
+lakh
+pehla
+doosra dusra
+aakhri
+upar
+neeche niche
+andar
+bahar
+aage age
+peeche piche
+idhar
+udhar
+jaldi
+dheere dhire
+fatafat
+arre are
+oye
+namaste
+shukriya
+dhanyavaad dhanyawad
+maaf
+maafi mafi
+khayal
+intezaar intezar
+zindagi jindagi
+duniya
+mausam
+baarish barish
+garmi
+thand
+dhoop

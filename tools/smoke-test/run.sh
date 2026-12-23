@@ -117,6 +117,27 @@ echo "== Settings screen"
 sh_ am start -n $PKG/dev.patrickgold.florisboard.SettingsLauncherAlias > /dev/null; sleep 6; shot new-settings
 no_crash "settings"
 
+echo "== Typing Lab"
+ui() { sh_ uiautomator dump /sdcard/ui.xml > /dev/null; sh_ cat /sdcard/ui.xml; }
+# Taps the middle of the first thing on the screen with this text.
+tap_text() {
+    local b; b=$(ui | grep -o "<node[^>]*text=\"$1\"[^>]*>" | head -1 | sed 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/')
+    [ -n "$b" ] || { fail "no '$1' on the screen"; return 1; }
+    set -- $b; sh_ input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)) > /dev/null
+}
+sh_ am start -a android.intent.action.VIEW -d ui://florisboard/devtools/typing-lab -p $PKG > /dev/null; sleep 8
+tap_text "Start"; sleep 8; shot lab-recording
+type_keys "helloworld"; shot lab-typed
+tap_text "Stop and show results"; sleep 5; shot lab-results
+lab=$(ui | grep -o ' text="[^"]*"' | sed 's/^ text="//; s/"$//' | grep -v '^$')
+echo "$lab" | sed 's/^/LAB /'
+after() { echo "$lab" | grep -A1 -x "$1" | tail -1; }
+[ "$(after "Key presses")" = 10 ] && ok "Typing Lab counted 10 keys" || fail "Typing Lab counted '$(after "Key presses")' keys, not 10"
+for row in "Touch to key shown" "Finger lifted to letter sent" "Finger lifted to suggestions" "Suggestion engine alone" "Time per frame"; do
+    [[ "$(after "$row")" == *"ms typical"* ]] && ok "Typing Lab: $row" || fail "Typing Lab has no time for: $row"
+done
+no_crash "Typing Lab"
+
 echo "== Clip from database version 3"
 sh_ am force-stop $PKG; sh_ "rm -f $DB*"
 python3 "$HERE/old_db.py" 3 | adb shell "sqlite3 $DB"

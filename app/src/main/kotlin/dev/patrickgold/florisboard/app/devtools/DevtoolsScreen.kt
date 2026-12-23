@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): link to the Typing Lab.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -62,6 +64,11 @@ fun DevtoolsScreen() = FlorisScreen {
             prefs.devtools.enabled,
             title = stringRes(R.string.devtools__enabled__label),
             summary = stringRes(R.string.devtools__enabled__summary),
+        )
+        Preference(
+            title = "Typing Lab",
+            summary = "Measure how fast the keyboard reacts on this phone",
+            onClick = { navController.navigate(Routes.Devtools.TypingLab) },
         )
 
         PreferenceGroup(title = stringRes(R.string.devtools__title)) {
