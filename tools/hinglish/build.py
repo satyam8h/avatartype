@@ -103,9 +103,42 @@ def verb_forms(stem):
     return out
 
 
-JOINED = ["do", "diya", "di", "de", "dena", "dunga", "dungi", "dega", "denge", "dijiye", "lo", "liya", "li", "lena", "lunga", "lenge",
+JOINED = ["do", "diya", "di", "de", "dena", "dunga", "dungi", "dega", "denge", "doge", "dogi", "dijiye", "dijiyega", "dein", "den", "lo", "liya", "li", "lena", "lunga", "lenge",
           "gaya", "gya", "gayi", "gyi", "gaye", "jao", "jaye", "jata", "jati", "jate", "jana", "jayega", "jayegi", "jayenge", "raha",
           "rahi", "rahe", "rha", "rhi", "rhe", "sakta", "sakti", "sakte", "skta", "skti", "skte", "chuka", "chuki"]
+
+
+def inflections(word):
+    """Plural and "with a word after it" forms: sadak: sadakein, sadakon; ladka: ladke, ladkon; ladki: ladkiyan."""
+    if word.endswith("i") and len(word) > 3:
+        return [word + "yan", word + "ya", word + "yon", word + "yo"]
+    if word.endswith("a") and len(word) > 3:
+        stem = word[:-1]
+        return [stem + "e", stem + "on", stem + "o"]
+    if not vowel(word) and len(word) > 2:
+        return [word + e for e in ("on", "o", "ein", "en")]
+    return []
+
+
+LONG_AND_SHORT = [("aa", "a"), ("ee", "i"), ("oo", "u")]
+
+
+def sound_alikes(word):
+    """Other ways to write the same sounds: long vowels (dikhana: dikhaana), v/w, z/j, ph/f, cch/chh, final -ein/-en."""
+    out = set()
+    for long, short in LONG_AND_SHORT:
+        for match in re.finditer(long, word):
+            out.add(word[:match.start()] + short + word[match.end():])
+        # Not at the end: "karnaa" is only typed for fun. Not next to another vowel: that is a different sound.
+        for match in re.finditer(f"(?<![aeiou]){short}(?![aeiou]|$)", word):
+            out.add(word[:match.start()] + long + word[match.end():])
+    for word in [word]:
+        for a, b in [("v", "w"), ("w", "v"), ("z", "j"), ("ph", "f"), ("chh", "ch"), ("cch", "chh"), ("cch", "chch"), ("q", "k"),
+                     ("ksh", "x"), ("sh", "s"), ("ein$", "en"), ("ein$", "e"), ("ein$", "ey"), ("ye$", "yein"), ("ai", "e")]:
+            other = re.sub(a, b, word, count=1)
+            if other != word:
+                out.add(other)
+    return out
 
 
 def hinglish_words(english):
@@ -138,6 +171,15 @@ def hinglish_words(english):
         if not line.startswith("#") and line.strip():
             word, strength = line.split()
             add(suggested if int(strength) >= 105 else recognised, word, int(strength))
+    nouns = [s[0] for s, strength in lists("words.txt") if strength <= 160]
+    # Every recognised spelling hides a possible typing mistake, so the rules below only cover what is really common.
+    for word, strength in list(suggested.items()):
+        if len(word) > 3 and strength >= 105:
+            for other in sound_alikes(word):
+                add(recognised, other, strength - 60)
+    for word in nouns:
+        for form in inflections(word):
+            add(recognised, form, 70)
     for word in OFFENSIVE:
         add(recognised, word, 90)
     # English already knows these. Only usual spellings stay (main, din, par), to complete and rank them as Hinglish.
@@ -311,4 +353,5 @@ def main():
                 f.writelines(f"{w} {s}\n" for w, s in sorted(words.items()))
 
 
-main()
+if __name__ == "__main__":
+    main()
