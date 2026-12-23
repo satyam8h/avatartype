@@ -38,7 +38,9 @@ no_crash() {
 wait_for() {
     local pattern=$1; shift
     for _ in $(seq 30); do sh_ "$@" 2>&1 | grep -q "$pattern" && return 0; sleep 2; done
-    fail "timed out waiting for: $*"; return 1
+    fail "timed out waiting for: $*"; shot "timeout-$SECONDS"
+    adb logcat -d -t 4000 | grep -i "$PKG\|DatabaseKeeper\|InputMethodManagerService\|SQLite\|AndroidRuntime" | tail -40
+    return 1
 }
 
 open_keyboard() {
@@ -79,7 +81,8 @@ sh_ settings put global window_animation_scale 0 > /dev/null
 echo "== Previous build"
 adb install "$OLD" | tail -1
 open_keyboard; shot old-keyboard
-for _ in 1 2 3; do measure "previous build"; done
+type_keys "teh"; echo "previous build typed: $(field_text)"
+for _ in 1 2 3; do measure "previous build"; done; shot old-typed
 sh_ am force-stop $PKG
 sql $DB "PRAGMA user_version;"
 sql $DB "INSERT INTO clipboard_history(type,text,creationTimestampMs,isPinned,mimeTypes) VALUES(1,'keep me',1766000000000,1,'text/plain');"

@@ -2,7 +2,8 @@
 # Copyright (C) 2026 The Avatartype authors. All rights reserved.
 #
 # Prints `input tap` commands that type letters on the default QWERTY layout of a 1080x2400,
-# 420 dpi emulator. "%1" to "%3" taps the first to third suggestion.
+# 420 dpi emulator. "%1" to "%3" taps the first to third suggestion for a
+# short word.
 import re
 import sys
 
@@ -12,7 +13,7 @@ SUGGESTION_Y = 1630
 
 for token in re.findall(r"%\d|[a-z]", sys.argv[1]):
     if token[0] == "%":
-        x, y = 330 + (int(token[1]) - 1) * 260, SUGGESTION_Y
+        x, y = 170 + (int(token[1]) - 1) * 115, SUGGESTION_Y
     else:
         x, y = next((x0 + row.index(token) * KEY_WIDTH, y) for row, x0, y in ROWS if token in row)
     print(f"input tap {x} {y}")
