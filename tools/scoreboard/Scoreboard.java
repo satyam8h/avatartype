@@ -150,7 +150,9 @@ public final class Scoreboard {
         final Path data = Path.of(args[1]);
         final Path baselineFile = Path.of(args[2]);
         final boolean update = args.length > 3 && args[3].equals("--update");
-        engine = SuggestionEngine.open(new File(args[0]), Locale.ENGLISH);
+        final File dir = new File(args[0]).getParentFile();
+        engine = SuggestionEngine.open(new File(args[0]), new File(dir, "hinglish.dict"),
+                new File(dir, "hinglish_spellings.dict"), new File(dir, "names.dict"), Locale.ENGLISH);
         if (engine == null) {
             System.out.println("FAIL could not open the engine or " + args[0] + ": " + SuggestionEngine.getNativeLoadError());
             System.exit(1);

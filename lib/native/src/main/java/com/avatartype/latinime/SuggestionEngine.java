@@ -18,7 +18,10 @@ import java.util.Set;
 
 /**
  * Word suggestions, next-word predictions and spell checks from the AOSP LatinIME engine and
- * one read-only main dictionary. Thread-safe; all native calls are serialized.
+ * read-only dictionaries: English, and optionally Hinglish and names. All of them are asked for every
+ * word, so English and Hinglish can be mixed without switching the language. The words in front of the
+ * typed word decide which language gets the benefit of the doubt.
+ * Thread-safe; all native calls are serialized.
  *
  * Pure Java on purpose (no Android APIs), so it can be tested on a desktop JVM.
  */
@@ -76,14 +79,42 @@ public final class SuggestionEngine {
     /** Results scoring below this are not shown. */
     public static final int MIN_SCORE_TO_SHOW = 0;
 
+    /** How many of the words before the typed one are looked at to guess the language. */
+    private static final int LANGUAGE_LOOKBEHIND_WORDS = 8;
+    /** From this strength on, an English word is so common that it says "this is an English sentence". */
+    static int sCommonEnglishStrength = 160;
+    /** Points for a word that is known exactly as typed, about what the engine gives for that. */
+    private static final int EXACT_SCORE = 1_900_000;
+    static double sEnglishThreshold = 0.5;
+    // Points taken from suggestions of the language that isn't being written, chosen with tools/scoreboard.
+    // For comparison: a word that is known exactly as typed gets about 1,900,000, a good guess 400,000.
+    static int sHinglishGuessInEnglish = 400_000;
+    static int sHinglishGuessWhenUnknown = 130_000;
+    static int sEnglishGuessInHinglish = 100_000;
+    /** For a Hinglish word that was typed exactly like that in an English sentence. */
+    static int sHinglishExactInEnglish = 1_600_000;
+    /** Names are shown when they fit well, but a normal word is more likely. */
+    static int sNameGuess = 150_000;
+
+    private enum Language { ENGLISH, HINGLISH, UNKNOWN }
+
     private final BinaryDictionary mDictionary;
+    /** Null if not wanted or not available. */
+    private final BinaryDictionary mHinglish;
+    /** Spellings that are recognised when typed, but never suggested. Null if not available. */
+    private final BinaryDictionary mHinglishSpellings;
+    /** Names, places, apps and modern words. Null if not available. */
+    private final BinaryDictionary mNames;
     private final ProximityInfo mProximityInfo;
     private final Locale mLocale;
     private boolean mClosed = false;
 
-    private SuggestionEngine(final BinaryDictionary dictionary, final ProximityInfo proximityInfo,
-            final Locale locale) {
+    private SuggestionEngine(final BinaryDictionary dictionary, final BinaryDictionary hinglish,
+            final BinaryDictionary hinglishSpellings, final BinaryDictionary names, final ProximityInfo proximityInfo, final Locale locale) {
         mDictionary = dictionary;
+        mHinglish = hinglish;
+        mHinglishSpellings = hinglishSpellings;
+        mNames = names;
         mProximityInfo = proximityInfo;
         mLocale = locale;
     }
@@ -102,11 +133,16 @@ public final class SuggestionEngine {
      * available or the file can't be read.
      */
     public static SuggestionEngine open(final File dictFile, final Locale locale) {
-        if (!isNativeAvailable() || dictFile == null || !dictFile.isFile()) {
-            return null;
-        }
-        final BinaryDictionary dictionary = BinaryDictionary.open(dictFile.getAbsolutePath(), 0,
-                dictFile.length(), locale.toString());
+        return open(dictFile, null, null, null, locale);
+    }
+
+    /**
+     * Like {@link #open(File, Locale)}, with extra dictionaries. An extra dictionary that is null or
+     * can't be read is left out, the rest keeps working.
+     */
+    public static SuggestionEngine open(final File dictFile, final File hinglishFile,
+            final File hinglishSpellingsFile, final File namesFile, final Locale locale) {
+        final BinaryDictionary dictionary = openDictionary(dictFile, locale);
         if (dictionary == null) {
             return null;
         }
@@ -115,7 +151,15 @@ public final class SuggestionEngine {
             dictionary.close();
             return null;
         }
-        return new SuggestionEngine(dictionary, proximityInfo, locale);
+        return new SuggestionEngine(dictionary, openDictionary(hinglishFile, locale),
+                openDictionary(hinglishSpellingsFile, locale), openDictionary(namesFile, locale), proximityInfo, locale);
+    }
+
+    private static BinaryDictionary openDictionary(final File file, final Locale locale) {
+        if (!isNativeAvailable() || file == null || !file.isFile()) {
+            return null;
+        }
+        return BinaryDictionary.open(file.getAbsolutePath(), 0, file.length(), locale.toString());
     }
 
     public synchronized void close() {
@@ -124,6 +168,11 @@ public final class SuggestionEngine {
         }
         mClosed = true;
         mDictionary.close();
+        for (final BinaryDictionary dictionary : new BinaryDictionary[] {mHinglish, mHinglishSpellings, mNames}) {
+            if (dictionary != null) {
+                dictionary.close();
+            }
+        }
         mProximityInfo.close();
     }
 
@@ -132,12 +181,66 @@ public final class SuggestionEngine {
         if (mClosed || word == null || word.isEmpty()) {
             return false;
         }
-        if (mDictionary.getProbability(word) != BinaryDictionary.NOT_A_PROBABILITY) {
+        return isIn(mDictionary, word) || isIn(mHinglish, word)
+                || isIn(mHinglishSpellings, word) || isIn(mNames, word) || isNameWithoutCapital(word);
+    }
+
+    /** Whether the dictionary has the word, as typed or in lower case. */
+    private boolean isIn(final BinaryDictionary dictionary, final String word) {
+        if (dictionary == null) {
+            return false;
+        }
+        if (dictionary.getProbability(word) != BinaryDictionary.NOT_A_PROBABILITY) {
             return true;
         }
         final String lower = word.toLowerCase(mLocale);
         return !lower.equals(word)
-                && mDictionary.getProbability(lower) != BinaryDictionary.NOT_A_PROBABILITY;
+                && dictionary.getProbability(lower) != BinaryDictionary.NOT_A_PROBABILITY;
+    }
+
+    /** People type names in lower case all the time: "satyam" is no spelling mistake. */
+    private boolean isNameWithoutCapital(final String word) {
+        return mNames != null && mNames.getMaxProbabilityOfExactMatches(word)
+                != BinaryDictionary.NOT_A_PROBABILITY;
+    }
+
+    /**
+     * Which language the text before the typed word is in. Hinglish is full of English words ("phone
+     * charge kar"), so a single Hindi word outweighs them, and only very common English words like
+     * "the" or "you" count as a sign of an English sentence.
+     */
+    private Language guessLanguage(final String textBefore) {
+        if (mHinglish == null || textBefore == null || textBefore.isEmpty()) {
+            return Language.UNKNOWN;
+        }
+        final String window = textBefore.substring(Math.max(0, textBefore.length() - CONTEXT_LOOKBEHIND));
+        final String[] tokens = window.trim().split("\\s+");
+        double english = 0;
+        double hinglish = 0;
+        double weight = 1;
+        for (int i = tokens.length - 1; i >= Math.max(0, tokens.length - LANGUAGE_LOOKBEHIND_WORDS); i--) {
+            final String word = trimPunctuation(tokens[i]).toLowerCase(mLocale);
+            if (word.isEmpty()) {
+                continue;
+            }
+            final int englishStrength = Math.max(mDictionary.getProbability(word),
+                    mDictionary.getMaxProbabilityOfExactMatches(word));
+            final int hinglishStrength = Math.max(mHinglish.getProbability(word),
+                    mHinglishSpellings == null ? -1 : mHinglishSpellings.getProbability(word));
+            // Words of both languages ("main", "do", "so") say nothing.
+            if (hinglishStrength > 0 && englishStrength < 120) {
+                hinglish += weight;
+            } else if (englishStrength >= sCommonEnglishStrength && englishStrength - hinglishStrength >= 20) {
+                english += weight;
+            } else if (englishStrength > 0 && hinglishStrength < 0) {
+                english += weight * 0.3;
+            }
+            weight *= 0.85;
+        }
+        if (hinglish > 0 && hinglish * 2 >= english) {
+            return Language.HINGLISH;
+        }
+        return english >= sEnglishThreshold ? Language.ENGLISH : Language.UNKNOWN;
     }
 
     /**
@@ -161,6 +264,17 @@ public final class SuggestionEngine {
             final int maxResults, final boolean blockOffensive) {
         return query(word, textBeforeWord, maxResults, blockOffensive,
                 true /* useFullEditDistance */);
+    }
+
+    private static int hinglishPenalty(final Language language, final boolean isExact) {
+        switch (language) {
+            case ENGLISH:
+                return isExact ? sHinglishExactInEnglish : sHinglishGuessInEnglish;
+            case UNKNOWN:
+                return isExact ? 0 : sHinglishGuessWhenUnknown;
+            default:
+                return 0;
+        }
     }
 
     private Suggestions query(final String rawTypedWord, final String textBeforeWord,
@@ -188,16 +302,45 @@ public final class SuggestionEngine {
             ys[i] = key != null ? key.centerY() : BinaryDictionary.NOT_A_COORDINATE;
         }
 
-        final BinaryDictionary.Results raw = mDictionary.getSuggestions(codePoints, xs, ys,
-                codePoints.length, mProximityInfo.getNativeProximityInfo(), prevWords,
-                blockOffensive, useFullEditDistance);
+        final Language language = guessLanguage(textBeforeWord);
+        final List<BinaryDictionary.Result> results = new ArrayList<>();
+        BinaryDictionary.Results best = null;
+        for (final BinaryDictionary dictionary : new BinaryDictionary[] {mDictionary, mHinglish, mNames}) {
+            if (dictionary == null || (dictionary != mDictionary && codePoints.length == 0)) {
+                continue;
+            }
+            final BinaryDictionary.Results found = dictionary.getSuggestions(codePoints, xs, ys,
+                    codePoints.length, mProximityInfo.getNativeProximityInfo(), prevWords,
+                    blockOffensive, useFullEditDistance);
+            for (final BinaryDictionary.Result result : found.results) {
+                final boolean isExact = result.hasFlag(BinaryDictionary.KIND_FLAG_EXACT_MATCH);
+                final int penalty = dictionary == mDictionary
+                        ? (language == Language.HINGLISH && !isExact ? sEnglishGuessInHinglish : 0)
+                        : dictionary == mNames ? (isExact ? 0 : sNameGuess)
+                        : hinglishPenalty(language, isExact);
+                results.add(new BinaryDictionary.Result(result.word, result.score - penalty,
+                        result.kindAndFlags));
+            }
+            if (best == null || !found.results.isEmpty() && (best.results.isEmpty()
+                    || found.results.get(0).score > best.results.get(0).score)) {
+                best = found;
+            }
+        }
+        final String lowerTypedWord = typedWord.toLowerCase(mLocale);
+        if (mHinglishSpellings != null && !typedWord.isEmpty() && mHinglishSpellings.getProbability(lowerTypedWord)
+                != BinaryDictionary.NOT_A_PROBABILITY) {
+            results.add(new BinaryDictionary.Result(lowerTypedWord,
+                    EXACT_SCORE - hinglishPenalty(language, true),
+                    BinaryDictionary.KIND_CORRECTION | BinaryDictionary.KIND_FLAG_EXACT_MATCH));
+        }
+        results.sort((a, b) -> Integer.compare(b.score, a.score));
 
         final CapsMode capsMode = typedWord.isEmpty()
                 ? (isBeginningOfSentence ? CapsMode.FIRST_LETTER : CapsMode.NONE)
                 : getCapsMode(typedWord);
         final Set<String> seen = new LinkedHashSet<>();
         final List<Candidate> candidates = new ArrayList<>();
-        for (final BinaryDictionary.Result result : raw.results) {
+        for (final BinaryDictionary.Result result : results) {
             if (candidates.size() >= maxResults) {
                 break;
             }
@@ -218,7 +361,7 @@ public final class SuggestionEngine {
         }
         final boolean typedValid = !typedWord.isEmpty() && isValidWord(typedWord);
         return new Suggestions(typedWord, typedValid, candidates,
-                raw.autoCommitFirstWordConfidence);
+                best.autoCommitFirstWordConfidence);
     }
 
     // ---------------------------------------------------------------------------------------

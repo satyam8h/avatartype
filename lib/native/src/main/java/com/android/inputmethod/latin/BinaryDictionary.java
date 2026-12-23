@@ -136,7 +136,7 @@ public final class BinaryDictionary {
         /** Kind and flags, see the KIND_* constants. */
         public final int kindAndFlags;
 
-        Result(final String word, final int score, final int kindAndFlags) {
+        public Result(final String word, final int score, final int kindAndFlags) {
             this.word = word;
             this.score = score;
             this.kindAndFlags = kindAndFlags;
