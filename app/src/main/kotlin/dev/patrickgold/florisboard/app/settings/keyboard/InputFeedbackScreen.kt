@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): strength setting for crisp clicks.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -29,6 +31,7 @@ import dev.patrickgold.jetpref.datastore.ui.ListPreference
 import dev.patrickgold.jetpref.datastore.ui.PreferenceGroup
 import dev.patrickgold.jetpref.datastore.ui.SwitchPreference
 import org.florisboard.lib.android.systemVibratorOrNull
+import org.florisboard.lib.android.click
 import org.florisboard.lib.android.vibrate
 import org.florisboard.lib.compose.stringRes
 
@@ -137,7 +140,9 @@ fun InputFeedbackScreen() = FlorisScreen {
                 summary = { strength ->
                     if (vibrator == null || !vibrator.hasVibrator()) {
                         stringRes(R.string.pref__input_feedback__haptic_vibration_strength__summary_no_vibrator)
-                    } else if (!vibrator.hasAmplitudeControl()) {
+                    } else if (!vibrator.hasAmplitudeControl() &&
+                        prefs.inputFeedback.hapticVibrationMode.get() != HapticVibrationMode.CRISP_CLICK
+                    ) {
                         stringRes(R.string.pref__input_feedback__haptic_vibration_strength__summary_no_amplitude_ctrl)
                     } else {
                         stringRes(R.string.unit__percent__symbol, "v" to strength)
@@ -147,14 +152,19 @@ fun InputFeedbackScreen() = FlorisScreen {
                 max = 100,
                 stepIncrement = 1,
                 onPreviewSelectedValue = { strength ->
-                    val duration = prefs.inputFeedback.hapticVibrationDuration.get()
-                    vibrator?.vibrate(duration, strength)
+                    if (prefs.inputFeedback.hapticVibrationMode.get() == HapticVibrationMode.CRISP_CLICK) {
+                        vibrator?.click(strength)
+                    } else {
+                        val duration = prefs.inputFeedback.hapticVibrationDuration.get()
+                        vibrator?.vibrate(duration, strength)
+                    }
                 },
                 enabledIf = {
                     prefs.inputFeedback.hapticEnabled isEqualTo true &&
-                        prefs.inputFeedback.hapticVibrationMode isEqualTo HapticVibrationMode.USE_VIBRATOR_DIRECTLY &&
                         vibrator != null && vibrator.hasVibrator() &&
-                        vibrator.hasAmplitudeControl()
+                        (prefs.inputFeedback.hapticVibrationMode isEqualTo HapticVibrationMode.CRISP_CLICK ||
+                            prefs.inputFeedback.hapticVibrationMode isEqualTo HapticVibrationMode.USE_VIBRATOR_DIRECTLY &&
+                            vibrator.hasAmplitudeControl())
                 },
             )
             SwitchPreference(

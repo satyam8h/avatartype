@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2022-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): crisp click.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -17,6 +19,7 @@
 package dev.patrickgold.florisboard.ime.input
 
 enum class HapticVibrationMode  {
+    CRISP_CLICK,
     USE_VIBRATOR_DIRECTLY,
     USE_HAPTIC_FEEDBACK_INTERFACE;
 }

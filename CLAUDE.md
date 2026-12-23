@@ -94,6 +94,9 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
   read while drawing: reading them in a composable brings back a full rebuild on every key press.
 - Touches are handled directly in `TextKeyboardLayout`, on the main thread. No queue, no `runBlocking`, and no
   lock that is held while something loads, on the way from finger to letter.
+- The bubble's fade lives in `KeySurface` (`PopupUiController.leavingBubble`); its alpha is only read while drawing.
+- Vibration and sound run on their own thread in `InputFeedbackController`. `EmojiPanelCache` checks in the background
+  which emojis the phone can show: never do that work while composing.
 - Theme styles for drawn keys come from `SnyggStyleResolver`. The long-press popup is still made of composables.
 
 ## Owner

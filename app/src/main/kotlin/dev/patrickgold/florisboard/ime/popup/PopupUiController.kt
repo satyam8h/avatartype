@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -84,6 +85,9 @@ class PopupUiController(
     /** The key bubble, drawn by KeySurface. */
     var baseRenderInfo by mutableStateOf<BaseRenderInfo?>(null)
         private set
+    /** The last key bubble after the finger was lifted, while it fades out. KeySurface runs the fade. */
+    var leavingBubble by mutableStateOf<LeavingBubble?>(null)
+        private set
     /** The long-press popup, see [RenderPopups]. */
     var extRenderInfo by mutableStateOf<ExtRenderInfo?>(null)
         private set
@@ -117,6 +121,7 @@ class PopupUiController(
         }
         baseRenderInfo = BaseRenderInfo(
             key = key,
+            label = key.label,
             bounds = boundsProvider(key),
             shouldIndicateExtendedPopups = when (key) {
                 is TextKey -> key.computedPopups.getPopupKeys(keyHintConfiguration).isNotEmpty()
@@ -440,6 +445,8 @@ class PopupUiController(
         if (baseRenderInfo != null) {
             GlobalStateNumPopupsShowing.update { it - 1 }
         }
+        // The long-press popup covers the bubble, so there is nothing to fade out then.
+        leavingBubble = baseRenderInfo?.takeIf { extRenderInfo == null }?.let { LeavingBubble(it) } ?: leavingBubble
         baseRenderInfo = null
         extRenderInfo = null
         activeElementIndex = -1
@@ -490,9 +497,16 @@ class PopupUiController(
 
     data class BaseRenderInfo(
         val key: Key,
+        /** Kept from when the key went down: the key itself may already show a small letter again. */
+        val label: String?,
         val bounds: FlorisRect,
         val shouldIndicateExtendedPopups: Boolean,
     )
+
+    /** Every instance is a fade of its own, so this must not be a data class. */
+    class LeavingBubble(val renderInfo: BaseRenderInfo) {
+        var alpha by mutableFloatStateOf(1f)
+    }
 
     data class ExtRenderInfo(
         val elements: List<List<Element>>,

@@ -1016,6 +1016,8 @@
     <string name="enum__extended_actions_placement__overlay_app_ui" comment="Enum value label">Overlay app UI</string>
     <string name="enum__extended_actions_placement__overlay_app_ui__description" comment="Enum value description">Places the extended actions row as an overlay above the app UI, without affecting the resulting keyboard UI height. Note that this placement may cause the app input field to be partially overdrawn</string>
 
+    <string name="enum__haptic_vibration_mode__crisp_click" comment="Enum value label">Crisp click (recommended)</string>
+    <string name="enum__haptic_vibration_mode__crisp_click__description" comment="Enum value description">A short click like a real key, using the best effect of your phone\'s vibration motor. You can set the strength below; the duration is fixed</string>
     <string name="enum__haptic_vibration_mode__use_vibrator_directly" comment="Enum value label">Use vibrator directly</string>
     <string name="enum__haptic_vibration_mode__use_vibrator_directly__description" comment="Enum value description">{app_name} directly interacts with the default hardware vibrator. This gives more control over duration and strength of a vibration, but the vibration may not be as smooth and optimized as using the haptic feedback interface</string>
     <string name="enum__haptic_vibration_mode__use_haptic_feedback_interface" comment="Enum value label">Use haptic feedback interface</string>

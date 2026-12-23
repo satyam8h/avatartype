@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): colour schemes are remembered.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -154,20 +156,20 @@ fun ProvideSnyggTheme(
     content: @Composable () -> Unit,
 ) {
     val (colorPalette, contrastLevel, specVersion) = materialYouFlags
-    val lightScheme = dynamicColorScheme(
-        primary = systemAccentOrDefault(dynamicAccentColor),
-        isDark = false,
-        style = colorPalette,
-        contrastLevel = contrastLevel.value,
-        specVersion = specVersion
-    )
-    val darkScheme = dynamicColorScheme(
-        primary = systemAccentOrDefault(dynamicAccentColor),
-        isDark = true,
-        style = colorPalette,
-        contrastLevel = contrastLevel.value,
-        specVersion = specVersion
-    )
+    // Avatartype: calculating a colour scheme takes several milliseconds, and new schemes make every element look up
+    // its style again. So they are only calculated when a colour setting changes, not whenever Shift does.
+    val accentColor = systemAccentOrDefault(dynamicAccentColor)
+    val (lightScheme, darkScheme) = remember(accentColor, colorPalette, contrastLevel, specVersion) {
+        listOf(false, true).map { isDark ->
+            dynamicColorScheme(
+                primary = accentColor,
+                isDark = isDark,
+                style = colorPalette,
+                contrastLevel = contrastLevel.value,
+                specVersion = specVersion,
+            )
+        }
+    }
 
     val resolver = LocalFontFamilyResolver.current
     val customFontFamilies = remember(snyggTheme) {

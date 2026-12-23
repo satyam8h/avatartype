@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2024-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): loaded emojis can be read without waiting.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -54,6 +56,9 @@ data class EmojiData(
         fun empty(): EmojiData {
             return EmojiData(newByCategory(), newBySkinTone())
         }
+
+        /** The emojis if they are already loaded, without waiting. */
+        fun peek(path: String): EmojiData? = cache.get(path)
 
         suspend fun get(context: Context, path: String): EmojiData {
             return cache.get(path) {

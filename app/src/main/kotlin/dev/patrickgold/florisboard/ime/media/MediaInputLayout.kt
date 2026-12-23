@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2022-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): emojis show from the first frame.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -50,6 +52,7 @@ import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
 import dev.patrickgold.florisboard.ime.keyboard.KeyData
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiData
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiPaletteView
+import dev.patrickgold.florisboard.ime.media.emoji.EmojiPanelCache
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.keyboardManager
@@ -66,9 +69,9 @@ fun MediaInputLayout(
     val context = LocalContext.current
     val keyboardManager by context.keyboardManager()
 
-    var emojiLayoutDataMap by remember { mutableStateOf(EmojiData.Fallback) }
+    var emojiLayoutDataMap by remember { mutableStateOf(EmojiData.peek(EmojiPanelCache.EmojiAssetPath) ?: EmojiData.Fallback) }
     LaunchedEffect(Unit) {
-        emojiLayoutDataMap = EmojiData.get(context, "ime/media/emoji/root.txt")
+        emojiLayoutDataMap = EmojiData.get(context, EmojiPanelCache.EmojiAssetPath)
     }
 
     SnyggColumn(

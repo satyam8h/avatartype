@@ -1,7 +1,8 @@
 /*
  * Copyright (C) 2022-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): larger emojis in the emoji panel, like Gboard; emojis drawn with Compose text for smooth scrolling.
+ * Modified by Avatartype (2026): larger emojis in the emoji panel, like Gboard; emojis drawn with Compose text for smooth scrolling;
+ * the panel opens without checking all emojis first.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,8 +19,6 @@
 
 package dev.patrickgold.florisboard.ime.media.emoji
 
-import android.graphics.Paint
-import android.graphics.Typeface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -58,6 +57,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -90,6 +90,7 @@ import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.jetpref.datastore.model.observeAsState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.florisboard.lib.android.AndroidKeyguardManager
 import org.florisboard.lib.android.showShortToast
@@ -139,23 +140,14 @@ fun EmojiPaletteView(
     val keyboardManager by context.keyboardManager()
 
     val activeEditorInfo by editorInstance.activeInfoFlow.collectAsState()
-    val systemFontPaint = remember(Typeface.DEFAULT) {
-        Paint().apply {
-            typeface = Typeface.DEFAULT
-        }
-    }
     val metadataVersion = activeEditorInfo.emojiCompatMetadataVersion
     val replaceAll = activeEditorInfo.emojiCompatReplaceAll
     val emojiCompatInstance by FlorisEmojiCompat.getAsFlow(replaceAll).collectAsState()
-    val emojiMappings = remember(emojiCompatInstance, fullEmojiMappings, metadataVersion, systemFontPaint) {
-        fullEmojiMappings.byCategory.mapValues { (_, emojiSetList) ->
-            emojiSetList.mapNotNull { emojiSet ->
-                emojiSet.emojis.filter { emoji ->
-                    emojiCompatInstance?.getEmojiMatch(emoji.value, metadataVersion) == EmojiCompat.EMOJI_SUPPORTED ||
-                        systemFontPaint.hasGlyph(emoji.value)
-                }.let { if (it.isEmpty()) null else EmojiSet(it) }
-            }
-        }
+    val emojiMappings by produceState(
+        initialValue = EmojiPanelCache.peek(fullEmojiMappings, emojiCompatInstance, metadataVersion).orEmpty(),
+        fullEmojiMappings, emojiCompatInstance, metadataVersion,
+    ) {
+        value = EmojiPanelCache.get(fullEmojiMappings, emojiCompatInstance, metadataVersion)
     }
     val androidKeyguardManager = remember { context.systemService(AndroidKeyguardManager::class) }
 
@@ -182,6 +174,10 @@ fun EmojiPaletteView(
         )
     }
 
+    // Looked up once instead of once per emoji.
+    val indicatorColor =
+        rememberSnyggThemeQuery(FlorisImeUi.MediaEmojiKeyPopupExtendedIndicator.elementName).foreground()
+
     @Composable
     fun EmojiKeyWrapper(
         emojiSet: EmojiSet,
@@ -194,6 +190,7 @@ fun EmojiPaletteView(
             preferredSkinTone = preferredSkinTone,
             isPinned = isPinned,
             isRecent = isRecent,
+            indicatorColor = indicatorColor,
             onEmojiInput = { emoji ->
                 keyboardManager.inputEventDispatcher.sendDownUp(emoji)
                 scope.launch {
@@ -296,7 +293,13 @@ fun EmojiPaletteView(
                 scope.launch { pagerState.animateScrollToPage(categoryToPageNumber(activeCategory)) }
             },
         )
-        HorizontalPager(pagerState, beyondViewportPageCount = 1) { page ->
+        // The neighbouring page is built shortly after opening, so that the first frame only has to build one page.
+        var neighbourPages by remember { mutableIntStateOf(0) }
+        LaunchedEffect(Unit) {
+            delay(300)
+            neighbourPages = 1
+        }
+        HorizontalPager(pagerState, beyondViewportPageCount = neighbourPages) { page ->
             // Every page needs its own lazyGridState in order to scroll correctly
             val lazyGridState = rememberLazyGridState()
 
@@ -325,7 +328,7 @@ fun EmojiPaletteView(
                 EmojiMappingForView(
                     pinned = emptyList(),
                     recent = emptyList(),
-                    simple = emojiMappings[category]!!,
+                    simple = emojiMappings[category].orEmpty(),
                 )
             }
 
@@ -401,6 +404,7 @@ private fun EmojiKey(
     preferredSkinTone: EmojiSkinTone,
     isPinned: Boolean,
     isRecent: Boolean,
+    indicatorColor: Color,
     onEmojiInput: (Emoji) -> Unit,
     onHistoryAction: () -> Unit,
 ) {
@@ -412,7 +416,8 @@ private fun EmojiKey(
     SnyggBox(FlorisImeUi.MediaEmojiKey.elementName,
         modifier = Modifier
             .aspectRatio(1f)
-            .pointerInput(Unit) {
+            // Not Unit: after a change of skin tone, a tap would still type the old one.
+            .pointerInput(base, variations) {
                 detectTapGestures(
                     onPress = {
                         inputFeedbackController.keyPress(TextKeyData.UNSPECIFIED)
@@ -435,7 +440,6 @@ private fun EmojiKey(
             emojiCompatInstance = emojiCompatInstance,
         )
         if (variations.isNotEmpty() || isPinned || isRecent) {
-            val style = rememberSnyggThemeQuery(FlorisImeUi.MediaEmojiKeyPopupExtendedIndicator.elementName)
             val shape = when (LocalLayoutDirection.current) {
                 LayoutDirection.Ltr -> VariantsTriangleShapeLtr
                 LayoutDirection.Rtl -> VariantsTriangleShapeRtl
@@ -445,11 +449,13 @@ private fun EmojiKey(
                     .align(Alignment.BottomEnd)
                     .offset(x = (-4).dp, y = (-4).dp)
                     .size(4.dp)
-                    .background(style.foreground(), shape),
+                    .background(indicatorColor, shape),
             )
         }
 
-        if (isPinned || isRecent) {
+        if (!showVariantsBox) {
+            // No popup, so nothing to prepare for it.
+        } else if (isPinned || isRecent) {
             EmojiHistoryPopup(
                 emoji = base,
                 visible = showVariantsBox,

@@ -156,6 +156,13 @@ for row in "Touch to key shown" "Finger lifted to letter sent" "Finger lifted to
 done
 no_crash "Typing Lab"
 
+echo "== Emoji panel"
+open_keyboard; sh_ input tap 333 2198; sleep 1; shot emoji-1s; sleep 4; shot emoji-panel
+sh_ input swipe 900 1900 150 1900 200; sleep 3; shot emoji-swiped
+sh_ input tap 200 1900; sleep 2
+text=$(field_text); [[ -n "$text" && "$text" != "Search settings" ]] && ok "emoji typed: $text" || fail "no emoji typed, field has '$text'"
+no_crash "emoji panel"
+
 echo "== Clip from database version 3"
 sh_ am force-stop $PKG; sh_ "rm -f $DB*"
 python3 "$HERE/old_db.py" 3 | adb shell "sqlite3 $DB"

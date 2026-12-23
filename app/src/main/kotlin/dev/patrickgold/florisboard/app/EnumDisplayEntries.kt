@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): crisp click vibration.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -297,6 +299,12 @@ private val ENUM_DISPLAY_ENTRIES = mapOf<Pair<KClass<*>, String>, @Composable ()
     },
     HapticVibrationMode::class to DEFAULT to {
         listPrefEntries {
+            entry(
+                key = HapticVibrationMode.CRISP_CLICK,
+                label = stringRes(R.string.enum__haptic_vibration_mode__crisp_click),
+                description = stringRes(R.string.enum__haptic_vibration_mode__crisp_click__description),
+                showDescriptionOnlyIfSelected = true,
+            )
             entry(
                 key = HapticVibrationMode.USE_VIBRATOR_DIRECTLY,
                 label = stringRes(R.string.enum__haptic_vibration_mode__use_vibrator_directly),

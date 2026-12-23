@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): crisp clicks; feedback has its own fast thread; first sound is not late.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -18,6 +20,7 @@ package dev.patrickgold.florisboard.ime.input
 
 import android.inputmethodservice.InputMethodService
 import android.media.AudioManager
+import android.os.Process
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -28,12 +31,13 @@ import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 import org.florisboard.lib.android.AndroidVersion
 import org.florisboard.lib.android.systemServiceOrNull
 import org.florisboard.lib.android.systemVibratorOrNull
+import org.florisboard.lib.android.click
 import org.florisboard.lib.android.vibrate
-import dev.patrickgold.florisboard.lib.devtools.flogDebug
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.launch
+import java.util.concurrent.Executors
 
 val LocalInputFeedbackController = staticCompositionLocalOf<InputFeedbackController> { error("not init") }
 
@@ -43,6 +47,14 @@ val LocalInputFeedbackController = staticCompositionLocalOf<InputFeedbackControl
  */
 class InputFeedbackController private constructor(private val ims: InputMethodService) {
     companion object {
+        // Its own thread with a high priority, so that a click never waits behind suggestions being calculated.
+        private val feedbackDispatcher = Executors.newSingleThreadExecutor { task ->
+            Thread({
+                Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_DISPLAY)
+                task.run()
+            }, "InputFeedback").apply { isDaemon = true }
+        }.asCoroutineDispatcher()
+
         fun new(ims: InputMethodService) = InputFeedbackController(ims)
     }
 
@@ -51,14 +63,24 @@ class InputFeedbackController private constructor(private val ims: InputMethodSe
     private val audioManager = ims.systemServiceOrNull(AudioManager::class)
     private val vibrator = ims.systemVibratorOrNull()
     private val contentResolver = ims.contentResolver
-    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    private val scope = CoroutineScope(feedbackDispatcher + SupervisorJob())
 
+    @Volatile
     private var systemAudioEnabled: Boolean = false
+    @Volatile
     private var systemHapticEnabled: Boolean = false
 
     fun updateSystemPrefsState() {
-        systemAudioEnabled = systemPref(Settings.System.SOUND_EFFECTS_ENABLED)
-        systemHapticEnabled = systemPref(Settings.System.HAPTIC_FEEDBACK_ENABLED)
+        scope.launch {
+            systemAudioEnabled = systemPref(Settings.System.SOUND_EFFECTS_ENABLED)
+            systemHapticEnabled = systemPref(Settings.System.HAPTIC_FEEDBACK_ENABLED)
+            val usesSound = prefs.inputFeedback.audioEnabled.get() && (systemAudioEnabled ||
+                prefs.inputFeedback.audioActivationMode.get() != InputFeedbackActivationMode.RESPECT_SYSTEM_SETTINGS)
+            if (usesSound) {
+                // Otherwise Android only loads the sounds when the first key is pressed, which makes that sound late.
+                audioManager?.loadSoundEffects()
+            }
+        }
     }
 
     fun keyPress(data: KeyData = TextKeyData.UNSPECIFIED) {
@@ -106,7 +128,6 @@ class InputFeedbackController private constructor(private val ims: InputMethodSe
                 else -> AudioManager.FX_KEYPRESS_STANDARD
             }
             if (volume in 0.01..1.00) {
-                flogDebug { "Perform audio with volume=$volume and effect=$effect" }
                 audioManager.playSoundEffect(effect, volume.toFloat())
             }
         }
@@ -132,6 +153,11 @@ class InputFeedbackController private constructor(private val ims: InputMethodSe
                 )
                 if (didPerform) return@launch
                 // If not performed fall back to using the vibrator directly
+            }
+
+            if (prefs.inputFeedback.hapticVibrationMode.get() == HapticVibrationMode.CRISP_CLICK) {
+                vibrator.click(prefs.inputFeedback.hapticVibrationStrength.get(), factor)
+                return@launch
             }
 
             vibrator.vibrate(

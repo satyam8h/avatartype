@@ -5,6 +5,8 @@
 package dev.patrickgold.florisboard.ime.text.keyboard
 
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.absoluteOffset
@@ -14,11 +16,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
@@ -74,6 +78,8 @@ import dev.patrickgold.florisboard.ime.text.key.KeyType
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.lib.toIntOffset
 import dev.patrickgold.jetpref.datastore.model.observeAsState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import org.florisboard.lib.snygg.SnyggSelector
 import org.florisboard.lib.snygg.SnyggSinglePropertySet
 import org.florisboard.lib.snygg.ui.SnyggStyleResolver
@@ -90,6 +96,10 @@ import kotlin.math.roundToInt
 /** Corner radius of the key bubble, rounded like an app icon. */
 private val BubbleShape = RoundedCornerShape(percent = 30)
 private val BubbleElevation = 3.dp
+
+/** On a fast tap the finger is gone after a few frames. Without this the bubble would only flicker. */
+private const val BubbleHoldMillis = 40L
+private const val BubbleFadeMillis = 90
 
 /**
  * Draws all keys and the key bubble on one surface.
@@ -151,9 +161,31 @@ internal fun KeySurface(
                         drawRect(Color.Red, Offset(bounds.left, bounds.top), bounds.size, style = Stroke(1f))
                     }
                 }
+            },
+    )
+
+    LaunchedEffect(popups) {
+        snapshotFlow { popups.leavingBubble }.collectLatest { bubble ->
+            if (bubble != null) {
+                delay(BubbleHoldMillis)
+                animate(1f, 0f, animationSpec = tween(BubbleFadeMillis)) { value, _ -> bubble.alpha = value }
+            }
+        }
+    }
+    Spacer(
+        // The bubble has its own layer too, so that its fade doesn't draw the keys again.
+        modifier = modifier
+            .graphicsLayer { }
+            .drawBehind {
+                val state = KeyboardLook(evaluator, spaceBarMode, layoutVersion)
+                popups.leavingBubble?.let { leaving ->
+                    if (leaving.alpha > 0f) {
+                        painter.drawBubble(this, leaving.renderInfo, state, moreIcon, isLeaving = true, alpha = leaving.alpha)
+                    }
+                }
                 val bubble = popups.baseRenderInfo
                 if (bubble != null && popups.extRenderInfo == null) {
-                    painter.drawBubble(this, bubble, state, moreIcon)
+                    painter.drawBubble(this, bubble, state, moreIcon, isLeaving = false, alpha = 1f)
                 }
             },
     )
@@ -211,6 +243,10 @@ private class KeyPainter(
 
     private class BubbleStyle(val box: SnyggSinglePropertySet, val text: TextStyle, val moreColor: Color)
 
+    private class BubbleSlot(val layer: GraphicsLayer) {
+        var look: BubbleLook? = null
+    }
+
     private data class BubbleLook(val style: BubbleStyle, val label: String?, val side: Int)
 
     private class Edges(val left: Int, val top: Int, val right: Int, val bottom: Int) {
@@ -227,15 +263,15 @@ private class KeyPainter(
     private val keyStyles = HashMap<StyleId, KeyStyle>()
     private val bubbleStyles = HashMap<Pair<String, String>, BubbleStyle>()
     private val slots = IdentityHashMap<TextKey, KeySlot>()
-    private var bubbleLayer: GraphicsLayer? = null
-    private var bubbleLook: BubbleLook? = null
+    private var bubble: BubbleSlot? = null
+    private var leavingBubble: BubbleSlot? = null
 
     fun release() {
         slots.values.forEach { graphicsContext.releaseGraphicsLayer(it.layer) }
         slots.clear()
-        bubbleLayer?.let { graphicsContext.releaseGraphicsLayer(it) }
-        bubbleLayer = null
-        bubbleLook = null
+        listOfNotNull(bubble, leavingBubble).forEach { graphicsContext.releaseGraphicsLayer(it.layer) }
+        bubble = null
+        leavingBubble = null
     }
 
     // ---- Keys ----
@@ -358,6 +394,8 @@ private class KeyPainter(
         info: PopupUiController.BaseRenderInfo,
         keyboardLook: KeyboardLook,
         moreIcon: Painter,
+        isLeaving: Boolean,
+        alpha: Float,
     ) {
         // Gboard-like: a bit larger than the key and centred slightly above it. `info.bounds` isn't used here, it
         // belongs to the long-press popup.
@@ -369,9 +407,12 @@ private class KeyPainter(
             x = (keyBounds.left + (keyBounds.width - height) / 2f).coerceAtLeast(0f).roundToInt(),
             y = (keyBounds.top + keyBounds.height * 0.38f - height / 2f).roundToInt(),
         )
-        val look = BubbleLook(bubbleStyle(keyboardLook), info.key.label?.takeIf { it.isNotEmpty() }, side)
-        val layer = bubbleLayer ?: graphicsContext.createGraphicsLayer().also { bubbleLayer = it }
-        if (bubbleLook != look) {
+        val look = BubbleLook(bubbleStyle(keyboardLook), info.label?.takeIf { it.isNotEmpty() }, side)
+        val slot = (if (isLeaving) leavingBubble else bubble) ?: BubbleSlot(graphicsContext.createGraphicsLayer()).also {
+            if (isLeaving) leavingBubble = it else bubble = it
+        }
+        val layer = slot.layer
+        if (slot.look != look) {
             val size = IntSize(side, side)
             val outline = BubbleShape.createOutline(size.toSize(), layoutDirection, density)
             layer.setShadow(with(density) { BubbleElevation.toPx() }, DefaultShadowColor, outline)
@@ -386,15 +427,16 @@ private class KeyPainter(
                     drawText(label, topLeft = Alignment.Center.align(label.size, size, layoutDirection).toOffset())
                 }
             }
-            bubbleLook = look
+            slot.look = look
         }
         layer.topLeft = position
+        layer.alpha = alpha
         scope.drawLayer(layer)
 
         if (info.shouldIndicateExtendedPopups) {
             val iconSide = with(density) { 16.dp.roundToPx() }
             val iconOffset = IntOffset((side - iconSide) / 2, side - iconSide - with(density) { 2.dp.roundToPx() })
-            scope.drawIcon(moreIcon, position + iconOffset, iconSide, look.style.moreColor)
+            scope.drawIcon(moreIcon, position + iconOffset, iconSide, look.style.moreColor, alpha)
         }
     }
 
@@ -500,12 +542,13 @@ private fun DrawScope.drawBorder(style: SnyggSinglePropertySet, outline: Outline
     }
 }
 
-private fun DrawScope.drawIcon(icon: Painter, position: IntOffset, side: Int, color: Color) {
+private fun DrawScope.drawIcon(icon: Painter, position: IntOffset, side: Int, color: Color, alpha: Float = 1f) {
     if (side <= 0) return
     translate(position.x.toFloat(), position.y.toFloat()) {
         with(icon) {
             draw(
                 size = Size(side.toFloat(), side.toFloat()),
+                alpha = alpha,
                 colorFilter = if (color.isSpecified) ColorFilter.tint(color) else null,
             )
         }

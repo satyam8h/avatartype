@@ -1,7 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): word suggestions on by default; keyboard photo setting.
+ * Modified by Avatartype (2026): word suggestions on by default; keyboard photo setting;
+ * vibration is a crisp click by default.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -412,7 +413,7 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         )
         val hapticVibrationMode = enum(
             key = "input_feedback__haptic_vibration_mode",
-            default = HapticVibrationMode.USE_VIBRATOR_DIRECTLY,
+            default = HapticVibrationMode.CRISP_CLICK,
         )
         val hapticVibrationDuration = int(
             key = "input_feedback__haptic_vibration_duration",

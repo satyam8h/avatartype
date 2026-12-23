@@ -465,6 +465,7 @@ private class TextKeyboardLayoutController(
 
         val key = keyboard.getKeyForPos(event.getX(pointer.index), event.getY(pointer.index))
         if (key != null && key.isEnabled) {
+            inputFeedbackController?.keyPress(key.computedData)
             key.computedDataOnDown = key.computedData
             pointer.pressedKeyInfo = inputEventDispatcher.sendDown(
                 data = key.computedData,
@@ -512,7 +513,6 @@ private class TextKeyboardLayoutController(
             if (prefs.keyboard.popupEnabled.get() && popupUiController.isSuitableForPopups(key)) {
                 popupUiController.show(key)
             }
-            inputFeedbackController?.keyPress(key.computedData)
             key.isPressed = true
             TypingLab.onKeyDownHandled(event)
             if (pointer.initialKey == null) {
