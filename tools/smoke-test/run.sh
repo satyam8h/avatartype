@@ -46,10 +46,15 @@ wait_for() {
     return 1
 }
 
+# Android goes back to Gboard whenever our app is stopped.
+use_our_keyboard() {
+    sh_ ime enable $IME > /dev/null; sh_ ime set $IME > /dev/null
+}
+
 open_keyboard() {
     sh_ am force-stop com.google.android.settings.intelligence > /dev/null
     wait_for "$IME" ime list -a -s
-    sh_ ime enable $IME > /dev/null; sh_ ime set $IME > /dev/null
+    use_our_keyboard
     sh_ am start -a android.settings.APP_SEARCH_SETTINGS > /dev/null
     wait_for "mInputShown=true" dumpsys input_method
     sleep 8
@@ -170,6 +175,7 @@ echo "== Autocorrect"
 # The field at the bottom of the typing settings asks for corrections, the search field used above doesn't.
 sh_ am force-stop $PKG; sleep 2
 sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/settings/typing -p $PKG > /dev/null; sleep 10
+use_our_keyboard
 tap_text "Try out your setup"; wait_for "mInputShown=true" dumpsys input_method; sleep 8
 expect() {
     local text; text=$(field_text)
@@ -185,6 +191,7 @@ type_keys "vrantiko_"; expect "vrantiko " "unknown name is left alone"
 type_keys "tomorow_"; type_keys "ok"; type_keys "<<<"; expect "tomorrow" "backspace later only deletes"
 # All keys at once, far quicker than suggestions arrive on this slow phone.
 type_keys "_please_send_the_documemt_"; expect "please send the document " "fast typing"
+[ "$(sh_ settings get secure default_input_method)" = "$IME" ] || fail "autocorrect was tested with another keyboard"
 no_crash "autocorrect"
 
 echo "== Settings screen"
