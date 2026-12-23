@@ -1,14 +1,42 @@
 # Avatartype: build plan
 
-Version 2, 6 December 2026 (updated after Phase 2, session 1). Copyright (C) 2026 The Avatartype authors. All rights reserved.
+Version 3, 23 December 2026 (new roadmap, stage 0A done). Copyright (C) 2026 The Avatartype authors. All rights reserved.
 
 ## Status
 
-- Phase 0 done. Phase 2 moved ahead of Phase 1 at the owner's request.
-- Phase 2, session 1 done: English word suggestions and spell checking from the AOSP engine.
-- Owner requests (7 Dec): Gboard-sized emojis; "Keyboard photo" (own picture as background) in Settings > Theme.
-- Owner requests (7 Dec, round 2): smoother emoji scrolling (Compose text instead of per-cell Android views); Gboard-like key bubble with app-icon rounded corners; resize no longer re-lays-out the keyboard on every drag step (scaled preview, real layout on release). Shipped in dev build 01f536f; not yet confirmed on a device.
-- Next: Phase 2, session 2 (autocorrect).
+- **Current work follows the roadmap below** (stages 0A to 7C, agreed 23 Dec 2026). The older "Phase 0 to 4" sections further down are kept for their technical detail only.
+- Stage 0A done: optimised dev build, clipboard databases are never deleted, emulator smoke test.
+- Done before the roadmap: rebranding and CI; English suggestions and spell checking from the AOSP engine; Gboard-sized emojis; "Keyboard photo" theme; smoother emoji scrolling, key bubble and resizing (build 01f536f, not yet confirmed on a device).
+- Next: stage 0B.
+
+## Roadmap (23 Dec 2026)
+
+Each phase ends when its gate passes on the owner's phone (Snapdragon 695, 120 Hz).
+
+| Stage | Work | Gate for the phase |
+| --- | --- | --- |
+| 0A ✅ | Optimised build, clipboard data fix | Works for a full day; baseline numbers written down |
+| 0B | Typing Lab screen (key delay, dropped frames, suggestion time); permanent English and Hinglish scoreboard | |
+| 1A | Draw all keys on one surface; handle touches directly, no queue or `runBlocking` | 95% of taps show on the next frame (8.3 ms); no dropped letters |
+| 1B | Key bubble, vibration, sound, emoji and opening polish | |
+| 2A | Hinglish dictionary with spelling variants; modern words, names, places | 90% of a fresh 300-word Hinglish list recognised |
+| 2B | Learn words and word pairs on the phone; next-word suggestions | |
+| 2C | Suggestion bar behaviour | |
+| 3A | Real tap positions, autocorrect on space, undo with backspace | Under 1 wrong correction per 100 correct words, English and Hinglish |
+| 3B | Tuning from real typing | |
+| 4A | Test the FUTO context model; train a small Hinglish model | Clearly beats Phase 3 and adds under 20 ms, else not shipped |
+| 4B | Run it on the phone | |
+| 5A | FUTO swipe encoder with our own search code | Right word first in 85% of 200 swipes, top four in 95% |
+| 5B | Swipe tuning; visible "FUTO Swipe" credit in Settings | |
+| 6A | Clipboard: 500+ clips, search, snippets, huge pastes | 500,000-character paste arrives complete |
+| 6B | Code mode | |
+| 7A | Offline Hinglish voice typing | 10 people use it for a week |
+| 7B | Hindi script conversion | |
+| 7C | Release preparation | |
+
+**Hinglish comes before autocorrect on purpose.** Measured on 23 Dec: the engine knows 10 of 85 common Hinglish words and suggests "Lenin" for "lekin", so autocorrect would ruin correct words.
+
+**Baseline, build 01f536f against stage 0A** (emulator, 40 letters, third round): main thread 25.0 ms per key before, 5.2 ms after; whole app 58.8 ms before, 33.8 ms after. Only good for comparing builds, not for judging a real phone. APK size 43.7 MB before, 20.7 MB after.
 
 ## The goal
 
@@ -42,7 +70,7 @@ Avatartype is FlorisBoard v0.6.0-alpha02 (January 2026), rebranded. That is the 
 
 **Problems found in the code (to fix in Phase 1)**
 - Clipboard history is **off by default** and keeps only 20 items.
-- The clipboard database uses `fallbackToDestructiveMigration()`, so a future app update that changes the database would **delete all saved clips, pinned ones included**.
+- ~~The clipboard database would delete all saved clips on some updates.~~ Fixed in stage 0A.
 - The whole clipboard history, full text of every clip, is loaded into memory at once.
 - Pasting sends the entire text to the app in one call. That's fine for normal code, but risky for very large pastes.
 - The keyboard's own Copy button reads the selected text through the keyboard-to-app connection instead of asking the app to copy it.
@@ -52,7 +80,7 @@ Avatartype is FlorisBoard v0.6.0-alpha02 (January 2026), rebranded. That is the 
 
 ## Phase 0: take over the code ✅ done (6 Dec 2026)
 
-- Private repo `nobody8h/avatartype` with FlorisBoard's full history up to v0.6.0-alpha02
+- Private repo `satyam8h/avatartype` with FlorisBoard's full history up to v0.6.0-alpha02
 - Rebranded: app ID `com.avatartype.keyboard`, name, placeholder icon, links, crash reports
 - Backported FlorisBoard's fix for very long clips crashing the clipboard view (#3303)
 - Every push to `main` builds an installable dev APK (Releases → **dev-latest**)
@@ -62,7 +90,7 @@ Avatartype is FlorisBoard v0.6.0-alpha02 (January 2026), rebranded. That is the 
 
 **Clipboard**
 1. History on by default, limit 500 items (adjustable, or unlimited), pinned clips never expire.
-2. Replace the destructive database migration with real migrations, so updates never delete clips. File: `ime/clipboard/provider/ClipboardDatabase.kt`.
+2. ✅ Updates never delete clips (stage 0A). Add a migration whenever the database changes.
 3. Large clips: store text over about 256 KB in a private file. The database keeps a preview and the size, and the history list loads previews only. Files: `ClipboardManager.kt`, `ClipboardDatabase.kt`.
 4. Paste in chunks, for example 16,000 characters at a time inside one batch edit, so huge pastes can't hit Android's 1 MB transfer limit. Show "Pasted 48,213 characters". Files: `ime/editor/EditorInstance.kt` (`commitClipboardItem`) and `AbstractEditorInstance.kt`.
 5. The keyboard's Copy and Cut buttons ask the app itself to copy (`performContextMenuAction(android.R.id.copy)`). The history then picks the text up from the system clipboard, with no size limit from the keyboard side.
@@ -126,6 +154,5 @@ No internet permission means large models must ship with the app, or come in som
 
 ## Next steps
 
-1. Install the dev APK, type in English for a day, and note where suggestions feel wrong or slow compared with Gboard.
-2. Next session (Phase 2, session 2): autocorrect on space, undo with backspace, show the typed word, use real touch positions.
-3. Then Phase 1 (clipboard and code mode).
+1. Owner: install the stage 0A build, use it for a day, note anything slow or broken.
+2. Next session: stage 0B (Typing Lab and scoreboard).

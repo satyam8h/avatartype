@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2022-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): app ID, app names, dev signing config.
+ * Modified by Avatartype (2026): app ID, app names, dev signing config, optimised "dev" build type.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -166,6 +166,25 @@ android {
             resValue("mipmap", "floris_app_icon_round", "@mipmap/ic_app_icon_stable_round")
             resValue("drawable", "floris_app_icon_foreground", "@drawable/ic_app_icon_stable_foreground")
             resValue("string", "floris_app_name", "@string/app_name")
+        }
+
+        // The build the owner installs from the "dev-latest" release: optimised exactly like a
+        // release (R8, not debuggable, baseline profile), so its speed is the app's real speed.
+        // It keeps the ".debug" app ID and the dev key on purpose, so it installs over older dev
+        // builds without losing settings or clipboard history.
+        create("dev") {
+            initWith(getByName("release"))
+
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-dev+${getGitCommitHash(short = true).get()}"
+
+            signingConfig = signingConfigs.getByName("dev")
+            matchingFallbacks += listOf("release")
+
+            resValue("mipmap", "floris_app_icon", "@mipmap/ic_app_icon_debug")
+            resValue("mipmap", "floris_app_icon_round", "@mipmap/ic_app_icon_debug_round")
+            resValue("drawable", "floris_app_icon_foreground", "@drawable/ic_app_icon_debug_foreground")
+            resValue("string", "floris_app_name", "Avatartype Dev")
         }
 
         create("benchmark") {

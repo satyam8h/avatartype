@@ -1,10 +1,11 @@
-# Avatartype CI: builds an installable dev APK on every push to main.
+# Avatartype CI: builds an installable, optimised dev APK on every push to main.
+# Pushes to stage/** branches build the same APK and test it on an emulator, but publish nothing.
 # Replaces FlorisBoard's upstream CI workflow (same toolchain steps, plus APK publishing).
 name: Build dev APK
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, "stage/**" ]
     paths-ignore:
       - "**.md"
       - "docs/**"
@@ -20,6 +21,8 @@ concurrency:
 
 jobs:
   build:
+    # "[reuse-apk]" in a stage commit message tests the last built APK again without a new build.
+    if: ${{ !(startsWith(github.ref, 'refs/heads/stage/') && contains(github.event.head_commit.message, '[reuse-apk]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
 
@@ -27,6 +30,9 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: gradle/actions/wrapper-validation@v4
+
+      - name: Check that saved clips survive updates
+        run: python3 tools/check-db-schemas.py
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -42,19 +48,21 @@ jobs:
 
       # Private-repo runners have less RAM than public ones, so the Kotlin compiler runs
       # inside the Gradle process instead of starting a second large JVM.
-      - name: Build debug APK
-        run: ./gradlew assembleDebug -Pkotlin.compiler.execution.strategy=in-process
+      # lintVital is skipped here: it adds minutes and belongs to a real store release.
+      - name: Build optimised dev APK
+        run: ./gradlew assembleDev -x lintVitalDev -Pkotlin.compiler.execution.strategy=in-process
 
       - name: Collect APK
         id: apk
         run: |
           short_sha="${GITHUB_SHA::7}"
           mkdir -p dist
-          cp app/build/outputs/apk/debug/app-debug.apk "dist/Avatartype-dev-${short_sha}.apk"
+          cp app/build/outputs/apk/dev/app-dev.apk "dist/Avatartype-dev-${short_sha}.apk"
           echo "short_sha=${short_sha}" >> "$GITHUB_OUTPUT"
 
-      # Guards for promises the app makes: no network access, and the suggestion engine and its
-      # dictionary are really inside the APK.
+      # Guards for promises the app makes: no network access, the suggestion engine and its
+      # dictionary are really inside the APK, and the build is optimised but still installs over
+      # older dev builds (same app ID and key).
       - name: Check APK contents
         run: |
           set -euo pipefail
@@ -74,13 +82,31 @@ jobs:
             || { echo "::error::English dictionary missing from the APK"; exit 1; }
           unzip -p "$apk" 'classes*.dex' | grep -aq "Lcom/android/inputmethod/latin/BinaryDictionary;" \
             || { echo "::error::Suggestion engine glue classes missing from the APK"; exit 1; }
+          "$aapt2" dump badging "$apk" > badging.txt
+          grep -q "package: name='com.avatartype.keyboard.debug'" badging.txt \
+            || { echo "::error::Wrong app ID, the APK would not update the installed app"; exit 1; }
+          if grep -q "application-debuggable" badging.txt; then
+            echo "::error::The APK is debuggable, so it would run slowly"; exit 1
+          fi
+          "$(dirname "$aapt2")/apksigner" verify --print-certs "$apk" | tee certs.txt
+          grep -q "f3101cf37c264e15a10c4d1eb64960ec64d12ba19e57a0fc3ae19cdee3a810a4" certs.txt \
+            || { echo "::error::Not signed with the dev key"; exit 1; }
+          grep -q "assets/dexopt/baseline.prof" contents.txt \
+            || { echo "::error::Baseline profile missing from the APK"; exit 1; }
+          ls -l "$apk"
           echo "APK checks passed"
 
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Avatartype-dev-${{ steps.apk.outputs.short_sha }}
-          path: dist/*.apk
-          retention-days: 3
+      # Hands the APK to the emulator test below. A draft release is only visible to the owner, and
+      # unlike workflow artifacts it doesn't use up the account's small artifact storage.
+      - name: Keep the APK for the emulator test
+        if: startsWith(github.ref, 'refs/heads/stage/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete stage-test --yes 2>/dev/null || true
+          gh release create stage-test dist/*.apk --draft \
+            --title "Untested build ${{ steps.apk.outputs.short_sha }} (do not install)" \
+            --notes "Input for the emulator test of $GITHUB_REF_NAME ($GITHUB_SHA)."
 
       # One rolling pre-release that always holds the newest APK, so it can be
       # downloaded straight from the phone (Releases -> "dev-latest").
@@ -95,3 +121,53 @@ jobs:
             --target "$GITHUB_SHA" \
             --title "Avatartype dev build ${{ steps.apk.outputs.short_sha }}" \
             --notes "Newest build of main ($GITHUB_SHA). Install it over the previous dev build: settings and clipboard history are kept."
+
+  # Installs the APK on an emulator and types on it. Its own job, because the emulator needs more
+  # disk space than the build leaves free.
+  smoke-test:
+    needs: build
+    if: ${{ !cancelled() && needs.build.result != 'failure' && startsWith(github.ref, 'refs/heads/stage/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Allow the emulator to use hardware acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Get the new APK and the previous dev build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download dev-latest -D old
+          mv old/*.apk old/old.apk
+          gh release download stage-test -D new
+          ls -l new
+          mv new/*.apk new.apk
+
+      - name: Test the APK on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 2
+          ram-size: 3072M
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash tools/smoke-test/run.sh old/old.apk new.apk smoke
+
+      # Screenshots go into the log as small JPEGs, so they can be read without artifact storage.
+      - name: Print emulator screenshots
+        if: always()
+        run: |
+          python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow
+          for f in smoke/*.png; do
+            python3 -c "import sys; from PIL import Image; i=Image.open(sys.argv[1]).convert('RGB'); i.thumbnail((540, 1200)); i.save('s.jpg', quality=60)" "$f" || continue
+            echo "SHOT-BEGIN $(basename "$f" .png)"; base64 -w 4000 s.jpg; echo "SHOT-END"
+          done

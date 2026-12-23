@@ -1,6 +1,6 @@
 # Avatartype: notes for Claude
 
-Avatartype is the owner's own Android keyboard (GitHub: nobody8h, private repo). The goal is
+Avatartype is the owner's own Android keyboard (GitHub: satyam8h, private repo). The goal is
 to feel as smooth as Gboard and to beat Gboard and SwiftKey at clipboard, code typing and
 privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when work lands.
 
@@ -28,6 +28,9 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
 - Only bring in code under Apache-2.0, MIT, BSD or a similar permissive license.
   **No GPL code**: HeliBoard and OpenBoard are GPL-3.0. Original AOSP LatinIME files are
   Apache-2.0 and fine. FUTO Keyboard's license does not allow reuse.
+- One exception, approved by the owner on 23 Dec 2026: the **FUTO Swipe model weights** (their own
+  license, separate from the keyboard app). They need a visible "FUTO Swipe" credit in Settings.
+  FUTO's swipe-library code is GPL, so write our own search code.
 
 ## Privacy promise
 
@@ -38,13 +41,28 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
 
 - Claude's cloud workspace cannot reach Google Maven or the Android SDK downloads, so it
   cannot build the app. CI builds it: `.github/workflows/android.yml` runs on every push to
-  `main`, builds the debug APK and publishes it as the GitHub release **dev-latest**. After
-  pushing, check that the Actions run is green (`gh api repos/nobody8h/avatartype/actions/runs`).
+  `main`, builds the `dev` build type and publishes it as the GitHub release **dev-latest**. After
+  pushing, check that the Actions run is green (`gh api repos/satyam8h/avatartype/actions/runs`).
+- The `dev` build type is optimised like a release (R8, not debuggable) but keeps the `.debug` app ID
+  and the dev key, so it updates the owner's installed app. Never publish a `debug` build to the
+  owner: it is about five times slower per key press. Anything reached by reflection or JNI needs a
+  keep rule, and breaks only in the optimised build.
+- For risky changes push to a `stage/<name>` branch first. CI then also runs
+  `tools/smoke-test/run.sh` on an emulator (install over dev-latest, type, clips survive) and prints
+  screenshots into the log as base64. `[reuse-apk]` in the commit message repeats only the test.
+  Workflow artifacts don't work (account storage is full), so the APK travels in a draft release.
 - Toolchain (from upstream): JDK 17, Gradle wrapper, NDK 26.1, CMake 4.0.2, Rust for
   `lib/native` (currently a placeholder crate).
 - Dev builds are signed with `app/avatartype-dev.keystore`. It is committed on purpose, so
   updates install over each other. Release signing is not set up. Never use the dev key
   for the Play Store.
+
+## Saved clips
+
+- Clipboard databases must never be deleted by an update. No `fallbackToDestructiveMigration`.
+  `DatabaseKeeper` moves a database this build can't read to `no_backup/kept-databases`.
+- When the database changes: raise the version, add a migration, add the old version to the
+  readable set, commit the schema JSON. `tools/check-db-schemas.py` checks this in CI.
 
 ## Suggestion engine
 

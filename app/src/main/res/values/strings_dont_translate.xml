@@ -1,10 +1,10 @@
 <!-- Modified by Avatartype (2026): project links point to the Avatartype repository. Wiki links still point to the FlorisBoard docs, which describe the same features. -->
 <resources>
-    <string name="florisboard__repo_url" translatable="false">https://github.com/nobody8h/avatartype</string>
-    <string name="florisboard__issue_tracker_url" translatable="false">https://github.com/nobody8h/avatartype/issues</string>
-    <string name="florisboard__privacy_policy_url" translatable="false">https://github.com/nobody8h/avatartype/blob/main/PRIVACY.md</string>
-    <string name="florisboard__changelog_url" translatable="false">https://github.com/nobody8h/avatartype/releases</string>
-    <string name="florisboard__commit_by_hash_url" translatable="false">https://github.com/nobody8h/avatartype/commit/{hash}</string>
+    <string name="florisboard__repo_url" translatable="false">https://github.com/satyam8h/avatartype</string>
+    <string name="florisboard__issue_tracker_url" translatable="false">https://github.com/satyam8h/avatartype/issues</string>
+    <string name="florisboard__privacy_policy_url" translatable="false">https://github.com/satyam8h/avatartype/blob/main/PRIVACY.md</string>
+    <string name="florisboard__changelog_url" translatable="false">https://github.com/satyam8h/avatartype/releases</string>
+    <string name="florisboard__commit_by_hash_url" translatable="false">https://github.com/satyam8h/avatartype/commit/{hash}</string>
     <string name="florisboard__spell_checker_wiki_url" translatable="false">https://github.com/florisboard/florisboard/wiki/System-spell-checker-service</string>
     <string name="florisboard__theme_editor_wiki_url" translatable="false">https://github.com/florisboard/florisboard/wiki/Using-the-new-Theme-Editor</string>
     <string name="florisboard__internal_key_codes_url" translatable="false">https://github.com/florisboard/florisboard/blob/main/app/src/main/kotlin/dev/patrickgold/florisboard/ime/text/key/KeyCode.kt</string>

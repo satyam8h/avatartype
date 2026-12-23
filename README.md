@@ -17,7 +17,8 @@ because every dev build is signed with the same dev key.
 ## How builds work
 
 Every push to `main` runs [`.github/workflows/android.yml`](.github/workflows/android.yml) on
-GitHub Actions. It builds the debug APK and replaces the files in the **dev-latest** release.
+GitHub Actions. It builds an optimised APK and replaces the files in the **dev-latest** release.
+Pushes to `stage/**` branches also test the APK on an emulator, and publish nothing.
 No local Android setup is needed.
 
 The dev APK uses the app ID `com.avatartype.keyboard.debug`. Release builds

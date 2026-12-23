@@ -2,7 +2,8 @@
  * Copyright (C) 2022-2025 The FlorisBoard Contributors
  *
  * Modified by Avatartype (2026): backported upstream fix florisboard#3303
- * (cap clipboard display text at 5000 chars so very long clips no longer crash the view).
+ * (cap clipboard display text at 5000 chars so very long clips no longer crash the view);
+ * databases are never wiped when no migration exists, they are kept aside instead (DatabaseKeeper).
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -63,6 +64,13 @@ import org.florisboard.lib.kotlin.tryOrNull
 
 private const val CLIPBOARD_HISTORY_TABLE = "clipboard_history"
 private const val CLIPBOARD_FILES_TABLE = "clipboard_files"
+
+// Avatartype: when you raise a version, add a migration AND the old version to the readable set.
+// tools/check-db-schemas.py fails the CI build otherwise.
+private const val CLIPBOARD_HISTORY_VERSION = 4
+private val CLIPBOARD_HISTORY_READABLE_VERSIONS = setOf(2, 3, 4)
+private const val CLIPBOARD_FILES_VERSION = 2
+private val CLIPBOARD_FILES_READABLE_VERSIONS = setOf(2)
 
 enum class ItemType(val value: Int) {
     TEXT(1),
@@ -322,7 +330,7 @@ interface ClipboardHistoryDao {
 
 @Database(
     entities = [ClipboardItem::class],
-    version = 4,
+    version = CLIPBOARD_HISTORY_VERSION,
     autoMigrations = [
         AutoMigration(from = 2, to = 4),
         AutoMigration(from = 3, to = 4, spec = ClipboardHistoryDatabase.MIGRATE_3_TO_4::class),
@@ -346,11 +354,11 @@ abstract class ClipboardHistoryDatabase : RoomDatabase() {
 
     companion object {
         fun new(context: Context): ClipboardHistoryDatabase {
+            DatabaseKeeper.keepIfUnreadable(context, CLIPBOARD_HISTORY_TABLE, CLIPBOARD_HISTORY_READABLE_VERSIONS)
             return Room
                 .databaseBuilder(
                     context, ClipboardHistoryDatabase::class.java, CLIPBOARD_HISTORY_TABLE,
                 )
-                .fallbackToDestructiveMigration()
                 .build()
         }
     }
@@ -387,18 +395,18 @@ interface ClipboardFilesDao {
     fun getAll(): List<ClipboardFileInfo>
 }
 
-@Database(entities = [ClipboardFileInfo::class], version = 2)
+@Database(entities = [ClipboardFileInfo::class], version = CLIPBOARD_FILES_VERSION)
 @TypeConverters(Converters::class)
 abstract class ClipboardFilesDatabase : RoomDatabase() {
     abstract fun clipboardFilesDao() : ClipboardFilesDao
 
     companion object {
         fun new(context: Context): ClipboardFilesDatabase {
+            DatabaseKeeper.keepIfUnreadable(context, CLIPBOARD_FILES_TABLE, CLIPBOARD_FILES_READABLE_VERSIONS)
             return Room
                 .databaseBuilder(
                     context, ClipboardFilesDatabase::class.java, CLIPBOARD_FILES_TABLE,
                 )
-                .fallbackToDestructiveMigration()
                 .build()
         }
     }
