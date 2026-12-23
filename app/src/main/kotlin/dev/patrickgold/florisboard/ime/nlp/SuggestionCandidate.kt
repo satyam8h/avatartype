@@ -115,6 +115,8 @@ data class WordSuggestionCandidate(
     override val sourceProvider: SuggestionProvider? = null,
     /** Avatartype: this is what the user has typed, a word that isn't known yet. Picking it makes it known. */
     val isTypedWord: Boolean = false,
+    /** Avatartype: this replaces the typed word as soon as the user goes on to the next one. */
+    val isAutocorrection: Boolean = false,
 ) : SuggestionCandidate {
     override val icon: ImageVector? = null
 }

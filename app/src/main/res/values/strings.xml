@@ -504,6 +504,10 @@
     <string name="pref__suggestion__api30_inline_suggestions_enabled__summary" comment="Preference summary">Show inline suggestions provided by autofill services</string>
     <string name="pref__suggestion__incognito_mode__label" comment="Label of Incognito mode preference in Typing">Incognito mode</string>
     <string name="pref__correction__title" comment="Preference group title">Corrections</string>
+    <string name="pref__correction__autocorrect_enabled__label" comment="Preference title">Autocorrect</string>
+    <string name="pref__correction__autocorrect_enabled__summary" comment="Preference summary">Fixes clear typing mistakes on space. Backspace takes it back</string>
+    <string name="autocorrect__toast_on" comment="Short message">Autocorrect is on</string>
+    <string name="autocorrect__toast_off" comment="Short message">Autocorrect is off</string>
     <string name="pref__correction__auto_capitalization__label" comment="Preference title">Auto-capitalization</string>
     <string name="pref__correction__auto_capitalization__summary" comment="Preference summary">Capitalize words based on the current input context</string>
     <string name="pref__correction__auto_space_punctuation__label" comment="Preference title">Auto-space after punctuation</string>

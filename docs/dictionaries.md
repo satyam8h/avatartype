@@ -24,6 +24,8 @@ that they match the lists.
 - **hinglish.dict:** Hinglish words that may be suggested, in their usual one or two spellings.
 - **hinglish_spellings.dict:** further spellings (`sahii`, `kardiya`, `dikhaana`). They are recognised when somebody
   types them, but never suggested. Every entry hides a possible typing mistake, so don't add spellings freely.
+- **short_forms.dict:** common words without some vowels (`krna`, `hmesha`) and chat abbreviations (`tmrw`, `btw`). They
+  are not suggested and not treated as known words, but autocorrect leaves them alone.
 - **names.dict:** Indian names and places, apps, brands and modern English words.
 
 The lists were written by hand, except `from-dataset.txt`: spellings from the training part of Google's Hinglish-TOP

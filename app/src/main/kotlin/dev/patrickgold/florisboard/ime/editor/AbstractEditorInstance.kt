@@ -2,7 +2,8 @@
  * Copyright (C) 2022-2025 The FlorisBoard Contributors
  *
  * Modified by Avatartype (2026): reading the expected text no longer needs a blocking coroutine;
- * subclasses are told when the app reports the text.
+ * subclasses are told when the app reports the text;
+ * text before the cursor can be replaced.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -443,6 +444,29 @@ abstract class AbstractEditorInstance(context: Context) {
             _lastCommitPosition.handleCommit(newContent.selection)
         }
         ic.endBatchEdit()
+        return true
+    }
+
+    /** Replaces the last [length] characters before the cursor with [text], in one step so that nothing flickers. */
+    protected fun replaceBeforeCursor(length: Int, text: String): Boolean {
+        val ic = currentInputConnection() ?: return false
+        val content = activeContent
+        val selection = content.selection
+        if (activeInfo.isRawInputEditor || !selection.isCursorMode || content.textBeforeSelection.length < length) return false
+        runBlocking {
+            val newContent = content.generateCopy(
+                selection = EditorRange.cursor(selection.start - length + text.length),
+                textBeforeSelection = content.textBeforeSelection.dropLast(length) + text,
+                selectedText = "",
+            )
+            expectedContentQueue.push(newContent)
+            ic.beginBatchEdit()
+            ic.setComposingRegion(selection.start - length, selection.start)
+            ic.setComposingText(text, 1)
+            ic.finishComposingText()
+            ic.setComposingRegion(newContent.composing)
+            ic.endBatchEdit()
+        }
         return true
     }
 

@@ -3,6 +3,7 @@
  */
 
 import com.avatartype.latinime.SuggestionEngine;
+import com.avatartype.latinime.Taps;
 import com.avatartype.latinime.TypedText;
 
 import java.io.File;
@@ -27,7 +28,7 @@ public final class LearnTest {
     private static SuggestionEngine open() {
         final File dir = new File(dict).getParentFile();
         final SuggestionEngine engine = SuggestionEngine.open(new File(dict), new File(dir, "hinglish.dict"),
-                new File(dir, "hinglish_spellings.dict"), new File(dir, "names.dict"), new File(dir, "next_words.bin"), Locale.ENGLISH);
+                new File(dir, "hinglish_spellings.dict"), new File(dir, "names.dict"), new File(dir, "short_forms.dict"), new File(dir, "next_words.bin"), Locale.ENGLISH);
         if (engine == null) {
             throw new IllegalStateException("Engine didn't open");
         }
@@ -137,6 +138,62 @@ public final class LearnTest {
         }
         check("long text is learned completely and once", longText.toString().replaceAll("\\s+", " ").trim(),
                 learned.toString().replaceAll("\\s+", " ").trim());
+    }
+
+    // ----- Autocorrect -----
+
+    private static String corrected(final SuggestionEngine engine, final String before, final String typed) {
+        final String correction = engine.suggest(typed, before, 4, true).autocorrection;
+        return correction == null ? typed : correction;
+    }
+
+    private static void testAutocorrect() {
+        final SuggestionEngine engine = open();
+        final String[][] fixed = {{"I will ", "recieve", "receive"}, {"I saw ", "teh", "the"}, {"I ", "dont", "don't"},
+                {"", "Tomorow", "Tomorrow"}, {"please send me the ", "documemt", "document"}, {"and ", "i", "I"},
+                {"see you on ", "friday", "Friday"}, {"main kal ", "aaumga", "aaunga"}, {"yaar ", "mujje", "mujhe"}};
+        for (final String[] f : fixed) {
+            check(f[0] + f[1] + " -> " + f[2], f[2], corrected(engine, f[0], f[1]));
+        }
+        final String[][] kept = {{"main ", "kr"}, {"kya kr ", "rha"}, {"", "wo"}, {"aur ", "jana"}, {"yaar ", "krna"}, {"bhai ", "yaaar"},
+                {"hello ", "bhaiyaa"}, {"I use ", "OTP"}, {"I met ", "Vrantiko"}, {"I met ", "Jonh"}, {"my ", "iPhnoe"}, {"code ", "ab12"},
+                {"", "lekin"}, {"", "btw"}, {"see you ", "tmrw"}, {"", "plzz"}, {"tujhe ", "pta"}, {"", "un"}, {"aap ", "kijiye"},
+                {"mujhe nahi pata ", "i"}, {"kal ", "chutiya"}};
+        for (final String[] k : kept) {
+            check(k[0] + k[1] + " stays", k[1], corrected(engine, k[0], k[1]));
+        }
+        engine.rejectCorrection("teh");
+        check("taken back once: stays", "teh", corrected(engine, "I saw ", "teh"));
+        check("... but isn't a word yet", false, engine.isValidWord("teh"));
+        type(engine, "I saw teh dog", 1);
+        check("taken back and sent: is a word", true, engine.isValidWord("teh"));
+
+        // The finger was between two keys: which word it was depends on where.
+        final Taps taps = new Taps();
+        for (final char c : "hoje".toCharArray()) {
+            taps.onLetter(c, c == 'j' ? 0.45f : 0f, 0f);
+        }
+        check("tap near the edge is known", true, taps.of("hoje") != null);
+        check("no taps for another word", true, taps.of("home") == null && taps.of("hojes") == null);
+        check("app is a letter behind", true, taps.of("hoj") != null);
+        taps.onBackspace();
+        check("backspace", true, taps.of("hoje") == null && taps.of("HOJ") != null);
+        taps.clear();
+        check("new word", true, taps.of("h") == null);
+        final int centre = scoreOf(engine, "hsve", "have", new float[] {0, 0, 0, 0});
+        final int edge = scoreOf(engine, "hsve", "have", new float[] {0, -0.45f, 0, 0});
+        final int away = scoreOf(engine, "hsve", "have", new float[] {0, 0.45f, 0, 0});
+        check("a tap towards the right key helps: " + away + " <= " + centre + " < " + edge, true, away <= centre && centre < edge);
+        engine.close();
+    }
+
+    private static int scoreOf(final SuggestionEngine engine, final String typed, final String word, final float[] x) {
+        for (final SuggestionEngine.Candidate c : engine.suggest(typed, "I ", 8, true, new Taps.Offsets(x, new float[x.length])).candidates) {
+            if (c.word.equals(word)) {
+                return c.score;
+            }
+        }
+        return Integer.MIN_VALUE;
     }
 
     // ----- What is learned from it -----
@@ -300,6 +357,7 @@ public final class LearnTest {
     public static void main(final String[] args) throws IOException {
         dict = args[0];
         testTypedText();
+        testAutocorrect();
         testLearning();
         testSize();
         System.out.println(failures == 0 ? "ALL PASSED" : failures + " FAILED");

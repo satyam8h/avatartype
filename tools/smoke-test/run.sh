@@ -6,7 +6,8 @@
 #   2. the keyboard opens, types and suggests words without crashing
 #   3. a clip saved by an older database version survives the upgrade
 #   4. next words are suggested; a new word is learned, saved and can be removed again
-#   5. a database from a newer build is kept aside instead of deleted
+#   5. clear mistakes are corrected on space, short forms and names are not, backspace takes a correction back
+#   6. a database from a newer build is kept aside instead of deleted
 # Usage: run.sh OLD_APK NEW_APK OUT_DIR
 set -uo pipefail
 OLD=$1; NEW=$2; OUT=$3; mkdir -p "$OUT"
@@ -52,6 +53,14 @@ open_keyboard() {
     sh_ am start -a android.settings.APP_SEARCH_SETTINGS > /dev/null
     wait_for "mInputShown=true" dumpsys input_method
     sleep 8
+}
+
+ui() { sh_ uiautomator dump /sdcard/ui.xml > /dev/null; sh_ cat /sdcard/ui.xml; }
+# Taps the middle of the first thing on the screen with this text.
+tap_text() {
+    local b; b=$(ui | grep -o "<node[^>]*text=\"$1\"[^>]*>" | head -1 | sed 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/')
+    [ -n "$b" ] || { fail "no '$1' on the screen"; return 1; }
+    set -- $b; sh_ input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)) > /dev/null
 }
 
 type_keys() { python3 "$HERE/keys.py" "$1" | adb shell > /dev/null; sleep 3; }
@@ -157,18 +166,32 @@ text=$(field_text); echo "after a tap while the words change: '$text'"
 sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/settings/typing -p $PKG > /dev/null; sleep 8; shot settings-typing
 no_crash "learning"
 
+echo "== Autocorrect"
+# The field at the bottom of the typing settings asks for corrections, the search field used above doesn't.
+sh_ am force-stop $PKG; sleep 2
+sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/settings/typing -p $PKG > /dev/null; sleep 10
+tap_text "Try out your setup"; wait_for "mInputShown=true" dumpsys input_method; sleep 8
+expect() {
+    local text; text=$(field_text)
+    [[ "${text,,}" == *"$1" ]] && ok "autocorrect: $2" || fail "autocorrect: $2, field has '$text', not '...$1'"
+}
+type_keys "recieve"; shot autocorrect-before; type_keys "_"; shot autocorrect-after
+expect "receive " "recieve is corrected on space"
+type_keys "<"; expect "recieve " "backspace takes it back"
+type_keys "<_"; expect "recieve " "a word that was taken back is left alone"
+type_keys "documemt."; expect "document." "corrected before a full stop"
+type_keys "_kya_kr_rha_h_"; expect "kya kr rha h " "short forms are left alone"
+type_keys "vrantiko_"; expect "vrantiko " "unknown name is left alone"
+type_keys "tomorow_"; type_keys "ok"; type_keys "<<<"; expect "tomorrow" "backspace later only deletes"
+# All keys at once, far quicker than suggestions arrive on this slow phone.
+type_keys "_please_send_the_documemt_"; expect "please send the document " "fast typing"
+no_crash "autocorrect"
+
 echo "== Settings screen"
 sh_ am start -n $PKG/dev.patrickgold.florisboard.SettingsLauncherAlias > /dev/null; sleep 6; shot new-settings
 no_crash "settings"
 
 echo "== Typing Lab"
-ui() { sh_ uiautomator dump /sdcard/ui.xml > /dev/null; sh_ cat /sdcard/ui.xml; }
-# Taps the middle of the first thing on the screen with this text.
-tap_text() {
-    local b; b=$(ui | grep -o "<node[^>]*text=\"$1\"[^>]*>" | head -1 | sed 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/')
-    [ -n "$b" ] || { fail "no '$1' on the screen"; return 1; }
-    set -- $b; sh_ input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)) > /dev/null
-}
 sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/devtools/typing-lab -p $PKG > /dev/null; sleep 8
 tap_text "Start"; sleep 8; shot lab-recording
 type_keys "helloworld"; shot lab-typed

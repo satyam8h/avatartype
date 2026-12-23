@@ -4,7 +4,8 @@
  * Modified by Avatartype (2026): timing hooks for the Typing Lab;
  * typing no longer waits while dictionaries load;
  * learning from typed text;
- * results always arrive in order, the bar keeps its state while a word is typed.
+ * results always arrive in order, the bar keeps its state while a word is typed;
+ * autocorrection.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -259,8 +260,18 @@ class NlpManager(context: Context) {
     }
 
     fun getAutoCommitCandidate(): SuggestionCandidate? {
-        return activeCandidates.firstOrNull { it.isEligibleForAutoCommit }
+        // Autocorrections are made from the word at the cursor, not from the bar, which may be a letter behind.
+        return activeCandidates.firstOrNull { it.isEligibleForAutoCommit && (it as? WordSuggestionCandidate)?.isAutocorrection != true }
     }
+
+    /** Avatartype: what the word at the cursor should be replaced with, or null. */
+    fun autocorrect(): String? {
+        val subtype = subtypeManager.activeSubtype
+        if (!prefs.suggestion.enabled.get() || getSuggestionProvider(subtype) !== latinProvider) return null
+        return latinProvider.autocorrect(subtype, editorInstance.activeContent)
+    }
+
+    fun rejectCorrection(typedWord: String) = latinProvider.rejectCorrection(typedWord)
 
     fun removeSuggestion(subtype: Subtype, candidate: SuggestionCandidate): Boolean {
         return runBlocking { candidate.sourceProvider?.removeSuggestion(subtype, candidate) == true }.also { result ->

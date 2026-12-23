@@ -87,7 +87,7 @@ jobs:
             grep -q "lib/$abi/libavatartype_latinime.so" contents.txt \
               || { echo "::error::libavatartype_latinime.so missing for $abi"; exit 1; }
           done
-          for dict in main_en hinglish hinglish_spellings names; do
+          for dict in main_en hinglish hinglish_spellings names short_forms; do
             grep -q "assets/ime/dict/latinime/$dict.dict" contents.txt \
               || { echo "::error::Dictionary $dict missing from the APK"; exit 1; }
           done

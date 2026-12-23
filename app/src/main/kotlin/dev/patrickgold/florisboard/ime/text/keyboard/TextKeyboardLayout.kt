@@ -2,7 +2,8 @@
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
  * Modified by Avatartype (2026): timing hooks for the Typing Lab;
- * touches are handled directly instead of through a queue; keys and bubble are drawn by KeySurface.
+ * touches are handled directly instead of through a queue; keys and bubble are drawn by KeySurface;
+ * remembers where the finger hit a letter.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -289,6 +290,10 @@ fun TextKeyboardLayout(
 }
 
 @Suppress("unused_parameter")
+/** Distance between two keys compared to the size of a key, because of the gaps. */
+private const val KeyPitchX = 1.1f
+private const val KeyPitchY = 1.2f
+
 private class TextKeyboardLayoutController(
     context: Context,
 ) : SwipeGesture.Listener, GlideTypingGesture.Listener {
@@ -519,6 +524,9 @@ private class TextKeyboardLayoutController(
                 pointer.initialKey = key
             }
             pointer.activeKey = key
+            // From the middle of the key; 0.5 is about where the next key begins, in the middle of the gap.
+            pointer.tapOffsetX = (event.getX(pointer.index) - key.visibleBounds.left) / key.visibleBounds.width - 0.5f
+            pointer.tapOffsetY = (event.getY(pointer.index) - key.visibleBounds.top) / key.visibleBounds.height - 0.5f
             initSelectionStart = editorInstance.activeContent.selection.start
             initSelectionEnd = editorInstance.activeContent.selection.end
         } else {
@@ -566,6 +574,10 @@ private class TextKeyboardLayoutController(
         val activeKey = pointer.activeKey
         if (initialKey != null && activeKey != null) {
             TypingLab.onKeyLifted(event)
+            // Only for the key itself, not for something picked from its popup.
+            val isKeyItself = !popupUiController.isShowingExtendedPopup
+            keyboardManager.tapOffsetX = if (isKeyItself) pointer.tapOffsetX / KeyPitchX else 0f
+            keyboardManager.tapOffsetY = if (isKeyItself) pointer.tapOffsetY / KeyPitchY else 0f
             activeKey.isPressed = false
             if (popupUiController.isSuitableForPopups(activeKey)) {
                 val retData = popupUiController.getActiveKeyData(activeKey)
@@ -901,6 +913,8 @@ private class TextKeyboardLayoutController(
         var hasTriggeredLongPress: Boolean = false
         var hasTriggeredMassSelection: Boolean = false
         var pressedKeyInfo: InputEventDispatcher.PressedKeyInfo? = null
+        var tapOffsetX: Float = 0f
+        var tapOffsetY: Float = 0f
 
         override fun reset() {
             super.reset()

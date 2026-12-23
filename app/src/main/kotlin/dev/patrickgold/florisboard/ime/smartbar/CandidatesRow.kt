@@ -44,6 +44,7 @@ import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.ime.input.LocalInputFeedbackController
@@ -248,6 +249,8 @@ private fun CandidateItem(
                 } else {
                     candidate.text.toString()
                 },
+                // Bold means: this will replace what was typed.
+                fontWeight = if (candidate.isEligibleForAutoCommit) FontWeight.Bold else null,
             )
             if (candidate.secondaryText != null) {
                 SnyggText(

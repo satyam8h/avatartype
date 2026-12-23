@@ -185,9 +185,46 @@ def hinglish_words(english):
     for word in OFFENSIVE:
         add(recognised, word, 90)
     # English already knows these. Only usual spellings stay (main, din, par), to complete and rank them as Hinglish.
-    suggested = {w: s for w, s in suggested.items() if w not in english or w in usual}
-    recognised = {w: s for w, s in recognised.items() if w not in english and w not in suggested}
+    def is_english(word):
+        # A rare name ("Jana") must not hide a common Hinglish word, a common one ("Sam") may.
+        return word in english and not (word in CAPITAL_ONLY and english[word] < 100)
+
+    suggested = {w: s for w, s in suggested.items() if not is_english(w) or w in usual}
+    recognised = {w: s for w, s in recognised.items() if not is_english(w) and w not in suggested}
     return suggested, recognised
+
+
+# English and chat words whose short forms are as common as those of Hinglish words.
+SHORTENED_ENGLISH = """please message reply hello because tomorrow weekend about before people really good morning night
+thanks love back birthday call come phone sorry seriously probably definitely friend number okay have what when where with
+your from this that they would should could just know think work school college class exam""".split()
+
+
+# Abbreviations from chats that aren't words of any dictionary.
+TEXTING = """abt afaik afk aka asap atm bae bby bc bcoz bcz bday bf bff bih brb brh bro btw cba congo coz cuz cya dm dms dnt def dw
+fam fb fomo ftw fwiw fyi gf gg gm gn gonna gotta gimme gr8 gtg gud hbd hbu hmu hru icymi idc idgaf idk iirc ikr ily imo imho
+irl istg jk kk lemme lmao lmk lol lolz mf mins msg msgs nbd ngl np nvm obv ofc ok okk okie okies omg omw orz otw outta pic
+pics pls plz ppl prob probs prolly ptm rn rofl sd shld shoulda smh sry srsly srs sup sus tba tbf tbh tc tfw tgif thnk thnks
+thnx tho thru tht thx tmi tmr tmrw tnx ttyl ty tysm txt ur vc vibe wanna wassup wbu wdym whts wkend wknd wtf wya wyd xoxo ya
+yaa yea yolo yoo yup yt ytd insta snap oye abe hlo hii hiii hmm hmmm haan uff arey""".split()
+
+
+def short_forms(suggested, recognised, english):
+    """Common words without some of their vowels: "krna", "hmesha", "tmrw". Autocorrect must leave them alone."""
+    common = [w for w, s in suggested.items() if s >= 118 and 3 <= len(w) <= 9]
+    out = {w: 60 for w in TEXTING if w.isalpha() and w not in english}
+    for word in SHORTENED_ENGLISH:  # Without all vowels only: a single missing one is a slip in English.
+        out[word[0] + re.sub("[aeiou]", "", word[1:])] = 60
+    for word in common:
+        places = [i for i, c in enumerate(word) if c in "aeiou" and i > 0]
+        for mask in range(1, 1 << len(places)):
+            gone = {p for k, p in enumerate(places) if mask >> k & 1}
+            form = "".join(c for i, c in enumerate(word) if i not in gone)
+            if len(form) >= 2 and form not in english and form not in suggested and form not in recognised:
+                out[form] = 60
+            elif len(form) >= 2 and form in CAPITAL_ONLY and english[form] < 100:
+                out[form] = 60
+    return out
 
 
 def name_words():
@@ -200,9 +237,16 @@ def name_words():
 
 # ---- English words, to leave out extra spellings that would only get in the way of English ----
 
+CAPITAL_ONLY = set()
+
+
 def read_english():
-    """Words of main_en.dict with their strength, in lower case."""
+    """Words of main_en.dict with their strength, in lower case.
+
+    CAPITAL_ONLY gets those that English only has with a capital: "WO", "Jana". Nobody means them by "wo" and "jana".
+    """
     data = open(os.path.join(ASSETS, "main_en.dict"), "rb").read()
+    small = set()
     words, stack = {}, [(struct.unpack(">I", data[8:12])[0], "")]
     while stack:
         pos, prefix = stack.pop()
@@ -233,6 +277,10 @@ def read_english():
             assert not flags & 0x04, "word pairs aren't supported"
             if strength >= 0 and not flags & 0x02:
                 words[chars.lower()] = max(words.get(chars.lower(), 0), strength)
+                if chars == chars.lower():
+                    small.add(chars)
+    CAPITAL_ONLY.clear()
+    CAPITAL_ONLY.update(set(words) - small)
     return words
 
 
@@ -340,10 +388,12 @@ def encode(words, description, dictionary_id):
 def main():
     if not os.path.exists(os.path.join(HERE, "from-dataset.txt")):
         open(os.path.join(HERE, "from-dataset.txt"), "w").close()
-    suggested, recognised = hinglish_words(read_english())
+    english = read_english()
+    suggested, recognised = hinglish_words(english)
     for words, name, description, dictionary_id in [
         (suggested, "hinglish.dict", "Hinglish", "main:en-hinglish"),
         (recognised, "hinglish_spellings.dict", "Further Hinglish spellings", "main:en-hinglish-spellings"),
+        (short_forms(suggested, recognised, english), "short_forms.dict", "Short forms autocorrect leaves alone", "main:en-short"),
         (name_words(), "names.dict", "Names and modern words", "main:en-names"),
     ]:
         data = encode(words, description, dictionary_id)

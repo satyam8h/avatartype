@@ -6,7 +6,8 @@
  * timing hook for the Typing Lab;
  * Hinglish, names and modern words next to English;
  * next words, and learning from what the user types;
- * offers unknown words as typed.
+ * offers unknown words as typed;
+ * autocorrection, using where the finger hit the keys.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -45,11 +46,14 @@ import dev.patrickgold.florisboard.lib.devtools.flogInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
@@ -59,6 +63,7 @@ import org.florisboard.lib.kotlin.guardedByLock
 import java.io.File
 import java.io.IOException
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProvider {
@@ -74,8 +79,12 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         private const val HinglishDict = "hinglish.dict"
         private const val HinglishSpellingsDict = "hinglish_spellings.dict"
         private const val NamesDict = "names.dict"
+        private const val ShortFormsDict = "short_forms.dict"
         private const val NextWords = "next_words.bin"
         private const val DictDirName = "latinime"
+
+        // Longest time the space bar may wait for a correction that isn't ready yet.
+        private const val MaxAutocorrectWaitMs = 80L
 
         // What was learned from the user. In noBackupFilesDir, so it never leaves the phone with a backup.
         private const val LearnedDirName = "learned"
@@ -94,7 +103,15 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     private val wordDataSerializer = MapSerializer(String.serializer(), Int.serializer())
 
     private val engineGuard = Mutex()
+    @Volatile
     private var engine: SuggestionEngine? = null
+
+    /** The latest answer of the engine for a word at the cursor. */
+    private class Answer(val word: String, val textBefore: String, val autocorrection: String?)
+    @Volatile
+    private var lastAnswer: Answer? = null
+    /** Words the user took back. The engine knows them too, but only a moment later. */
+    private val rejectedWords = ConcurrentHashMap.newKeySet<String>()
     private var engineLoadFailed = false
 
     private val saveScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
@@ -153,10 +170,11 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
                 flogError { "Suggestion engine library not available: ${SuggestionEngine.getNativeLoadError()}" }
                 return@withContext null
             }
-            val files = copyDictionaries(listOf(EnglishDict, HinglishDict, HinglishSpellingsDict, NamesDict, NextWords))
+            val files = copyDictionaries(listOf(EnglishDict, HinglishDict, HinglishSpellingsDict, NamesDict, ShortFormsDict, NextWords))
             val dictFile = files.getValue(EnglishDict)
             val opened = SuggestionEngine.open(
-                dictFile, files[HinglishDict], files[HinglishSpellingsDict], files[NamesDict], files[NextWords], Locale.ENGLISH
+                dictFile, files[HinglishDict], files[HinglishSpellingsDict], files[NamesDict],
+                files[ShortFormsDict], files[NextWords], Locale.ENGLISH
             )
             if (opened == null) {
                 flogError { "Could not open dictionary ${dictFile.path}" }
@@ -242,28 +260,32 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         val engine = getEngine(subtype) ?: return emptyList()
         engine.setHinglishEnabled(prefs.suggestion.hinglishEnabled.get())
         engine.setCapitalizing(prefs.correction.autoCapitalization.get())
-        val textBefore = if (content.localComposing.isValid) {
-            content.text.substring(0, content.localComposing.start.coerceIn(0, content.text.length))
-        } else {
-            content.textBeforeSelection
-        }
+        val textBefore = textBeforeWord(content)
+        val taps = editorInstance.taps.of(composing)
         val result = withContext(Dispatchers.Default) {
             TypingLab.timeEngine {
-                engine.suggest(composing, textBefore, maxCandidateCount, !allowPossiblyOffensive)
+                engine.suggest(composing, textBefore, maxCandidateCount, !allowPossiblyOffensive, taps)
             }
+        }
+        val autocorrection = result.autocorrection?.takeIf {
+            isAutocorrectWanted(content, textBefore) && composing.lowercase() !in rejectedWords
+        }
+        if (composing.isNotEmpty()) {
+            lastAnswer = Answer(composing, textBefore, result.autocorrection)
         }
         val count = result.candidates.size
         val candidates = result.candidates.mapIndexedTo(mutableListOf()) { index, candidate ->
             WordSuggestionCandidate(
                 text = candidate.word,
                 confidence = (count - index).toDouble() / count,
-                // Autocorrect comes in a later step; for now suggestions are only shown.
-                isEligibleForAutoCommit = false,
+                isEligibleForAutoCommit = index == 0 && candidate.word == autocorrection,
+                isAutocorrection = index == 0 && candidate.word == autocorrection,
                 isEligibleForUserRemoval = !candidate.word.contains(' '),
                 sourceProvider = this@LatinLanguageProvider,
             )
         }
-        if (result.isNewWordLikely && editorInstance.isLearningAllowed) {
+        // If the word is going to be replaced, one tap has to be enough to keep it.
+        if (candidates.firstOrNull()?.isAutocorrection == true || result.isNewWordLikely && editorInstance.isLearningAllowed) {
             candidates.add(
                 index = candidates.size.coerceAtMost(1),
                 element = WordSuggestionCandidate(
@@ -277,7 +299,52 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         return candidates
     }
 
+    private fun textBeforeWord(content: EditorContent) = if (content.localComposing.isValid) {
+        content.text.substring(0, content.localComposing.start.coerceIn(0, content.text.length))
+    } else {
+        content.textBeforeSelection
+    }
+
+    /** Whether the word at the cursor may be corrected at all. */
+    private fun isAutocorrectWanted(content: EditorContent, textBefore: String): Boolean {
+        val before = textBefore.lastOrNull()
+        return prefs.correction.autocorrectEnabled.get() && editorInstance.isAutocorrectAllowed &&
+            // Not a part of an address, a user name or a code: "www.goggle", "@satyma", "x_vlaue"
+            (before == null || before.isWhitespace() || before in "\"'“‘([¿¡") &&
+            content.textAfterSelection.firstOrNull()?.isLetterOrDigit() != true
+    }
+
+    /**
+     * What the word at the cursor should be replaced with now that the user goes on, or null. Called on the main
+     * thread. Usually the answer is already there; for very fast typing this waits a moment for it, but never for
+     * dictionaries that are still loading.
+     */
+    fun autocorrect(subtype: Subtype, content: EditorContent): String? {
+        val word = content.composingText
+        if (word.isBlank() || subtype.primaryLocale.language != EngineLanguage) return null
+        val textBefore = textBeforeWord(content)
+        if (!isAutocorrectWanted(content, textBefore) || word.lowercase() in rejectedWords) return null
+        lastAnswer?.let { if (it.word == word && it.textBefore == textBefore) return it.autocorrection }
+        val engine = engine ?: return null
+        val taps = editorInstance.taps.of(word)
+        val answer = saveScope.async(Dispatchers.Default) {
+            engine.suggest(word, textBefore, 4, prefs.suggestion.blockPossiblyOffensive.get(), taps).autocorrection
+        }
+        return runBlocking { withTimeoutOrNull(MaxAutocorrectWaitMs) { answer.await() } }
+    }
+
+    /** The user took back a correction: this word is left alone from now on. */
+    fun rejectCorrection(typedWord: String) {
+        rejectedWords.add(typedWord.lowercase())
+        lastAnswer = null
+        val engine = engine ?: return
+        saveScope.launch { engine.rejectCorrection(typedWord) }
+    }
+
     override suspend fun notifySuggestionAccepted(subtype: Subtype, candidate: SuggestionCandidate) {
+        if (candidate is WordSuggestionCandidate && candidate.isTypedWord) {
+            rejectCorrection(candidate.text.toString())
+        }
         if (candidate is WordSuggestionCandidate && candidate.isTypedWord && editorInstance.isLearningAllowed) {
             getEngine(subtype)?.keepWord(candidate.text.toString())
             planSave()

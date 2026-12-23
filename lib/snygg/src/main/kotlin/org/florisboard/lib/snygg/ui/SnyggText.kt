@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): the font weight can be overridden.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -43,6 +45,7 @@ import org.florisboard.lib.snygg.SnyggStylesheet
  * @param selector A specific SnyggSelector to query the style for.
  * @param modifier The modifier to be applied to the Text.
  * @param text The text of the element.
+ * @param fontWeight Replaces the font weight of the theme if not null.
  *
  * @since 0.5.0-alpha01
  *
@@ -55,6 +58,7 @@ fun SnyggText(
     selector: SnyggSelector? = null,
     modifier: Modifier = Modifier,
     text: String,
+    fontWeight: FontWeight? = null,
 ) {
     ProvideSnyggStyle(elementName, attributes, selector) { style ->
         Text(
@@ -68,7 +72,7 @@ fun SnyggText(
             color = style.foreground(),
             fontSize = style.fontSize(),
             fontStyle = style.fontStyle(),
-            fontWeight = style.fontWeight(),
+            fontWeight = fontWeight ?: style.fontWeight(),
             fontFamily = style.fontFamily(LocalSnyggPreloadedCustomFontFamilies.current),
             letterSpacing = style.letterSpacing(),
             lineHeight = style.lineHeight(),

@@ -2,7 +2,8 @@
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
  * Modified by Avatartype (2026): no suggestions in fields that ask for none (TYPE_TEXT_FLAG_NO_SUGGESTIONS);
- * words the user has typed are passed on for learning.
+ * words the user has typed are passed on for learning;
+ * autocorrection with undo.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,6 +26,7 @@ import android.content.Context
 import android.view.KeyEvent
 import androidx.core.view.inputmethod.InputConnectionCompat
 import androidx.core.view.inputmethod.InputContentInfoCompat
+import com.avatartype.latinime.Taps
 import com.avatartype.latinime.TypedText
 import dev.patrickgold.florisboard.FlorisImeService
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
@@ -74,6 +76,48 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     @Volatile
     var isLearningAllowed = false
         private set
+
+    /** Where the finger hit the keys of the word at the cursor. */
+    val taps = Taps()
+
+    /** Whether a word may be corrected without asking in the current text field. */
+    @Volatile
+    var isAutocorrectAllowed = false
+        private set
+
+    /** A correction that has just been made. */
+    data class Autocorrection(val typedWord: String, val correction: String)
+
+    /**
+     * Replaces the word at the cursor with [correction]. The space or punctuation after it has to be typed separately.
+     */
+    fun commitAutocorrection(correction: String): Autocorrection? {
+        val typedWord = activeContent.composingText
+        if (typedWord.isEmpty() || !super.finalizeComposingText(correction)) return null
+        phantomSpace.setInactive()
+        reportText(typedLength = correction.length)
+        return Autocorrection(typedWord, correction)
+    }
+
+    /**
+     * Gives the user the typed word back, if the cursor is still right behind the correction and the one character
+     * typed after it. Returns false and does nothing otherwise.
+     */
+    fun undoAutocorrection(autocorrection: Autocorrection): Boolean {
+        val content = activeContent
+        val text = content.textBeforeSelection
+        val start = text.lastIndexOf(autocorrection.correction)
+        if (start < 0 || !content.selection.isCursorMode) return false
+        val tail = text.substring(start + autocorrection.correction.length)
+        if (tail.length !in 1..2 || tail.any { it.isLetterOrDigit() }) return false
+        val restored = autocorrection.typedWord + tail
+        if (!replaceBeforeCursor(text.length - start, restored)) return false
+        autoSpace.setInactive()
+        phantomSpace.setInactive()
+        updateLastCommitPosition()
+        reportText(typedLength = restored.length)
+        return true
+    }
 
     private fun currentInputConnection() = FlorisImeService.currentInputConnection()
 
@@ -152,6 +196,12 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
                 activeState.isComposingEnabled && activeState.keyVariation == KeyVariation.NORMAL &&
                 !activeInfo.isRawInputEditor
         typedText.onFieldOpened(isLearningAllowed)
+        val attributes = activeInfo.inputAttributes
+        // A single line that doesn't ask for corrections is a name, a search or something like that.
+        isAutocorrectAllowed = activeState.isComposingEnabled && activeState.keyVariation == KeyVariation.NORMAL &&
+            !activeInfo.isRawInputEditor &&
+            (attributes.flagTextAutoCorrect || attributes.flagTextMultiLine || attributes.flagTextImeMultiLine)
+        taps.clear()
     }
 
     override fun onContentReported() {

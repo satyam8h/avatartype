@@ -2,7 +2,8 @@
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
  * Modified by Avatartype (2026): keys are updated for every new text field;
- * incognito mode stops learning at once.
+ * incognito mode stops learning at once;
+ * autocorrection on space and punctuation, backspace takes it back.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -37,6 +38,7 @@ import dev.patrickgold.florisboard.ime.ImeUiMode
 import dev.patrickgold.florisboard.ime.core.DisplayLanguageNamesIn
 import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.core.SubtypePreset
+import dev.patrickgold.florisboard.ime.editor.EditorInstance
 import dev.patrickgold.florisboard.ime.editor.EditorContent
 import dev.patrickgold.florisboard.ime.editor.FlorisEditorInfo
 import dev.patrickgold.florisboard.ime.editor.ImeOptions
@@ -79,13 +81,15 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.florisboard.lib.android.AndroidKeyguardManager
 import org.florisboard.lib.android.showLongToast
-import org.florisboard.lib.android.showLongToastSync
 import org.florisboard.lib.android.showShortToastSync
 import org.florisboard.lib.android.systemService
 import org.florisboard.lib.kotlin.collectIn
 import org.florisboard.lib.kotlin.collectLatestIn
 
 private val DoubleSpacePeriodMatcher = """([^.!?‽\s]\s)""".toRegex()
+
+/** Characters that end a word like a space does. */
+private const val AutocorrectBefore = ".,!?;:)\"…"
 
 class KeyboardManager(context: Context) : InputKeyEventReceiver {
     private val prefs by FlorisPreferenceStore
@@ -293,6 +297,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     }
 
     fun commitCandidate(candidate: SuggestionCandidate) {
+        undoableAutocorrection = null
+        editorInstance.taps.clear()
         scope.launch {
             candidate.sourceProvider?.notifySuggestionAccepted(subtypeManager.activeSubtype, candidate)
         }
@@ -540,6 +546,32 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         activeState.inputShiftState = InputShiftState.UNSHIFTED
     }
 
+    /** Set by the keyboard view right before a letter is typed: distance of the finger from the middle of the key. */
+    var tapOffsetX = 0f
+    var tapOffsetY = 0f
+
+    /** The correction that the next key takes back if it is backspace. */
+    private var undoableAutocorrection: EditorInstance.Autocorrection? = null
+
+    /** The user goes on to the next word: corrects the one at the cursor if it is clearly mistyped. */
+    private fun autocorrect() {
+        val correction = nlpManager.autocorrect() ?: return
+        undoableAutocorrection = editorInstance.commitAutocorrection(correction)
+    }
+
+    /** Remembers where the finger hit the key, for the word that is being typed. */
+    private fun noteTap(text: String) {
+        val taps = editorInstance.taps
+        if (text.length == 1 && (text[0].isLetter() || text[0] == '\'')) {
+            if (editorInstance.activeContent.composingText.isEmpty()) taps.clear()
+            taps.onLetter(text[0], tapOffsetX, tapOffsetY)
+        } else {
+            taps.clear()
+        }
+        tapOffsetX = 0f
+        tapOffsetY = 0f
+    }
+
     /**
      * Handles a hardware [KeyEvent.KEYCODE_SPACE] event. Same as [handleSpace],
      * but skips handling changing to characters keyboard and double space periods.
@@ -560,6 +592,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
      * enabled by the user.
      */
     private fun handleSpace(data: KeyData) {
+        autocorrect()
         val candidate = nlpManager.getAutoCommitCandidate()
         candidate?.let { commitCandidate(it) }
         if (prefs.keyboard.spaceBarSwitchesToCharacters.get()) {
@@ -618,9 +651,13 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
      */
     private fun handleToggleAutocorrect() {
         lastToastReference.get()?.cancel()
-        lastToastReference = WeakReference(
-            appContext.showLongToastSync("Autocorrect toggle is a placeholder and not yet implemented")
-        )
+        scope.launch {
+            val isEnabled = !prefs.correction.autocorrectEnabled.get()
+            prefs.correction.autocorrectEnabled.set(isEnabled)
+            lastToastReference = WeakReference(
+                appContext.showLongToast(if (isEnabled) R.string.autocorrect__toast_on else R.string.autocorrect__toast_off)
+            )
+        }
     }
 
     /**
@@ -704,6 +741,16 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
 
     override fun onInputKeyUp(data: KeyData) = activeState.batchEdit {
         val windowController = FlorisImeService.windowControllerOrNull() ?: return@batchEdit
+        val undoable = undoableAutocorrection
+        undoableAutocorrection = null
+        if (data.code == KeyCode.DELETE) {
+            if (undoable != null && editorInstance.undoAutocorrection(undoable)) {
+                editorInstance.taps.clear()
+                nlpManager.rejectCorrection(undoable.typedWord)
+                return@batchEdit
+            }
+            editorInstance.taps.onBackspace()
+        }
         when (data.code) {
             KeyCode.ARROW_DOWN,
             KeyCode.ARROW_LEFT,
@@ -815,7 +862,10 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
                             val text = data.asString(isForDisplay = false)
                             if (!UCharacter.isUAlphabetic(UCharacter.codePointAt(text, 0))) {
                                 nlpManager.getAutoCommitCandidate()?.let { commitCandidate(it) }
+                                // Not before "@", "/", "_" and the like, which are parts of addresses and names.
+                                if (text.length == 1 && text[0] in AutocorrectBefore) autocorrect()
                             }
+                            noteTap(text)
                             editorInstance.commitChar(text)
                         }
                         else -> {
@@ -848,6 +898,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
 
     override fun onInputKeyRepeat(data: KeyData) {
         FlorisImeService.inputFeedbackController()?.keyRepeatedAction(data)
+        // Somebody who holds backspace wants to delete, not to take back a correction.
+        undoableAutocorrection = null
         when (data.code) {
             KeyCode.ARROW_DOWN,
             KeyCode.ARROW_LEFT,

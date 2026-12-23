@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -65,20 +66,23 @@ public final class SuggestionEngine {
          * not like a slip or the beginning of a known word.
          */
         public final boolean isNewWordLikely;
+        /** What the typed word should be replaced with when the user goes on to the next word, or null. */
+        public final String autocorrection;
         /** Engine confidence for auto-committing the first raw result (used for autocorrect). */
         public final int autoCommitFirstWordConfidence;
 
         Suggestions(final String typedWord, final boolean isTypedWordValid, final boolean isNewWordLikely,
-                final List<Candidate> candidates, final int autoCommitFirstWordConfidence) {
+                final String autocorrection, final List<Candidate> candidates, final int autoCommitFirstWordConfidence) {
             this.typedWord = typedWord;
             this.isTypedWordValid = isTypedWordValid;
             this.isNewWordLikely = isNewWordLikely;
+            this.autocorrection = autocorrection;
             this.candidates = candidates;
             this.autoCommitFirstWordConfidence = autoCommitFirstWordConfidence;
         }
 
         static Suggestions empty(final String typedWord) {
-            return new Suggestions(typedWord, false, false, Collections.<Candidate>emptyList(), 0);
+            return new Suggestions(typedWord, false, false, null, Collections.<Candidate>emptyList(), 0);
         }
     }
 
@@ -110,6 +114,22 @@ public final class SuggestionEngine {
     /** If the best suggestion scores less than this, the typed word itself is offered too. */
     static int sNewWordScore = 330_000;
 
+    // When a word is corrected without asking; chosen with tools/scoreboard/run-autocorrect.sh.
+    /** The best suggestion needs at least this score, ... */
+    static int sAutocorrectScore = 400_000;
+    /** ... more for a word of three letters, ... */
+    static int sAutocorrectShort = 100_000;
+    /** ... less for each letter after the fourth (at most four count), because long words are easy to recognise, ... */
+    static int sAutocorrectLong = 60_000;
+    /** ... more if two letters are wrong, ... */
+    static int sAutocorrectTwoSlips = 60_000;
+    /** ... more if a lower-case word would become a name, ... */
+    static int sAutocorrectName = 100_000;
+    /** ... and it must be this much better than the second best. */
+    static int sAutocorrectMargin = 80_000;
+    /** English names at least this common get their capital even outside of an English sentence. */
+    static int sCommonNameStrength = 120;
+
     // How much context and habit move a suggestion, in the same points; chosen with tools/scoreboard.
     /** Points for a word that is e times (2.7 times) likelier at this place. */
     static int sContextPoints = 60_000;
@@ -138,6 +158,10 @@ public final class SuggestionEngine {
     private final BinaryDictionary mHinglishSpellings;
     /** Names, places, apps and modern words. Null if not available. */
     private final BinaryDictionary mNames;
+    /** "krna", "tmrw": not known as words, but autocorrect must not touch them. Null if not available. */
+    private final BinaryDictionary mShortForms;
+    /** Words the user got back after a correction. Not corrected again until the app is restarted. */
+    private final Set<String> mRejected = new HashSet<>();
     /** Null if not available. */
     private final StarterPairs mStarterPairs;
     private PersonalWords mPersonal = new PersonalWords();
@@ -166,12 +190,13 @@ public final class SuggestionEngine {
     private volatile boolean mIsHinglishEnabled = true;
 
     private SuggestionEngine(final BinaryDictionary dictionary, final BinaryDictionary hinglish,
-            final BinaryDictionary hinglishSpellings, final BinaryDictionary names, final StarterPairs starterPairs,
+            final BinaryDictionary hinglishSpellings, final BinaryDictionary names, final BinaryDictionary shortForms, final StarterPairs starterPairs,
             final ProximityInfo proximityInfo, final Locale locale) {
         mDictionary = dictionary;
         mHinglish = hinglish;
         mHinglishSpellings = hinglishSpellings;
         mNames = names;
+        mShortForms = shortForms;
         mStarterPairs = starterPairs;
         mProximityInfo = proximityInfo;
         mLocale = locale;
@@ -202,7 +227,7 @@ public final class SuggestionEngine {
      * available or the file can't be read.
      */
     public static SuggestionEngine open(final File dictFile, final Locale locale) {
-        return open(dictFile, null, null, null, null, locale);
+        return open(dictFile, null, null, null, null, null, locale);
     }
 
     /**
@@ -210,7 +235,8 @@ public final class SuggestionEngine {
      * can't be read is left out, the rest keeps working.
      */
     public static SuggestionEngine open(final File dictFile, final File hinglishFile,
-            final File hinglishSpellingsFile, final File namesFile, final File nextWordsFile, final Locale locale) {
+            final File hinglishSpellingsFile, final File namesFile,
+            final File shortFormsFile, final File nextWordsFile, final Locale locale) {
         final BinaryDictionary dictionary = openDictionary(dictFile, locale);
         if (dictionary == null) {
             return null;
@@ -222,6 +248,7 @@ public final class SuggestionEngine {
         }
         return new SuggestionEngine(dictionary, openDictionary(hinglishFile, locale),
                 openDictionary(hinglishSpellingsFile, locale), openDictionary(namesFile, locale),
+                openDictionary(shortFormsFile, locale),
                 StarterPairs.open(nextWordsFile), proximityInfo, locale);
     }
 
@@ -238,7 +265,7 @@ public final class SuggestionEngine {
         }
         mClosed = true;
         mDictionary.close();
-        for (final BinaryDictionary dictionary : new BinaryDictionary[] {mHinglish, mHinglishSpellings, mNames, mLearned}) {
+        for (final BinaryDictionary dictionary : new BinaryDictionary[] {mHinglish, mHinglishSpellings, mNames, mShortForms, mLearned}) {
             if (dictionary != null) {
                 dictionary.close();
             }
@@ -325,7 +352,12 @@ public final class SuggestionEngine {
                 if (isFirst) {
                     entry.isLikelyTypo = isLikelyTypo(word.text);
                 }
-                addToLearned(entry);
+                if (mRejected.contains(key)) {
+                    // Taken back after a correction and still there: it is a word.
+                    keepWord(word.text);
+                } else {
+                    addToLearned(entry);
+                }
             }
             updatePreferredSpelling(key);
         }
@@ -351,7 +383,7 @@ public final class SuggestionEngine {
 
     /** Whether the engine is so sure of another word that this is more likely a slip than a new word. */
     private boolean isLikelyTypo(final String word) {
-        for (final Candidate candidate : query(word, "", 1, false, false).candidates) {
+        for (final Candidate candidate : query(word, "", 1, false, false, null).candidates) {
             return candidate.score > sLikelyTypoScore && candidate.word.length() >= word.length() - 1
                     && candidate.word.length() <= word.length() + 1 && candidate.word.indexOf(' ') < 0;
         }
@@ -464,6 +496,116 @@ public final class SuggestionEngine {
     /** Whether the first word of a sentence is suggested with a capital letter. */
     public synchronized void setCapitalizing(final boolean isCapitalizing) {
         mIsCapitalizing = isCapitalizing;
+    }
+
+    /** The user took a correction back: leave this word alone, and learn it if it stays in the text. */
+    public synchronized void rejectCorrection(final String typedWord) {
+        mRejected.add(TextWords.key(typedWord));
+    }
+
+    /**
+     * What to replace the typed word with, or null. A wrong correction is worse than none, so there has to be exactly one
+     * good candidate, and everything people write on purpose is left alone: names, short forms, "yaaar", "OTP".
+     */
+    private String findAutocorrection(final String typed, final boolean isValid, final boolean isStartOfSentence,
+            final List<BinaryDictionary.Result> results) {
+        final String key = TextWords.key(typed);
+        if (key.equals("i")) {
+            return typed.equals("i") && mContextLanguage != Language.HINGLISH && !mRejected.contains(key) ? "I" : null;
+        }
+        if (isValid || typed.length() < 2 || !isPlainWord(typed) || mRejected.contains(key) || mPersonal.isBlocked(key)) {
+            return null;
+        }
+        final PersonalWords.Entry entry = mPersonal.get(key);
+        if (entry != null && !entry.isLikelyTypo) {
+            return null; // Typed before and left like that.
+        }
+        final boolean isCapital = Character.isUpperCase(typed.charAt(0));
+        if (isCapital && !isStartOfSentence || !typed.substring(1).equals(key.substring(1))) {
+            return null; // Probably a name, or something like "iPhone" and "OTP".
+        }
+        BinaryDictionary.Result best = null;
+        BinaryDictionary.Result second = null;
+        for (final BinaryDictionary.Result result : results) {
+            final int kind = result.getKind();
+            if (kind == BinaryDictionary.KIND_BLACKLIST || result.word.isEmpty()) {
+                continue;
+            }
+            if (best == null) {
+                best = result;
+            } else if (!result.word.equalsIgnoreCase(best.word)) {
+                second = result;
+                break;
+            }
+        }
+        if (best == null || best.word.indexOf(' ') >= 0 || isIn(mShortForms, key)) {
+            return null;
+        }
+        final String bestKey = TextWords.key(best.word);
+        final String correction = isCapital ? capitalize(best.word) : best.word;
+        if (bestKey.equals(key)) {
+            // Only the capital is missing. "friday" -> "Friday", but never "wo" -> "WO".
+            final boolean isAcronym = best.word.equals(best.word.toUpperCase(mLocale));
+            final boolean isSure = mContextLanguage == Language.ENGLISH
+                    || mDictionary.getProbability(best.word) >= sCommonNameStrength;
+            return !isAcronym && isSure && key.length() > 2 && !correction.equals(typed) ? correction : null;
+        }
+        if (best.getKind() == BinaryDictionary.KIND_WHITELIST) {
+            // "dont" -> "don't". The dictionary has others ("un" -> "in") that are wrong for Hinglish.
+            return bestKey.replace("'", "").equals(key) ? correction : null;
+        }
+        final int length = key.length();
+        if (length < 3 || !hasVowel(key) || isLengthened(key)
+                || bestKey.length() > length + 1 && bestKey.startsWith(key)) {
+            return null;
+        }
+        final int slips = editDistance(key, bestKey);
+        final int needed = sAutocorrectScore + (length == 3 ? sAutocorrectShort : 0)
+                - sAutocorrectLong * Math.min(4, Math.max(0, length - 4)) + (slips > 1 ? sAutocorrectTwoSlips : 0)
+                + (Character.isUpperCase(best.word.charAt(0)) ? sAutocorrectName : 0);
+        final int margin = second == null ? Integer.MAX_VALUE : best.score - second.score;
+        if (best.score < needed || margin < sAutocorrectMargin
+                || slips > (length < 5 ? 1 : 2)) {
+            return null;
+        }
+        return correction;
+    }
+
+    private static boolean hasVowel(final String key) {
+        for (int i = 0; i < key.length(); i++) {
+            if ("bcdfghjklmnpqrstvwxz".indexOf(key.charAt(i)) < 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** "yaa", "bhaiyaa", "plzz", "sooo": the last letter is repeated for effect. */
+    private boolean isLengthened(final String key) {
+        int end = key.length();
+        while (end > 1 && key.charAt(end - 1) == key.charAt(end - 2)) {
+            end--;
+        }
+        return end < key.length() && (key.length() - end > 1 || isInDictionaries(key.substring(0, end)));
+    }
+
+    /** Number of missing, added, wrong and swapped letters between two words. */
+    static int editDistance(final String a, final String b) {
+        final int[][] d = new int[a.length() + 1][b.length() + 1];
+        for (int i = 0; i <= a.length(); i++) {
+            for (int j = 0; j <= b.length(); j++) {
+                if (i == 0 || j == 0) {
+                    d[i][j] = i + j;
+                    continue;
+                }
+                d[i][j] = Math.min(Math.min(d[i - 1][j], d[i][j - 1]) + 1,
+                        d[i - 1][j - 1] + (a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1));
+                if (i > 1 && j > 1 && a.charAt(i - 1) == b.charAt(j - 2) && a.charAt(i - 2) == b.charAt(j - 1)) {
+                    d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+                }
+            }
+        }
+        return d[a.length()][b.length()];
     }
 
     /** Takes a word out of the suggestions for good (until it is typed in full a few times) and forgets it. */
@@ -584,7 +726,7 @@ public final class SuggestionEngine {
             candidates.add(new Candidate(isStartOfSentence ? capitalize(form) : form,
                     (int) (1_000_000 * e.getValue()), BinaryDictionary.KIND_PREDICTION));
         }
-        return new Suggestions("", false, false, candidates, 0);
+        return new Suggestions("", false, false, null, candidates, 0);
     }
 
     /** Whether the dictionary has the word, as typed or in lower case. */
@@ -655,8 +797,14 @@ public final class SuggestionEngine {
      */
     public synchronized Suggestions suggest(final String typedWord, final String textBeforeWord,
             final int maxResults, final boolean blockOffensive) {
+        return suggest(typedWord, textBeforeWord, maxResults, blockOffensive, null);
+    }
+
+    /** Like above. [taps] says where the finger hit the keys, null if that isn't known. */
+    public synchronized Suggestions suggest(final String typedWord, final String textBeforeWord,
+            final int maxResults, final boolean blockOffensive, final Taps.Offsets taps) {
         return query(typedWord, textBeforeWord, maxResults, blockOffensive,
-                false /* useFullEditDistance */);
+                false /* useFullEditDistance */, taps);
     }
 
     /**
@@ -665,7 +813,13 @@ public final class SuggestionEngine {
     public synchronized Suggestions spell(final String word, final String textBeforeWord,
             final int maxResults, final boolean blockOffensive) {
         return query(word, textBeforeWord, maxResults, blockOffensive,
-                true /* useFullEditDistance */);
+                true /* useFullEditDistance */, null);
+    }
+
+    /** For tests: the language the engine assumes after this text. */
+    String guess(final String textBefore) {
+        updateContext(textBefore);
+        return mContextLanguage.name();
     }
 
     private int hinglishPenalty(final Language language, final boolean isExact) {
@@ -683,7 +837,7 @@ public final class SuggestionEngine {
 
     private Suggestions query(final String rawTypedWord, final String textBeforeWord,
             final int maxResults, final boolean blockOffensive,
-            final boolean useFullEditDistance) {
+            final boolean useFullEditDistance, final Taps.Offsets taps) {
         final String typedWord = stripTrailingSingleQuotes(rawTypedWord == null ? "" : rawTypedWord);
         if (mClosed || maxResults <= 0 || typedWord.isEmpty() && rawTypedWord != null && !rawTypedWord.isEmpty()) {
             return Suggestions.empty(typedWord);
@@ -700,8 +854,8 @@ public final class SuggestionEngine {
                     mIsCapitalizing && (isBeginningOfSentence || mIsStartOfSentence));
         }
 
-        // Typing without real touch points: use the centre of the letter's QWERTY key, so the
-        // engine still knows which keys are neighbours.
+        // Without real touch points use the centre of the letter's QWERTY key, so the engine still knows which keys
+        // are neighbours. Real taps are given relative to their key, so this works for every size of keyboard.
         final int[] xs = new int[codePoints.length];
         final int[] ys = new int[codePoints.length];
         for (int i = 0; i < codePoints.length; i++) {
@@ -709,6 +863,10 @@ public final class SuggestionEngine {
                     mProximityInfo.findKey(Character.toLowerCase(codePoints[i]));
             xs[i] = key != null ? key.centerX() : BinaryDictionary.NOT_A_COORDINATE;
             ys[i] = key != null ? key.centerY() : BinaryDictionary.NOT_A_COORDINATE;
+            if (key != null && taps != null && taps.x.length == codePoints.length) {
+                xs[i] = Math.max(0, Math.min(999, xs[i] + Math.round(taps.x[i] * key.width)));
+                ys[i] = Math.max(0, Math.min(449, ys[i] + Math.round(taps.y[i] * key.height)));
+            }
         }
 
         final Language language = mContextLanguage;
@@ -784,7 +942,8 @@ public final class SuggestionEngine {
         final boolean typedValid = isValidWord(typedWord);
         final boolean isNewWordLikely = !typedValid && codePoints.length >= 3 && isPlainWord(typedWord)
                 && (candidates.isEmpty() || candidates.get(0).score < sNewWordScore);
-        return new Suggestions(typedWord, typedValid, isNewWordLikely, candidates,
+        return new Suggestions(typedWord, typedValid, isNewWordLikely,
+                findAutocorrection(typedWord, typedValid, isBeginningOfSentence || mIsStartOfSentence, results), candidates,
                 best.autoCommitFirstWordConfidence);
     }
 

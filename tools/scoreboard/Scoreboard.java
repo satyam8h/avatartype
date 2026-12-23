@@ -3,6 +3,7 @@
  */
 
 import com.avatartype.latinime.SuggestionEngine;
+import com.avatartype.latinime.Taps;
 
 import java.io.File;
 import java.io.IOException;
@@ -31,6 +32,7 @@ public final class Scoreboard {
     private static final int SHOWN = 3;
 
     private static final String[] ROWS = {"qwertyuiop", "asdfghjkl", "zxcvbnm"};
+    private static final double[] ROW_STARTS = {0, 0.5, 1.5};
 
     private static SuggestionEngine engine;
     private static final Map<String, double[]> scores = new LinkedHashMap<>();
@@ -142,6 +144,69 @@ public final class Scoreboard {
         }
     }
 
+    /** Middle of a key on a keyboard with keys of 1 x 1; null for anything but a letter. */
+    private static double[] keyOf(final char c) {
+        for (int r = 0; r < ROWS.length; r++) {
+            final int col = ROWS[r].indexOf(c);
+            if (col >= 0) {
+                return new double[] {ROW_STARTS[r] + col + 0.5, r + 0.5};
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Types every word with an inaccurate finger, now and then with a missed, doubled or swapped letter, and lets
+     * autocorrect decide. A changed word that was typed correctly is the worst thing that can happen.
+     */
+    private static void scoreAutocorrect(final String name, final List<String> sentences) {
+        for (final String sentence : sentences) {
+            final StringBuilder before = new StringBuilder();
+            for (final String word : sentence.split(" ")) {
+                final String lower = word.toLowerCase(Locale.ENGLISH);
+                for (int round = 0; round < 3; round++) {
+                    final Random random = new Random((before + word + round).hashCode() * 31L);
+                    final StringBuilder meant = new StringBuilder(lower);
+                    if (lower.length() >= 3 && random.nextDouble() < 0.03) {
+                        final int i = 1 + random.nextInt(lower.length() - 1);
+                        switch (random.nextInt(3)) {
+                            case 0: meant.deleteCharAt(i); break;
+                            case 1: meant.insert(i, lower.charAt(i)); break;
+                            default: meant.deleteCharAt(i).insert(i - 1, lower.charAt(i)); break;
+                        }
+                    }
+                    final float[] x = new float[meant.length()];
+                    final float[] y = new float[meant.length()];
+                    final StringBuilder typed = new StringBuilder();
+                    for (int i = 0; i < meant.length(); i++) {
+                        final double[] key = keyOf(meant.charAt(i));
+                        if (key == null) {
+                            typed.append(meant.charAt(i));
+                            continue;
+                        }
+                        final double tapX = key[0] + 0.24 * random.nextGaussian();
+                        final double tapY = key[1] + 0.19 * random.nextGaussian();
+                        final int r = (int) Math.max(0, Math.min(2, Math.floor(tapY)));
+                        final int col = (int) Math.max(0, Math.min(ROWS[r].length() - 1, Math.floor(tapX - ROW_STARTS[r])));
+                        typed.append(ROWS[r].charAt(col));
+                        x[i] = (float) (tapX - ROW_STARTS[r] - col - 0.5);
+                        y[i] = (float) (tapY - r - 0.5);
+                    }
+                    final String correction = engine.suggest(typed.toString(), before.toString(), 4, true, new Taps.Offsets(x, y)).autocorrection;
+                    final String result = correction == null ? typed.toString() : correction.toLowerCase(Locale.ENGLISH);
+                    if (typed.toString().equals(lower)) {
+                        // "dont" -> "don't" is no damage.
+                        count(name + ": autocorrect leaves correct words alone", result.replace("'", "").equals(lower.replace("'", "")) ? 1 : 0, 1);
+                    } else {
+                        count(name + ": autocorrect fixes wrong words", result.equals(lower) ? 1 : 0, 1);
+                        count(name + ": autocorrect doesn't make another word", correction == null || result.equals(lower) ? 1 : 0, 1);
+                    }
+                }
+                before.append(word).append(' ');
+            }
+        }
+    }
+
     private static double percent(final double[] s) {
         return s[1] == 0 ? 0 : 100.0 * s[0] / s[1];
     }
@@ -152,7 +217,7 @@ public final class Scoreboard {
         final boolean update = args.length > 3 && args[3].equals("--update");
         final File dir = new File(args[0]).getParentFile();
         engine = SuggestionEngine.open(new File(args[0]), new File(dir, "hinglish.dict"),
-                new File(dir, "hinglish_spellings.dict"), new File(dir, "names.dict"), new File(dir, "next_words.bin"), Locale.ENGLISH);
+                new File(dir, "hinglish_spellings.dict"), new File(dir, "names.dict"), new File(dir, "short_forms.dict"), new File(dir, "next_words.bin"), Locale.ENGLISH);
         if (engine == null) {
             System.out.println("FAIL could not open the engine or " + args[0] + ": " + SuggestionEngine.getNativeLoadError());
             System.exit(1);
@@ -160,6 +225,9 @@ public final class Scoreboard {
 
         scoreText("English", lines(data.resolve("english-sentences.txt")));
         scoreText("Hinglish", lines(data.resolve("hinglish-sentences.txt")));
+        scoreAutocorrect("English", lines(data.resolve("english-sentences.txt")));
+        scoreAutocorrect("Hinglish", lines(data.resolve("hinglish-sentences.txt")));
+        scoreAutocorrect("Chat short forms", lines(data.resolve("chat-messages.txt")));
         final List<String> unknown = new ArrayList<>();
         for (final String line : lines(data.resolve("hinglish-words.txt"))) {
             final String[] spellings = line.split(" ");

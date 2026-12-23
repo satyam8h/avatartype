@@ -3,7 +3,8 @@
  *
  * Modified by Avatartype (2026): word suggestions on by default; keyboard photo setting;
  * vibration is a crisp click by default;
- * settings for Hinglish, next words and learning, three suggestions by default.
+ * settings for Hinglish, next words and learning, three suggestions by default;
+ * autocorrect setting.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -164,6 +165,10 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
     inner class Correction {
         val autoCapitalization = boolean(
             key = "correction__auto_capitalization",
+            default = true,
+        )
+        val autocorrectEnabled = boolean(
+            key = "correction__autocorrect_enabled",
             default = true,
         )
         val autoSpacePunctuation = boolean(

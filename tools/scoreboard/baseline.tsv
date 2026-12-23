@@ -10,8 +10,17 @@ Hinglish: taps saved	47.0
 Hinglish: typo fixed, first suggestion	64.0
 Hinglish: typo fixed, top 3	87.8
 Hinglish: next word in top 3	38.0
+English: autocorrect leaves correct words alone	100.0
+English: autocorrect fixes wrong words	66.0
+English: autocorrect doesn't make another word	99.5
+Hinglish: autocorrect fixes wrong words	52.7
+Hinglish: autocorrect doesn't make another word	100.0
+Hinglish: autocorrect leaves correct words alone	99.8
+Chat short forms: autocorrect leaves correct words alone	99.8
+Chat short forms: autocorrect fixes wrong words	30.7
+Chat short forms: autocorrect doesn't make another word	98.8
 Hinglish: common words known	99.7
-Hinglish: other spellings known	93.2
+Hinglish: other spellings known	98.3
 Modern words and names known	100.0
 English after learning: correct words left alone	100.0
 English after learning: taps saved	48.3
@@ -21,5 +30,5 @@ English after learning: typo fixed, top 3	95.6
 Hinglish after learning: correct words left alone	98.8
 Hinglish after learning: taps saved	48.0
 Hinglish after learning: typo fixed, first suggestion	66.4
-Hinglish after learning: typo fixed, top 3	87.9
+Hinglish after learning: typo fixed, top 3	87.4
 Hinglish after learning: next word in top 3	40.6

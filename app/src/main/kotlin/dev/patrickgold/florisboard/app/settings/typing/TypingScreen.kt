@@ -2,7 +2,8 @@
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
  * Modified by Avatartype (2026): status card describes the new English suggestions;
- * settings for Hinglish, next words and learning.
+ * settings for Hinglish, next words and learning;
+ * autocorrect setting.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -75,8 +76,8 @@ fun TypingScreen() = FlorisScreen {
         FlorisErrorCard(
             modifier = Modifier.padding(8.dp),
             text = """
-                Word suggestions, next words and spell checking work for English and Hinglish and are new.
-                Autocorrect is not available yet.
+                Suggestions, next words and autocorrect work for English and Hinglish and are new. If a correction
+                is wrong, press backspace right away to get your word back.
             """.trimIndent().replace('\n', ' '),
         )
 
@@ -126,6 +127,12 @@ fun TypingScreen() = FlorisScreen {
         }
 
         PreferenceGroup(title = stringRes(R.string.pref__correction__title)) {
+            SwitchPreference(
+                prefs.correction.autocorrectEnabled,
+                title = stringRes(R.string.pref__correction__autocorrect_enabled__label),
+                summary = stringRes(R.string.pref__correction__autocorrect_enabled__summary),
+                enabledIf = { prefs.suggestion.enabled isEqualTo true },
+            )
             SwitchPreference(
                 prefs.correction.autoCapitalization,
                 title = stringRes(R.string.pref__correction__auto_capitalization__label),

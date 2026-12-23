@@ -31,6 +31,14 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
   scrolling bar is still in the settings), a tap always gives the word that was touched, no flipping to the toolbar in
   the middle of a sentence, unknown words are offered as typed ("Vrantiko") and one tap makes them known, a touch gives
   the same feedback as a key, removing a word takes a longer hold (0.7 s).
+- Stage 3A built, not yet confirmed on the owner's phone: the engine gets the real tap positions; clear mistakes are
+  corrected on space and punctuation, backspace right after it takes the correction back, and a word taken back and
+  sent is learned. The bar shows in bold what will replace the word. **Gate passed on paper** (unseen text, simulated
+  inaccurate fingers, damaged words per 100 correct ones): Hinglish 0.32, English 0.12 and 0.00, chat short forms 0.47.
+  It fixes 56% of wrong words in Hinglish, 57 to 71% in English and a third in heavy short-form chat. The chat list was
+  written by Claude, so real chats are still the real test.
+- Fixed with 3A: about 50 common Hinglish words were unknown because English has the same letters as a rare name or
+  abbreviation ("wo" and WO, "jana" and Jana).
 - Before a release NOTICE must be shown in the app (the next-word data is CC BY 4.0 and needs a visible credit).
 - Next: Typing Lab results from the owner's phone, 0B build against 1A build. The gate decides if 1A is done.
 - Fixed with 1A: the Enter key kept the previous field's icon.
@@ -48,7 +56,7 @@ Each phase ends when its gate passes on the owner's phone (Snapdragon 695, 120 H
 | 2A 🔨 | Hinglish dictionary with spelling variants; modern words, names, places | 90% of a fresh 300-word Hinglish list recognised |
 | 2B 🔨 | Learn words and word pairs on the phone; next-word suggestions | |
 | 2C 🔨 | Suggestion bar behaviour | |
-| 3A | Real tap positions, autocorrect on space, undo with backspace | Under 1 wrong correction per 100 correct words, English and Hinglish |
+| 3A 🔨 | Real tap positions, autocorrect on space, undo with backspace | Under 1 wrong correction per 100 correct words, English and Hinglish |
 | 3B | Tuning from real typing | |
 | 4A | Test the FUTO context model; train a small Hinglish model | Clearly beats Phase 3 and adds under 20 ms, else not shipped |
 | 4B | Run it on the phone | |
@@ -187,4 +195,4 @@ No internet permission means large models must ship with the app, or come in som
 
 1. Owner: run the Typing Lab on the 0B build, then on the 1B build (it contains 1A), and send both results. Type a few real Hinglish chats and note words that
    get a wrong first suggestion.
-2. Next session: write both above. If 95% of taps show on the next frame, phase 1 is done. Then stage 3A.
+2. Next session: write both above. If 95% of taps show on the next frame, phase 1 is done. Then stage 3B.
