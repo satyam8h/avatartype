@@ -125,7 +125,7 @@ tap_text() {
     [ -n "$b" ] || { fail "no '$1' on the screen"; return 1; }
     set -- $b; sh_ input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)) > /dev/null
 }
-sh_ am start -a android.intent.action.VIEW -d ui://florisboard/devtools/typing-lab -p $PKG > /dev/null; sleep 8
+sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/devtools/typing-lab -p $PKG > /dev/null; sleep 8
 tap_text "Start"; sleep 8; shot lab-recording
 type_keys "helloworld"; shot lab-typed
 tap_text "Stop and show results"; sleep 5; shot lab-results
