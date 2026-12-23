@@ -20,7 +20,7 @@ fail() { echo "FAIL $*"; echo "::error::Smoke test: $*"; failures=$((failures + 
 sh_()  { adb shell "$@" | tr -d '\r'; }
 sql()  { sh_ "sqlite3 $1 \"$2\""; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; }
-own()  { sh_ "chown \$(stat -c %u:%g /data/data/$PKG) $DB*; restorecon $DB*"; }
+own()  { sh_ "chown \$(stat -c %u:%g /data/data/$PKG) $DB*; restorecon $DB*" > /dev/null 2>&1; }
 
 no_crash() {
     adb logcat -d > "$OUT/logcat-$1.txt"
@@ -34,26 +34,42 @@ no_crash() {
     fi
 }
 
+# Waits up to 60 seconds for a command to print a match.
+wait_for() {
+    local pattern=$1; shift
+    for _ in $(seq 30); do sh_ "$@" 2>&1 | grep -q "$pattern" && return 0; sleep 2; done
+    fail "timed out waiting for: $*"; return 1
+}
+
 open_keyboard() {
-    sh_ am force-stop com.android.settings > /dev/null
     sh_ am force-stop com.google.android.settings.intelligence > /dev/null
-    sh_ ime enable $IME > /dev/null; sh_ ime set $IME
+    wait_for "$IME" ime list -a -s
+    sh_ ime enable $IME > /dev/null; sh_ ime set $IME > /dev/null
     sh_ am start -a android.settings.APP_SEARCH_SETTINGS > /dev/null
+    wait_for "mInputShown=true" dumpsys input_method
     sleep 8
 }
+
+type_keys() { python3 "$HERE/keys.py" "$1" | adb shell > /dev/null; sleep 3; }
 
 field_text() {
     sh_ uiautomator dump /sdcard/ui.xml > /dev/null
     sh_ cat /sdcard/ui.xml | grep -o '<node[^>]*class="android.widget.EditText"[^>]*>' | head -1 | sed 's/.* text="\([^"]*\)".*/\1/'
 }
 
-# Frame timing while typing the same 40 letters. Emulator numbers: only good for comparing builds.
+# Processor time in milliseconds (10 ms steps) used so far by the app's main thread and by the whole app.
+cpu() {
+    local pid; pid=$(sh_ pidof $PKG)
+    sh_ "cat /proc/$pid/task/$pid/stat /proc/$pid/stat" | sed 's/.*) //' | awk '{ printf "%d ", ($12 + $13) * 10 }'
+}
+
+# Typing cost of 40 letters. The emulator draws without a graphics chip, so frame times say nothing
+# here; processor time on the main thread is what the build type changes. Only compare builds.
 measure() {
-    sh_ dumpsys gfxinfo $PKG reset > /dev/null
-    python3 "$HERE/keys.py" "thequickbrownfoxjumpsoverthelazydogagain" | adb shell > /dev/null
-    sleep 2
-    echo "--- frame timing: $1"
-    sh_ dumpsys gfxinfo $PKG | grep -E "Total frames|Janky frames:|50th percentile|90th percentile|95th percentile|99th percentile" | grep -v gpu | head -6
+    local before after; before=$(cpu)
+    type_keys "thequickbrownfoxjumpsoverthelazydogagain"
+    after=$(cpu)
+    echo "$before $after" | awk -v name="$1" '{ printf "TIMING %s: main thread %.1f ms per key, whole app %.1f ms per key\n", name, ($3-$1)/40, ($4-$2)/40 }'
 }
 
 adb root > /dev/null; adb wait-for-device; sleep 3
@@ -63,7 +79,7 @@ sh_ settings put global window_animation_scale 0 > /dev/null
 echo "== Previous build"
 adb install "$OLD" | tail -1
 open_keyboard; shot old-keyboard
-for _ in 1 2; do measure "previous build"; done
+for _ in 1 2 3; do measure "previous build"; done
 sh_ am force-stop $PKG
 sql $DB "PRAGMA user_version;"
 sql $DB "INSERT INTO clipboard_history(type,text,creationTimestampMs,isPinned,mimeTypes) VALUES(1,'keep me',1766000000000,1,'text/plain');"
@@ -73,17 +89,16 @@ echo "== New build over it"
 adb logcat -c
 result=$(adb install -r "$NEW" | tail -1)
 [ "$result" = Success ] && ok "installs over the previous build" || fail "install over the previous build: $result"
-sh_ dumpsys package $PKG | grep -m1 "pkgFlags\|flags=" 
 open_keyboard; shot new-keyboard
-python3 "$HERE/keys.py" "teh" | adb shell > /dev/null; sleep 2; shot new-typed
+type_keys "teh"; shot new-typed
 text=$(field_text); [ "${text,,}" = teh ] && ok "typing works" || fail "typed teh, field has '$text'"
-python3 "$HERE/keys.py" "%1" | adb shell > /dev/null; sleep 2; shot new-suggestion
+type_keys "%1"; shot new-suggestion
 text=$(field_text); [[ "${text,,}" =~ ^the\ ?$ ]] && ok "suggestion the works" || fail "tapped suggestion, field has '$text'"
-for _ in 1 2; do measure "new build"; done
+for _ in 1 2 3; do measure "new build"; done
 sh_ cmd package compile -m speed-profile -f $PKG
 sh_ dumpsys package dexopt | grep -A4 "\[$PKG\]" | head -6
 open_keyboard
-for _ in 1 2; do measure "new build, profile compiled"; done
+for _ in 1 2 3; do measure "new build, profile compiled"; done
 [ "$(sql $DB "SELECT count(*) FROM clipboard_history WHERE text='keep me' AND isPinned=1;")" = 1 ] \
     && ok "pinned clip survived the update" || fail "pinned clip lost in the update"
 no_crash "update"
