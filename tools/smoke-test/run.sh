@@ -76,7 +76,14 @@ measure() {
 
 adb root > /dev/null; adb wait-for-device; sleep 3
 sh_ wm size; sh_ wm density
+# The emulator is slow, so its own apps freeze now and then. Their dialogs would cover the keyboard;
+# crashes of our app are found in the log instead.
+sh_ settings put global hide_error_dialogs 1 > /dev/null
 sh_ settings put global window_animation_scale 0 > /dev/null
+for app in googlequicksearchbox youtube apps.photos apps.maps gm apps.messaging apps.wellbeing; do
+    sh_ pm disable-user --user 0 com.google.android.$app > /dev/null 2>&1
+done
+sleep 45
 
 echo "== Previous build"
 adb install "$OLD" | tail -1
