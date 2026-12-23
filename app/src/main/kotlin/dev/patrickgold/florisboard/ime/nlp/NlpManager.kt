@@ -306,7 +306,7 @@ class NlpManager(context: Context) {
         return runBlocking { getSuggestionProvider(subtype).getFrequencyForWord(subtype, word) }
     }
 
-    private fun assembleCandidates() = runBlocking {
+    private fun assembleCandidates(): Unit = runBlocking {
         // One at a time, or an older list could overwrite a newer one.
         assembleGuard.withLock {
             val candidates = when {
