@@ -3,6 +3,7 @@
  */
 
 import com.avatartype.latinime.SuggestionEngine;
+import com.avatartype.latinime.TapHabit;
 import com.avatartype.latinime.Taps;
 
 import java.io.File;
@@ -207,6 +208,64 @@ public final class Scoreboard {
         }
     }
 
+    /** The same with taps of real people (see real-taps.tsv), while the keyboard learns where their fingers land. */
+    private static void scoreRealThumbs(final String name, final List<String> sentences, final List<String> tapLines) {
+        final Map<String, Map<Character, String[]>> people = new LinkedHashMap<>();
+        for (final String line : tapLines) {
+            final String[] f = line.split("\t");
+            people.computeIfAbsent(f[0], k -> new LinkedHashMap<>()).put(f[1].charAt(0), f[2].split(" "));
+        }
+        for (final Map.Entry<String, Map<Character, String[]>> person : people.entrySet()) {
+            final TapHabit habit = new TapHabit();
+            final Random random = new Random(person.getKey().hashCode());
+            for (final String sentence : sentences) {
+                final StringBuilder before = new StringBuilder();
+                for (final String word : sentence.split(" ")) {
+                    final String lower = word.toLowerCase(Locale.ENGLISH);
+                    final float[] x = new float[lower.length()];
+                    final float[] y = new float[lower.length()];
+                    final StringBuilder typed = new StringBuilder();
+                    for (int i = 0; i < lower.length(); i++) {
+                        final char c = lower.charAt(i);
+                        final double[] key = keyOf(c);
+                        if (key == null) {
+                            typed.append(c);
+                            continue;
+                        }
+                        final String[] taps = person.getValue().get(c);
+                        final String[] tap = taps[random.nextInt(taps.length)].split(",");
+                        final double tapX = key[0] + Integer.parseInt(tap[0]) / 100.0;
+                        final double tapY = key[1] + Integer.parseInt(tap[1]) / 100.0;
+                        final int r = (int) Math.max(0, Math.min(2, Math.floor(tapY)));
+                        final int col = (int) Math.max(0, Math.min(ROWS[r].length() - 1, Math.floor(tapX - ROW_STARTS[r])));
+                        final char hit = ROWS[r].charAt(col);
+                        final float offX = (float) (tapX - ROW_STARTS[r] - col - 0.5);
+                        final float offY = (float) (tapY - r - 0.5);
+                        final char letter = habit.aimedAt(hit, offX, offY);
+                        final float[] seen = TapHabit.seenFrom(hit, letter, offX, offY);
+                        typed.append(letter);
+                        x[i] = Math.max(-1, Math.min(1, seen[0]));
+                        y[i] = Math.max(-1, Math.min(1, seen[1]));
+                    }
+                    final String text = typed.toString();
+                    final Taps.Offsets raw = new Taps.Offsets(x, y);
+                    final SuggestionEngine.Suggestions got = engine.suggest(text, before.toString(), 4, true, habit.corrected(text, raw));
+                    if (got.autocorrection != null || got.isTypedWordValid) {
+                        habit.learn(text, got.autocorrection != null ? got.autocorrection : text, raw);
+                    }
+                    final String result = (got.autocorrection == null ? text : got.autocorrection.toLowerCase(Locale.ENGLISH)).replace("'", "");
+                    final boolean isRight = result.equals(lower.replace("'", ""));
+                    count(name + ", real thumbs: word typed without a mistake", text.equals(lower) ? 1 : 0, 1);
+                    count(name + ", real thumbs: word right after space", isRight ? 1 : 0, 1);
+                    if (text.equals(lower)) {
+                        count(name + ", real thumbs: correct words left alone", isRight ? 1 : 0, 1);
+                    }
+                    before.append(word).append(' ');
+                }
+            }
+        }
+    }
+
     private static double percent(final double[] s) {
         return s[1] == 0 ? 0 : 100.0 * s[0] / s[1];
     }
@@ -228,6 +287,9 @@ public final class Scoreboard {
         scoreAutocorrect("English", lines(data.resolve("english-sentences.txt")));
         scoreAutocorrect("Hinglish", lines(data.resolve("hinglish-sentences.txt")));
         scoreAutocorrect("Chat short forms", lines(data.resolve("chat-messages.txt")));
+        final List<String> taps = lines(data.resolve("real-taps.tsv"));
+        scoreRealThumbs("English", lines(data.resolve("english-sentences.txt")), taps);
+        scoreRealThumbs("Hinglish", lines(data.resolve("hinglish-sentences.txt")), taps);
         final List<String> unknown = new ArrayList<>();
         for (final String line : lines(data.resolve("hinglish-words.txt"))) {
             final String[] spellings = line.split(" ");

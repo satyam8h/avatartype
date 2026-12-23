@@ -11,14 +11,20 @@ Hinglish: typo fixed, first suggestion	64.0
 Hinglish: typo fixed, top 3	87.8
 Hinglish: next word in top 3	38.0
 English: autocorrect leaves correct words alone	100.0
-English: autocorrect fixes wrong words	66.0
+English: autocorrect fixes wrong words	69.8
 English: autocorrect doesn't make another word	99.5
-Hinglish: autocorrect fixes wrong words	52.7
-Hinglish: autocorrect doesn't make another word	100.0
+Hinglish: autocorrect fixes wrong words	55.1
+Hinglish: autocorrect doesn't make another word	99.4
 Hinglish: autocorrect leaves correct words alone	99.8
-Chat short forms: autocorrect leaves correct words alone	99.8
-Chat short forms: autocorrect fixes wrong words	30.7
-Chat short forms: autocorrect doesn't make another word	98.8
+Chat short forms: autocorrect leaves correct words alone	99.7
+Chat short forms: autocorrect fixes wrong words	35.9
+Chat short forms: autocorrect doesn't make another word	96.4
+English, real thumbs: word typed without a mistake	86.2
+English, real thumbs: word right after space	95.9
+English, real thumbs: correct words left alone	100.0
+Hinglish, real thumbs: word typed without a mistake	88.1
+Hinglish, real thumbs: word right after space	95.9
+Hinglish, real thumbs: correct words left alone	99.7
 Hinglish: common words known	99.7
 Hinglish: other spellings known	98.3
 Modern words and names known	100.0

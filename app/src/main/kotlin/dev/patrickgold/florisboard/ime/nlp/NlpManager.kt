@@ -271,6 +271,9 @@ class NlpManager(context: Context) {
         return latinProvider.autocorrect(subtype, editorInstance.activeContent)
     }
 
+    /** Avatartype: see [LatinLanguageProvider.letterAimedAt]. */
+    fun letterAimedAt(letter: Char, offsetX: Float, offsetY: Float) = latinProvider.letterAimedAt(letter, offsetX, offsetY)
+
     fun rejectCorrection(typedWord: String) = latinProvider.rejectCorrection(typedWord)
 
     fun removeSuggestion(subtype: Subtype, candidate: SuggestionCandidate): Boolean {

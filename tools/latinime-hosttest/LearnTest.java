@@ -226,6 +226,17 @@ public final class LearnTest {
             slips.learn("ksl", "kal", new Taps.Offsets(new float[] {0, -0.4f, 0}, new float[3]));
         }
         check("a slip counts for the key that was meant", true, slips.corrected("a", new Taps.Offsets(new float[1], new float[1])).x[0] < -0.2f);
+        check("nothing learned: the key under the finger", 's', new TapHabit().aimedAt('s', -0.45f, 0));
+        check("lands far right of a: a tap on the left edge of s is an a", 'a', slips.aimedAt('s', -0.4f, 0));
+        check("the middle of a key always types it", 's', slips.aimedAt('s', -0.2f, 0.25f));
+        check("capital letters stay", 'S', slips.aimedAt('S', 0, 0));
+        check("other characters are left alone", '?', slips.aimedAt('?', 0.5f, 0.5f));
+        final TapHabit low = new TapHabit();
+        for (int i = 0; i < 300; i++) {
+            low.learn("type", "type", new Taps.Offsets(new float[4], new float[] {0.4f, 0.4f, 0.4f, 0.4f}));
+        }
+        check("lands low: upper edge of the row below", 't', low.aimedAt('g', -0.5f, -0.4f));
+        check("same place seen from the next key", 0.6f, Math.round(TapHabit.seenFrom('s', 'a', -0.4f, 0)[0] * 100) / 100f);
         habit.clear();
         check("forgotten", 0.2f, habit.corrected("kal", raw).x[0]);
     }

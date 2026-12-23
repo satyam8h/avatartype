@@ -191,6 +191,7 @@ type_keys "vrantiko_"; expect "vrantiko " "unknown name is left alone"
 type_keys "tomorow_"; type_keys "ok"; type_keys "<<<"; expect "tomorrow" "backspace later only deletes"
 # All keys at once, far quicker than suggestions arrive on this slow phone.
 type_keys "_please_send_the_documemt_"; expect "please send the document " "fast typing"
+type_keys "kal^raha_"; expect "kal raha " "a tap just above the space bar is a space"
 [ "$(sh_ settings get secure default_input_method)" = "$IME" ] || fail "autocorrect was tested with another keyboard"
 no_crash "autocorrect"
 

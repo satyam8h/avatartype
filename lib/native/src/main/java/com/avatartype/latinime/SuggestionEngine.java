@@ -116,17 +116,17 @@ public final class SuggestionEngine {
 
     // When a word is corrected without asking; chosen with tools/scoreboard/run-autocorrect.sh.
     /** The best suggestion needs at least this score, ... */
-    static int sAutocorrectScore = 400_000;
+    static int sAutocorrectScore = 350_000;
     /** ... more for a word of three letters, ... */
-    static int sAutocorrectShort = 100_000;
+    static int sAutocorrectShort = 50_000;
     /** ... less for each letter after the fourth (at most four count), because long words are easy to recognise, ... */
-    static int sAutocorrectLong = 60_000;
+    static int sAutocorrectLong = 45_000;
     /** ... more if two letters are wrong, ... */
     static int sAutocorrectTwoSlips = 60_000;
     /** ... more if a lower-case word would become a name, ... */
     static int sAutocorrectName = 100_000;
     /** ... and it must be this much better than the second best. */
-    static int sAutocorrectMargin = 80_000;
+    static int sAutocorrectMargin = 40_000;
     /** English names at least this common get their capital even outside of an English sentence. */
     static int sCommonNameStrength = 120;
 

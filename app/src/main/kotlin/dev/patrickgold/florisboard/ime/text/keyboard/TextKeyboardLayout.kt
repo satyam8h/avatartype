@@ -3,7 +3,7 @@
  *
  * Modified by Avatartype (2026): timing hooks for the Typing Lab;
  * touches are handled directly instead of through a queue; keys and bubble are drawn by KeySurface;
- * remembers where the finger hit a letter.
+ * remembers where the finger hit a letter; key borders follow the user's thumbs, space reaches a bit higher.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -75,6 +75,7 @@ import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.ime.window.LocalWindowController
 import dev.patrickgold.florisboard.keyboardManager
+import dev.patrickgold.florisboard.nlpManager
 import dev.patrickgold.florisboard.lib.FlorisRect
 import dev.patrickgold.florisboard.lib.Pointer
 import dev.patrickgold.florisboard.lib.PointerMap
@@ -294,12 +295,19 @@ fun TextKeyboardLayout(
 private const val KeyPitchX = 1.1f
 private const val KeyPitchY = 1.2f
 
+/**
+ * How far the space bar reaches into the row above it, in key heights. Of real taps meant for space, 1 in 10 lands above
+ * the middle of the gap, but hardly any tap meant for a letter lands below it.
+ */
+private const val SpaceReach = 0.15f
+
 private class TextKeyboardLayoutController(
     context: Context,
 ) : SwipeGesture.Listener, GlideTypingGesture.Listener {
     private val prefs by FlorisPreferenceStore
     private val editorInstance by context.editorInstance()
     private val keyboardManager by context.keyboardManager()
+    private val nlpManager by context.nlpManager()
 
     private val inputEventDispatcher get() = keyboardManager.inputEventDispatcher
     private val inputFeedbackController get() = FlorisImeService.inputFeedbackController()
@@ -465,10 +473,37 @@ private class TextKeyboardLayoutController(
         if (code > KeyCode.SPACE) TypingLab.onTapReadAsSwipe()
     }
 
+    /** The key that is meant by a tap at this place: the one under the finger, or the next one if the tap is close to it. */
+    private fun keyAimedAt(x: Float, y: Float): TextKey? {
+        val key = keyboard.getKeyForPos(x, y) ?: return null
+        if (keyboard.mode != KeyboardMode.CHARACTERS || !isLetter(key) || !prefs.correction.adaptiveKeyBorders.get()) return key
+        val below = keyboard.getKeyForPos(x, y + SpaceReach * key.touchBounds.height)
+        if (below != null && below !== key && below.computedData.code == KeyCode.SPACE) return below
+        val bounds = key.visibleBounds
+        val offsetX = ((x - bounds.left) / bounds.width - 0.5f) / KeyPitchX
+        val offsetY = ((y - bounds.top) / bounds.height - 0.5f) / KeyPitchY
+        val letter = key.computedData.code.toChar().lowercaseChar()
+        val aimed = nlpManager.letterAimedAt(letter, offsetX, offsetY)
+        if (aimed == letter) return key
+        for (other in keyboard.keys()) {
+            if (!isLetter(other) || other.computedData.code.toChar().lowercaseChar() != aimed) continue
+            // Only a key that touches this one. On layouts other than QWERTY the letter may be somewhere else.
+            val stepsX = (other.visibleBounds.center.x - bounds.center.x) / (bounds.width * KeyPitchX)
+            val stepsY = (other.visibleBounds.center.y - bounds.center.y) / (bounds.height * KeyPitchY)
+            val isBeside = abs(stepsX - offsetX) < 1f && abs(stepsY - offsetY) < 1f
+            return if (isBeside && other.isEnabled) other else key
+        }
+        return key
+    }
+
+    private fun isLetter(key: TextKey): Boolean {
+        return key.computedData.code in 'a'.code..'z'.code || key.computedData.code in 'A'.code..'Z'.code
+    }
+
     private fun onTouchDownInternal(event: MotionEvent, pointer: TouchPointer) {
         flogDebug(LogTopic.TEXT_KEYBOARD_VIEW) { "pointer=$pointer" }
 
-        val key = keyboard.getKeyForPos(event.getX(pointer.index), event.getY(pointer.index))
+        val key = keyAimedAt(event.getX(pointer.index), event.getY(pointer.index))
         if (key != null && key.isEnabled) {
             inputFeedbackController?.keyPress(key.computedData)
             key.computedDataOnDown = key.computedData
@@ -548,11 +583,12 @@ private class TextKeyboardLayoutController(
                     onTouchDownInternal(event, pointer)
                 }
             } else {
-                if ((event.getX(pointer.index) < activeKey.visibleBounds.left - 0.1f * activeKey.visibleBounds.width)
+                val isOutside = (event.getX(pointer.index) < activeKey.visibleBounds.left - 0.1f * activeKey.visibleBounds.width)
                     || (event.getX(pointer.index) > activeKey.visibleBounds.right + 0.1f * activeKey.visibleBounds.width)
                     || (event.getY(pointer.index) < activeKey.visibleBounds.top - 0.35f * activeKey.visibleBounds.height)
                     || (event.getY(pointer.index) > activeKey.visibleBounds.bottom + 0.35f * activeKey.visibleBounds.height)
-                ) {
+                // A tap near the border may belong to the key beside the finger: that is not leaving the key.
+                if (isOutside && keyAimedAt(event.getX(pointer.index), event.getY(pointer.index)) !== activeKey) {
                     onTouchCancelInternal(event, pointer)
                     onTouchDownInternal(event, pointer)
                 }

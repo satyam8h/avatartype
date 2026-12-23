@@ -2,7 +2,8 @@
 # Copyright (C) 2026 The Avatartype authors. All rights reserved.
 #
 # Prints `input tap` commands that type letters on the default QWERTY layout of a 1080x2400,
-# 420 dpi emulator. "_" is the space bar, "<" backspace, "." the full stop, "%1" to "%3" taps the first to third suggestion for a
+# 420 dpi emulator. "_" is the space bar, "<" backspace, "." the full stop,
+# "^" a slightly moving tap just above the space bar, "%1" to "%3" taps the first to third suggestion for a
 # short word.
 import re
 import sys
@@ -12,11 +13,14 @@ KEY_WIDTH = 108
 SUGGESTION_Y = 1630
 SUGGESTION_X = [540, 250, 830]  # The best one is in the middle, the second on the left.
 
-for token in re.findall(r"%\d|[_<.]|[a-z]", sys.argv[1]):
+for token in re.findall(r"%\d|[_<.^]|[a-z]", sys.argv[1]):
     if token[0] == "%":
         x, y = SUGGESTION_X[int(token[1]) - 1], SUGGESTION_Y
     elif token == "_":
         x, y = 600, 2198
+    elif token == "^":
+        print("input swipe 600 2115 603 2112 80")
+        continue
     elif token == "<":
         x, y = 990, 2050
     elif token == ".":

@@ -508,6 +508,8 @@
     <string name="pref__correction__autocorrect_enabled__summary" comment="Preference summary">Fixes clear typing mistakes on space. Backspace takes it back</string>
     <string name="autocorrect__toast_on" comment="Short message">Autocorrect is on</string>
     <string name="autocorrect__toast_off" comment="Short message">Autocorrect is off</string>
+    <string name="pref__correction__adaptive_key_borders__label" comment="Preference title">Keys adapt to your thumbs</string>
+    <string name="pref__correction__adaptive_key_borders__summary" comment="Preference summary">Moves the invisible borders between keys to where your thumbs usually land. The middle of a key never changes</string>
     <string name="pref__correction__auto_capitalization__label" comment="Preference title">Auto-capitalization</string>
     <string name="pref__correction__auto_capitalization__summary" comment="Preference summary">Capitalize words based on the current input context</string>
     <string name="pref__correction__auto_space_punctuation__label" comment="Preference title">Auto-space after punctuation</string>

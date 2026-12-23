@@ -8,7 +8,8 @@ import java.util.Locale;
 
 /**
  * Where this user's fingers usually land: most people hit keys a little too low, or too far to one side. Knows only
- * averages per key, never what was typed. Taps are moved back by the average before the engine looks at them.
+ * averages per key, never what was typed. Taps are moved back by the average before the engine looks at them,
+ * and the borders between the keys follow it.
  */
 public final class TapHabit {
     private static final int KEYS = 26;
@@ -21,6 +22,9 @@ public final class TapHabit {
     private static final double MOST_PER_KEY = 400;
     /** Bigger shifts are a sign of something else. */
     private static final double MOST_SHIFT = 0.3;
+    /** Closer to the middle of a key than this, the key itself is always meant. */
+    private static final double SURE_X = 0.25;
+    private static final double SURE_Y = 0.3;
     private static final String HEADER = "avatartype-tap-habit\t1";
 
     private final double[] mCount = new double[KEYS];
@@ -63,6 +67,73 @@ public final class TapHabit {
         }
     }
 
+    /**
+     * The letter the user most likely aimed at, for a tap at [x], [y] key widths and heights from the middle of
+     * [letter]: the key whose usual landing place is closest. The middle of a key always types that key, so every key
+     * stays easy to reach.
+     */
+    public synchronized char aimedAt(final char letter, final float x, final float y) {
+        final char lower = Character.toLowerCase(letter);
+        final double[] key = middle(lower);
+        if (key == null || Math.abs(x) < SURE_X && Math.abs(y) < SURE_Y) {
+            return letter;
+        }
+        final double count = count();
+        final double averageX = sum(mX) / count;
+        final double averageY = sum(mY) / count;
+        int row = (int) key[1];
+        if (Math.abs(y) >= SURE_Y) {
+            double nearest = Double.MAX_VALUE;
+            for (int r = 0; r < ROWS.length; r++) {
+                double rowCount = 0;
+                double rowY = 0;
+                for (int i = 0; i < ROWS[r].length(); i++) {
+                    rowCount += mCount[ROWS[r].charAt(i) - 'a'];
+                    rowY += mY[ROWS[r].charAt(i) - 'a'];
+                }
+                final double distance = Math.abs(key[1] + y - r - shift(rowY, rowCount, averageY));
+                if (distance < nearest) {
+                    nearest = distance;
+                    row = r;
+                }
+            }
+        }
+        if (row == (int) key[1] && Math.abs(x) < SURE_X) {
+            return letter;
+        }
+        char best = letter;
+        double nearest = Double.MAX_VALUE;
+        for (int i = 0; i < ROWS[row].length(); i++) {
+            final int k = ROWS[row].charAt(i) - 'a';
+            final double distance = Math.abs(key[0] + x - ROW_STARTS[row] - i - shift(mX[k], mCount[k], averageX));
+            if (distance < nearest) {
+                nearest = distance;
+                best = ROWS[row].charAt(i);
+            }
+        }
+        return best;
+    }
+
+    /** Where a tap is seen from the middle of [to], if it is at [x], [y] seen from the middle of [from]. */
+    public static float[] seenFrom(final char from, final char to, final float x, final float y) {
+        final double[] a = middle(Character.toLowerCase(from));
+        final double[] b = middle(Character.toLowerCase(to));
+        return a == null || b == null ? new float[] {x, y}
+                : new float[] {(float) (a[0] + x - b[0]), (float) (a[1] + y - b[1])};
+    }
+
+    private double count() {
+        return KEYBOARD_START + sum(mCount);
+    }
+
+    private static double sum(final double[] values) {
+        double sum = 0;
+        for (final double value : values) {
+            sum += value;
+        }
+        return sum;
+    }
+
     private static double[] middle(final char c) {
         for (int r = 0; r < ROWS.length; r++) {
             final int col = ROWS[r].indexOf(c);
@@ -78,14 +149,9 @@ public final class TapHabit {
         if (taps == null || word.length() != taps.x.length) {
             return taps;
         }
-        double count = KEYBOARD_START;
-        double allX = 0;
-        double allY = 0;
-        for (int k = 0; k < KEYS; k++) {
-            count += mCount[k];
-            allX += mX[k];
-            allY += mY[k];
-        }
+        final double count = count();
+        final double allX = sum(mX);
+        final double allY = sum(mY);
         final float[] x = taps.x.clone();
         final float[] y = taps.y.clone();
         for (int i = 0; i < x.length; i++) {

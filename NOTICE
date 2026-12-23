@@ -39,5 +39,11 @@ included, no sentences:
   Amit Dubey, Kyu-Young Kim and Andy Cedilnik
   (https://github.com/google-research-datasets/Taskmaster)
 
+Autocorrect and the key borders were tuned and are tested with taps from the Tap
+Typing with Touch Sensing Images (TSI) Dataset, Google LLC, by Piyawat
+Lertvittayakumjorn, Shanqing Cai, Billy Dou, Cedric Ho and Shumin Zhai
+(https://github.com/google-research-datasets/tap-typing-with-touch-sensing-images),
+licensed under Creative Commons Attribution 4.0. The taps are not part of the app.
+
 Third-party libraries bundled in the app, and their licenses, are listed in
 the app under Settings > About > Third-party licenses.

@@ -97,6 +97,9 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
   Space may wait for the engine for at most 80 ms (`LatinLanguageProvider.autocorrect`) and never for loading.
 - `Taps` keeps finger positions only for the current word and only in memory. Never save or log them. `TapHabit` saves
   averages per key, nothing else.
+- Which key a tap belongs to is decided in `TextKeyboardLayout.keyAimedAt` (learned borders, space reaching upwards). The
+  middle of a key must always type that key. Tune this and the autocorrect limits with the real taps in
+  `tools/scoreboard/data/real-taps.tsv`, not with made-up fingers.
 - `CorrectionList` holds single words and is off by default. Never fill it in private fields or without the switch.
 - No corrections in single-line fields that don't ask for them, inside addresses, or for words typed with a capital in
   the middle of a sentence.

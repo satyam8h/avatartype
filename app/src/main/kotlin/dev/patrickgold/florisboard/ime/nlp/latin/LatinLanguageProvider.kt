@@ -355,6 +355,9 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         return answer.autocorrection
     }
 
+    /** The letter the user most likely aimed at with this tap. Called on the main thread for every tap near a border. */
+    fun letterAimedAt(letter: Char, offsetX: Float, offsetY: Float): Char = tapHabit.aimedAt(letter, offsetX, offsetY)
+
     /** Learns where the fingers land from a word that is known, or that has a clear correction. */
     private fun learnTaps(word: String, answer: Answer, taps: Taps.Offsets?) {
         if (!editorInstance.isLearningAllowed) return
