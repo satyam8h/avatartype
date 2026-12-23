@@ -8,8 +8,11 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
 - Stage 0A done: optimised dev build, clipboard databases are never deleted, emulator smoke test.
 - Done before the roadmap: rebranding and CI; English suggestions and spell checking from the AOSP engine; Gboard-sized emojis; "Keyboard photo" theme; smoother emoji scrolling, key bubble and resizing (build 01f536f, not yet confirmed on a device).
 - Stage 0B done: Typing Lab (Settings > Other > Devtools > Typing Lab) and `tools/scoreboard`, checked in CI.
-- Next: the owner's Typing Lab baseline, then stage 1A.
-- Known bug for 1B: the Enter key can keep the previous field's icon (seen: search icon in a multi-line field), because a new field alone doesn't redraw the keys.
+- Stage 1A built, not yet confirmed on the owner's phone: keys and key bubble drawn on one surface, touches handled
+  directly without a queue, no lock held by dictionary loading while typing. Looks the same as before, pixel for pixel.
+- Fixed with 1A: the keyboard could start without any keys (layout looked up before the extension list was ready).
+- Next: Typing Lab results from the owner's phone, 0B build against 1A build. The gate decides if 1A is done.
+- Fixed with 1A: the Enter key kept the previous field's icon.
 
 ## Roadmap (23 Dec 2026)
 
@@ -19,7 +22,7 @@ Each phase ends when its gate passes on the owner's phone (Snapdragon 695, 120 H
 | --- | --- | --- |
 | 0A ✅ | Optimised build, clipboard data fix | Works for a full day; baseline numbers written down |
 | 0B ✅ | Typing Lab screen (key delay, dropped frames, suggestion time); permanent English and Hinglish scoreboard | |
-| 1A | Draw all keys on one surface; handle touches directly, no queue or `runBlocking` | 95% of taps show on the next frame (8.3 ms); no dropped letters |
+| 1A 🔨 | Draw all keys on one surface; handle touches directly, no queue or `runBlocking` | 95% of taps show on the next frame (8.3 ms); no dropped letters |
 | 1B | Key bubble, vibration, sound, emoji and opening polish | |
 | 2A | Hinglish dictionary with spelling variants; modern words, names, places | 90% of a fresh 300-word Hinglish list recognised |
 | 2B | Learn words and word pairs on the phone; next-word suggestions | |
@@ -176,5 +179,5 @@ No internet permission means large models must ship with the app, or come in som
 
 ## Next steps
 
-1. Owner: install the newest dev build, run the Typing Lab, send the copied results.
-2. Next session: write that baseline above, then stage 1A (key drawing and touch).
+1. Owner: run the Typing Lab on the 0B build, then on the 1A build, and send both results.
+2. Next session: write both above. If 95% of taps show on the next frame, 1A is done and 1B starts.

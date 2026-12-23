@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): keyboards without keys are not kept.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -132,7 +134,10 @@ class TextKeyboardCache(ioDispatcher: CoroutineDispatcher = Dispatchers.IO) {
             cachedKeyboard
         } else {
             val keyboard = runBlocking { block() }
-            set(mode, subtype, keyboard)
+            // A keyboard without keys means that its layout couldn't be loaded, so the next update tries again.
+            if (keyboard.keyCount > 0) {
+                set(mode, subtype, keyboard)
+            }
             keyboard
         }
     }

@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): extensions are found as soon as they are loaded.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -145,7 +147,11 @@ class ExtensionManager(context: Context) {
     }
 
     fun getExtensionById(id: String): Extension? {
-        return extensions.value.find { it.meta.id == id }
+        // Not `extensions`: that list is combined on another thread and can lag behind. A keyboard that was built in
+        // that moment didn't find its layout and stayed without keys.
+        return keyboardExtensions.value.find { it.meta.id == id }
+            ?: themes.value.find { it.meta.id == id }
+            ?: languagePacks.value.find { it.meta.id == id }
     }
 
     fun canDelete(ext: Extension): Boolean {

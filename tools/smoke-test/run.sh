@@ -61,16 +61,17 @@ field_text() {
 }
 
 # Pictures of the keyboard in different states, to compare builds. Ends with an empty field and lower case letters.
-SHIFT="85 2050"; SYMBOLS="88 2198"; KEY_G="540 1905"; KEY_P="1026 1755"; BACKSPACE="990 2050"
+SHIFT="85 2050"; SYMBOLS="88 2198"; KEY_P="1026 1755"; BACKSPACE="990 2050"
 looks() {
     shot "look-$1-letters"
     sh_ input tap $SHIFT; sleep 3; shot "look-$1-shift"; sh_ input tap $SHIFT; sleep 2
-    sh_ input tap $SYMBOLS; sleep 3; shot "look-$1-symbols"; sh_ input tap $SYMBOLS; sleep 3
-    # The bubble only shows until the long press starts, so several pictures are taken while a key goes down.
-    adb shell "for i in 1 2 3 4 5; do (sleep 0.\$i; screencap -p /sdcard/b\$i.png) & done; input motionevent DOWN $KEY_G; wait; input motionevent UP $KEY_G" > /dev/null
-    for i in 1 2 3 4 5; do adb pull /sdcard/b$i.png "$OUT/hold-$1-$i.png" > /dev/null; done
+    sh_ input tap $SYMBOLS; sleep 3; shot "look-$1-symbols"
+    # These keys have no long-press popup, so the bubble stays for as long as they are held.
+    sh_ input motionevent DOWN 646 2050; sleep 2; shot "look-$1-bubble1"; sh_ input motionevent UP 646 2050; sleep 1
+    sh_ input motionevent DOWN 54 1905; sleep 2; shot "look-$1-bubble2"; sh_ input motionevent UP 54 1905; sleep 1
+    sh_ input tap $SYMBOLS; sleep 3
     sh_ input motionevent DOWN $KEY_P; sleep 3; shot "look-$1-longpress"; sh_ input motionevent UP $KEY_P; sleep 2
-    for _ in 1 2 3; do sh_ input tap $BACKSPACE; done; sleep 2
+    for _ in 1 2 3 4; do sh_ input tap $BACKSPACE; done; sleep 2
 }
 
 # Processor time in milliseconds (10 ms steps) used so far by the app's main thread and by the whole app.
