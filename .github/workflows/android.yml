@@ -14,7 +14,6 @@ on:
 
 permissions:
   contents: write # needed to publish the "dev-latest" pre-release
-  actions: read # the emulator test downloads the APK of an earlier run
 
 concurrency:
   group: dev-apk-${{ github.ref }}
@@ -97,12 +96,17 @@ jobs:
           ls -l "$apk"
           echo "APK checks passed"
 
-      - uses: actions/upload-artifact@v4
-        continue-on-error: ${{ github.ref == 'refs/heads/main' }}
-        with:
-          name: Avatartype-dev-apk
-          path: dist/*.apk
-          retention-days: 3
+      # Hands the APK to the emulator test below. A draft release is only visible to the owner, and
+      # unlike workflow artifacts it doesn't use up the account's small artifact storage.
+      - name: Keep the APK for the emulator test
+        if: startsWith(github.ref, 'refs/heads/stage/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete stage-test --yes 2>/dev/null || true
+          gh release create stage-test dist/*.apk --draft \
+            --title "Untested build ${{ steps.apk.outputs.short_sha }} (do not install)" \
+            --notes "Input for the emulator test of $GITHUB_REF_NAME ($GITHUB_SHA)."
 
       # One rolling pre-release that always holds the newest APK, so it can be
       # downloaded straight from the phone (Releases -> "dev-latest").
@@ -141,9 +145,7 @@ jobs:
         run: |
           gh release download dev-latest -D old
           mv old/*.apk old/old.apk
-          run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=Avatartype-dev-apk&per_page=50" \
-            -q "[.artifacts[] | select(.expired | not) | select(.workflow_run.head_branch == \"$GITHUB_REF_NAME\")][0].workflow_run.id")
-          gh run download "$run_id" -n Avatartype-dev-apk -D new
+          gh release download stage-test -D new
           ls -l new
           mv new/*.apk new.apk
 
