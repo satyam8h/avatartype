@@ -149,8 +149,10 @@ fun TypingCheckScreen() = FlorisScreen {
                         time[2] = 0
                         startSentence(0)
                         textField?.let {
+                            // The screen unlocks it only when it is drawn again, and a locked field can't get the focus.
+                            it.isEnabled = true
                             it.requestFocus()
-                            context.getSystemService(InputMethodManager::class.java).showSoftInput(it, 0)
+                            it.post { context.getSystemService(InputMethodManager::class.java).showSoftInput(it, 0) }
                         }
                     }) { Text("Start check") }
                     OutlinedButton(onClick = { InputMethodUtils.showImePicker(context) }) { Text("Choose keyboard") }

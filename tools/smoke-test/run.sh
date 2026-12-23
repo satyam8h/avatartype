@@ -214,7 +214,7 @@ no_crash "Typing Lab"
 
 echo "== Typing check"
 sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/devtools/typing-check -p $PKG > /dev/null; sleep 8; shot check-start
-tap_text "Start check"; sleep 8
+tap_text "Start check"; wait_for "mInputShown=true" dumpsys input_method; sleep 8
 for i in $(seq 16); do type_keys "sorry_yaar_kal_"; [ "$i" = 1 ] && shot check-typing; tap_text "$([ "$i" = 16 ] && echo Finish || echo Next)"; sleep 2; done
 sleep 4; shot check-result
 ui | grep "words wrong" > /dev/null && ok "typing check shows a result" || fail "typing check has no result"
