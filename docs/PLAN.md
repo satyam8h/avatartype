@@ -1,13 +1,15 @@
 # Avatartype: build plan
 
-Version 3, 23 December 2026 (new roadmap, stage 0A done). Copyright (C) 2026 The Avatartype authors. All rights reserved.
+Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 2026 The Avatartype authors. All rights reserved.
 
 ## Status
 
 - **Current work follows the roadmap below** (stages 0A to 7C, agreed 23 Dec 2026). The older "Phase 0 to 4" sections further down are kept for their technical detail only.
 - Stage 0A done: optimised dev build, clipboard databases are never deleted, emulator smoke test.
 - Done before the roadmap: rebranding and CI; English suggestions and spell checking from the AOSP engine; Gboard-sized emojis; "Keyboard photo" theme; smoother emoji scrolling, key bubble and resizing (build 01f536f, not yet confirmed on a device).
-- Next: stage 0B.
+- Stage 0B done: Typing Lab (Settings > Other > Devtools > Typing Lab) and `tools/scoreboard`, checked in CI.
+- Next: the owner's Typing Lab baseline, then stage 1A.
+- Known bug for 1B: the Enter key can keep the previous field's icon (seen: search icon in a multi-line field), because a new field alone doesn't redraw the keys.
 
 ## Roadmap (23 Dec 2026)
 
@@ -16,7 +18,7 @@ Each phase ends when its gate passes on the owner's phone (Snapdragon 695, 120 H
 | Stage | Work | Gate for the phase |
 | --- | --- | --- |
 | 0A ✅ | Optimised build, clipboard data fix | Works for a full day; baseline numbers written down |
-| 0B | Typing Lab screen (key delay, dropped frames, suggestion time); permanent English and Hinglish scoreboard | |
+| 0B ✅ | Typing Lab screen (key delay, dropped frames, suggestion time); permanent English and Hinglish scoreboard | |
 | 1A | Draw all keys on one surface; handle touches directly, no queue or `runBlocking` | 95% of taps show on the next frame (8.3 ms); no dropped letters |
 | 1B | Key bubble, vibration, sound, emoji and opening polish | |
 | 2A | Hinglish dictionary with spelling variants; modern words, names, places | 90% of a fresh 300-word Hinglish list recognised |
@@ -35,6 +37,26 @@ Each phase ends when its gate passes on the owner's phone (Snapdragon 695, 120 H
 | 7C | Release preparation | |
 
 **Hinglish comes before autocorrect on purpose.** Measured on 23 Dec: the engine knows 10 of 85 common Hinglish words and suggests "Lenin" for "lekin", so autocorrect would ruin correct words.
+
+**Scoreboard baseline, 23 Dec 2026** (100% is perfect; the test makes four slips per word, spread over the whole word, so it is harsher than the first simulation that gave 87%):
+
+| Score | Now |
+| --- | ---: |
+| English: correct words left alone | 100.0% |
+| English: taps saved | 30.1% |
+| English: next word in top 3 | 0.0% |
+| English: typo fixed, first suggestion | 72.7% |
+| English: typo fixed, top 3 | 91.8% |
+| Hinglish: correct words left alone | 28.8% |
+| Hinglish: taps saved | 1.9% |
+| Hinglish: typo fixed, first suggestion | 9.2% |
+| Hinglish: typo fixed, top 3 | 13.1% |
+| Hinglish: next word in top 3 | 0.0% |
+| Hinglish: common words known | 11.5% |
+| Hinglish: other spellings known | 17.8% |
+| Modern words and names known | 48.3% |
+
+**Phone baseline from the Typing Lab:** not measured yet. Fill in from the owner's first run.
 
 **Baseline, build 01f536f against stage 0A** (emulator, 40 letters, third round): main thread 25.0 ms per key before, 5.2 ms after; whole app 58.8 ms before, 33.8 ms after. Only good for comparing builds, not for judging a real phone. APK size 43.7 MB before, 20.7 MB after.
 
@@ -154,5 +176,5 @@ No internet permission means large models must ship with the app, or come in som
 
 ## Next steps
 
-1. Owner: install the stage 0A build, use it for a day, note anything slow or broken.
-2. Next session: stage 0B (Typing Lab and scoreboard).
+1. Owner: install the newest dev build, run the Typing Lab, send the copied results.
+2. Next session: write that baseline above, then stage 1A (key drawing and touch).
