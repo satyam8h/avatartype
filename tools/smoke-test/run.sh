@@ -37,7 +37,8 @@ no_crash() {
 # Waits up to 60 seconds for a command to print a match.
 wait_for() {
     local pattern=$1; shift
-    for _ in $(seq 30); do sh_ "$@" 2>&1 | grep -q "$pattern" && return 0; sleep 2; done
+    # No "grep -q": it stops reading at the match, and with pipefail the cut-off command would count as a failure.
+    for _ in $(seq 30); do sh_ "$@" 2>&1 | grep "$pattern" > /dev/null && return 0; sleep 2; done
     fail "timed out waiting for: $*"; shot "timeout-$SECONDS"
     adb logcat -d -t 4000 | grep -i "$PKG\|DatabaseKeeper\|InputMethodManagerService\|SQLite\|AndroidRuntime" | tail -40
     return 1
