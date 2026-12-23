@@ -3,7 +3,8 @@
  *
  * Modified by Avatartype (2026): real word suggestions and spell checking from the AOSP LatinIME
  * engine with its English dictionary (replaces the empty placeholder and the demo spelling results);
- * timing hook for the Typing Lab.
+ * timing hook for the Typing Lab;
+ * Hinglish, names and modern words next to English.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,6 +23,8 @@ package dev.patrickgold.florisboard.ime.nlp.latin
 
 import android.content.Context
 import com.avatartype.latinime.SuggestionEngine
+import dev.patrickgold.florisboard.BuildConfig
+import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.appContext
 import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.editor.EditorContent
@@ -52,15 +55,18 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         // See `ime/core/Subtype.kt` Line 210 and 211 for the default usage
         const val ProviderId = "org.florisboard.nlp.providers.latin"
 
-        // Avatartype: the AOSP English main dictionary ships in the APK assets and is copied out
-        // once, because the native engine memory-maps a real file. Bump DictVersion whenever the
-        // asset changes, so the old copy gets replaced.
-        private const val DictAssetPath = "ime/dict/latinime/main_en.dict"
-        private const val DictVersion = "aosp-54"
+        // Avatartype: the dictionaries ship in the APK assets and are copied out once per app build, because the
+        // native engine memory-maps real files.
+        private const val DictAssetDir = "ime/dict/latinime"
+        private const val EnglishDict = "main_en"
+        private const val HinglishDict = "hinglish"
+        private const val HinglishSpellingsDict = "hinglish_spellings"
+        private const val NamesDict = "names"
         private const val DictDirName = "latinime"
         private const val EngineLanguage = "en"
     }
 
+    private val prefs by FlorisPreferenceStore
     private val appContext by context.appContext()
 
     // Word list used by glide typing (unchanged from FlorisBoard).
@@ -118,8 +124,11 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
                 flogError { "Suggestion engine library not available: ${SuggestionEngine.getNativeLoadError()}" }
                 return@withContext null
             }
-            val dictFile = ensureDictionaryFile()
-            val opened = SuggestionEngine.open(dictFile, Locale.ENGLISH)
+            val files = copyDictionaries(listOf(EnglishDict, HinglishDict, HinglishSpellingsDict, NamesDict))
+            val dictFile = files.getValue(EnglishDict)
+            val opened = SuggestionEngine.open(
+                dictFile, files[HinglishDict], files[HinglishSpellingsDict], files[NamesDict], Locale.ENGLISH
+            )
             if (opened == null) {
                 flogError { "Could not open dictionary ${dictFile.path}" }
             } else {
@@ -132,25 +141,25 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         }
     }
 
-    private fun ensureDictionaryFile(): File {
+    private fun copyDictionaries(names: List<String>): Map<String, File> {
         val dir = File(appContext.noBackupFilesDir, DictDirName)
-        val target = File(dir, "main_en-$DictVersion.dict")
-        if (target.isFile && target.length() > 0) {
-            return target
-        }
         dir.mkdirs()
-        // Remove copies from older dictionary versions.
+        val files = names.associateWith { File(dir, "$it-${BuildConfig.BUILD_COMMIT_HASH.take(10)}.dict") }
+        // Remove the copies of older builds.
         dir.listFiles()?.forEach { file ->
-            if (file != target) {
+            if (file !in files.values) {
                 file.delete()
             }
         }
-        val tmp = File(dir, "${target.name}.tmp")
-        appContext.assets.open(DictAssetPath).use { input ->
-            tmp.outputStream().use { output -> input.copyTo(output) }
+        for ((name, target) in files) {
+            if (target.isFile && target.length() > 0) continue
+            val tmp = File(dir, "${target.name}.tmp")
+            appContext.assets.open("$DictAssetDir/$name.dict").use { input ->
+                tmp.outputStream().use { output -> input.copyTo(output) }
+            }
+            check(tmp.renameTo(target)) { "Could not move dictionary $name into place" }
         }
-        check(tmp.renameTo(target)) { "Could not move dictionary into place" }
-        return target
+        return files
     }
 
     override suspend fun spell(
@@ -163,6 +172,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         isPrivateSession: Boolean,
     ): SpellingResult {
         val engine = getEngine(subtype) ?: return SpellingResult.validWord()
+        engine.setHinglishEnabled(prefs.suggestion.hinglishEnabled.get())
         if (word.isBlank() || word.any { !it.isLetter() && it != '\'' && it != '’' && it != '-' }) {
             // Numbers, codes, emails etc. aren't spell checked.
             return SpellingResult.validWord()
@@ -191,6 +201,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
             return emptyList()
         }
         val engine = getEngine(subtype) ?: return emptyList()
+        engine.setHinglishEnabled(prefs.suggestion.hinglishEnabled.get())
         val textBefore = if (content.localComposing.isValid) {
             content.text.substring(0, content.localComposing.start.coerceIn(0, content.text.length))
         } else {

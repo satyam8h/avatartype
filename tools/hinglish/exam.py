@@ -35,12 +35,14 @@ def main():
     def share(selection):
         return 100 * sum(w in known for w in selection) / len(selection)
 
-    for label, selection in [
-        ("300 random words that were used at least twice", random.Random(2026).sample([w for w in words if counts[w] > 1], 300)),
-        ("300 random words, including those used once", random.Random(2026).sample(words, 300)),
-    ]:
+    # The first draw was looked at on 23 Dec 2026 (88.7%), then the spelling rules were added. So the result that
+    # counts is the second draw, with only words that weren't in the first one.
+    often = [w for w in words if counts[w] > 1]
+    first = random.Random(2026).sample(often, 300)
+    second = random.Random(2027).sample([w for w in often if w not in first], 300)
+    for label, selection in [("First draw", first), ("Second draw", second)]:
         missed = [w for w in selection if w not in known]
-        print(f"{label}: {share(selection):.1f}% recognised\n   missed: {' '.join(missed)}")
+        print(f"{label}, 300 words used at least twice: {share(selection):.1f}% recognised\n   missed: {' '.join(missed)}")
     total = sum(counts[w] for w in words)
     print(f"All words as often as they are used ({total}): "
           f"{100 * sum(counts[w] for w in words if w in known) / total:.1f}% recognised")

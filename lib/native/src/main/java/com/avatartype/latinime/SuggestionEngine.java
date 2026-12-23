@@ -108,6 +108,7 @@ public final class SuggestionEngine {
     private final ProximityInfo mProximityInfo;
     private final Locale mLocale;
     private boolean mClosed = false;
+    private volatile boolean mIsHinglishEnabled = true;
 
     private SuggestionEngine(final BinaryDictionary dictionary, final BinaryDictionary hinglish,
             final BinaryDictionary hinglishSpellings, final BinaryDictionary names, final ProximityInfo proximityInfo, final Locale locale) {
@@ -117,6 +118,11 @@ public final class SuggestionEngine {
         mNames = names;
         mProximityInfo = proximityInfo;
         mLocale = locale;
+    }
+
+    /** Turns Hinglish words on or off. Costs nothing, so it can be set before every request. */
+    public void setHinglishEnabled(final boolean isEnabled) {
+        mIsHinglishEnabled = isEnabled;
     }
 
     /** Whether the native engine library could be loaded. */
@@ -181,8 +187,8 @@ public final class SuggestionEngine {
         if (mClosed || word == null || word.isEmpty()) {
             return false;
         }
-        return isIn(mDictionary, word) || isIn(mHinglish, word)
-                || isIn(mHinglishSpellings, word) || isIn(mNames, word) || isNameWithoutCapital(word);
+        return isIn(mDictionary, word) || isIn(mNames, word) || mIsHinglishEnabled
+                && (isIn(mHinglish, word) || isIn(mHinglishSpellings, word)) || isNameWithoutCapital(word);
     }
 
     /** Whether the dictionary has the word, as typed or in lower case. */
@@ -210,7 +216,7 @@ public final class SuggestionEngine {
      * "the" or "you" count as a sign of an English sentence.
      */
     private Language guessLanguage(final String textBefore) {
-        if (mHinglish == null || textBefore == null || textBefore.isEmpty()) {
+        if (mHinglish == null || !mIsHinglishEnabled || textBefore == null || textBefore.isEmpty()) {
             return Language.UNKNOWN;
         }
         final String window = textBefore.substring(Math.max(0, textBefore.length() - CONTEXT_LOOKBEHIND));
@@ -306,7 +312,8 @@ public final class SuggestionEngine {
         final List<BinaryDictionary.Result> results = new ArrayList<>();
         BinaryDictionary.Results best = null;
         for (final BinaryDictionary dictionary : new BinaryDictionary[] {mDictionary, mHinglish, mNames}) {
-            if (dictionary == null || (dictionary != mDictionary && codePoints.length == 0)) {
+            if (dictionary == null || dictionary == mHinglish && !mIsHinglishEnabled
+                    || dictionary != mDictionary && codePoints.length == 0) {
                 continue;
             }
             final BinaryDictionary.Results found = dictionary.getSuggestions(codePoints, xs, ys,
@@ -327,7 +334,7 @@ public final class SuggestionEngine {
             }
         }
         final String lowerTypedWord = typedWord.toLowerCase(mLocale);
-        if (mHinglishSpellings != null && !typedWord.isEmpty() && mHinglishSpellings.getProbability(lowerTypedWord)
+        if (mHinglishSpellings != null && mIsHinglishEnabled && !typedWord.isEmpty() && mHinglishSpellings.getProbability(lowerTypedWord)
                 != BinaryDictionary.NOT_A_PROBABILITY) {
             results.add(new BinaryDictionary.Result(lowerTypedWord,
                     EXACT_SCORE - hinglishPenalty(language, true),

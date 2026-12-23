@@ -20,5 +20,11 @@ the Java glue in lib/native/src/main/java) and its English main dictionary
 Copyright The Android Open Source Project,
 licensed under the Apache License, Version 2.0.
 
+Some Hinglish spellings (tools/hinglish/from-dataset.txt) come from the
+Hinglish-TOP dataset
+(https://github.com/google-research-datasets/Hinglish-TOP-Dataset),
+Copyright 2022 Google LLC,
+licensed under the Apache License, Version 2.0.
+
 Third-party libraries bundled in the app, and their licenses, are listed in
 the app under Settings > About > Third-party licenses.

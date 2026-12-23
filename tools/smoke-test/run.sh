@@ -120,6 +120,9 @@ type_keys "teh"; shot new-typed
 text=$(field_text); [ "${text,,}" = teh ] && ok "typing works" || fail "typed teh, field has '$text'"
 type_keys "%1"; shot new-suggestion
 text=$(field_text); [[ "${text,,}" =~ ^the\ ?$ ]] && ok "suggestion the works" || fail "tapped suggestion, field has '$text'"
+open_keyboard; type_keys "lekin"; shot new-hinglish; type_keys "%1"
+text=$(field_text); [[ "${text,,}" =~ ^lekin\ ?$ ]] && ok "Hinglish word lekin stays lekin" || fail "tapped the first suggestion for lekin, field has '$text'"
+open_keyboard
 for _ in 1 2 3; do measure "new build"; done
 typed=$(field_text); expected=$(printf 'thequickbrownfoxjumpsoverthelazydogagain%.0s' 1 2 3)
 [[ "${typed,,}" == *"$expected" ]] && ok "no letter lost in 120" || fail "letters lost, field has '$typed'"

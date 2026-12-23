@@ -1,7 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): status card describes the new English suggestions.
+ * Modified by Avatartype (2026): status card describes the new English suggestions;
+ * Hinglish suggestions setting.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -76,6 +77,12 @@ fun TypingScreen() = FlorisScreen {
                 prefs.suggestion.enabled,
                 title = stringRes(R.string.pref__suggestion__enabled__label),
                 summary = stringRes(R.string.pref__suggestion__enabled__summary),
+            )
+            SwitchPreference(
+                prefs.suggestion.hinglishEnabled,
+                title = stringRes(R.string.pref__suggestion__hinglish_enabled__label),
+                summary = stringRes(R.string.pref__suggestion__hinglish_enabled__summary),
+                enabledIf = { prefs.suggestion.enabled isEqualTo true },
             )
             SwitchPreference(
                 prefs.suggestion.blockPossiblyOffensive,

@@ -99,6 +99,34 @@ public final class HostTest {
         expectEquals("isValidWord(Hello)", true, engine.isValidWord("Hello"));
         expectEquals("isValidWord(xqzt)", false, engine.isValidWord("xqzt"));
 
+        // English, Hinglish and names together
+        final File dir = new File(args[0]).getParentFile();
+        final SuggestionEngine mixed = SuggestionEngine.open(new File(args[0]), new File(dir, "hinglish.dict"),
+                new File(dir, "hinglish_spellings.dict"), new File(dir, "names.dict"), Locale.ENGLISH);
+        expect(mixed, "", "teh", "the", 1);
+        expect(mixed, "", "recieve", "receive", 1);
+        expect(mixed, "", "lekin", "lekin", 1);
+        expect(mixed, "mujhe ", "nahii", "nahii", 1);
+        expect(mixed, "kal ", "subha", "subha", 1);
+        expect(mixed, "mujhe ", "kuhc", "kuch", 1);
+        expect(mixed, "main ghar ja ", "rhaa", "raha", 3);
+        expect(mixed, "", "Lekin", "Lekin", 1);
+        expect(mixed, "", "whatsapp", "WhatsApp", 1);
+        expect(mixed, "", "satyam", "Satyam", 1);
+        expect(mixed, "I will do it for ", "thi", "this", 1);
+        expectEquals("isValidWord(satyam)", true, mixed.isValidWord("satyam"));
+        expectEquals("isValidWord(krna)", true, mixed.isValidWord("krna"));
+        expectEquals("isValidWord(xqzt), mixed", false, mixed.isValidWord("xqzt"));
+        expectEquals("offensive word isn't suggested", false,
+                words(mixed.suggest("chutiy", "", 8, true)).contains("chutiya"));
+        mixed.setHinglishEnabled(false);
+        expectEquals("isValidWord(krna), Hinglish off", false, mixed.isValidWord("krna"));
+        expectEquals("lekin, Hinglish off", false, words(mixed.suggest("lekin", "", 8, true)).contains("lekin"));
+        mixed.close();
+        final SuggestionEngine partial = SuggestionEngine.open(new File(args[0]), new File("missing"), null, null, Locale.ENGLISH);
+        expect(partial, "", "teh", "the", 1);
+        partial.close();
+
         final long t0 = System.nanoTime();
         for (int i = 0; i < 500; i++) {
             engine.suggest("keyboar", "my new ", 8, true);

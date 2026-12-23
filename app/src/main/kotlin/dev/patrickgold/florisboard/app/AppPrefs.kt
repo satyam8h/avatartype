@@ -2,7 +2,8 @@
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
  * Modified by Avatartype (2026): word suggestions on by default; keyboard photo setting;
- * vibration is a crisp click by default.
+ * vibration is a crisp click by default;
+ * Hinglish suggestions setting.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -692,6 +693,10 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         val displayMode = enum(
             key = "suggestion__display_mode",
             default = CandidatesDisplayMode.DYNAMIC_SCROLLABLE,
+        )
+        val hinglishEnabled = boolean(
+            key = "suggestion__hinglish_enabled",
+            default = true,
         )
         val blockPossiblyOffensive = boolean(
             key = "suggestion__block_possibly_offensive",

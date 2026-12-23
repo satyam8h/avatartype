@@ -150,6 +150,8 @@ def hinglish_words(english):
         for i, spelling in enumerate(spellings):
             # Common words are often typed in two ways ("nahi", "nhi"). A single letter is a bad suggestion.
             is_suggested = i < (2 if strength >= 145 else 1) and len(spelling) > 1
+            if i > 0 and re.search("(aa|ee|ii)$", spelling) and not re.search("(aa|ee|ii)$", spellings[0]):
+                is_suggested = False  # "thaa" for "tha": fine to type, silly to suggest
             add(suggested if is_suggested else recognised, spelling, strength - VARIANT_STEP * i)
     for line in open(os.path.join(HERE, "verbs.txt"), encoding="utf-8"):
         line = line.strip()

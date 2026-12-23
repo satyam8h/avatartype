@@ -14,4 +14,20 @@ Copyright The Android Open Source Project, licensed under the Apache License, Ve
 The dictionary has single words, whitelist shortcuts ("im" -> "I'm") and offensive-word
 flags, but no word pairs, so it can't predict the next word by itself.
 
-If this file changes, bump `DictVersion` in `LatinLanguageProvider.kt`.
+The app copies the dictionaries out again after every update, so nothing has to be bumped when one changes.
+
+## hinglish.dict, hinglish_spellings.dict and names.dict (same folder)
+
+Built by `python3 tools/hinglish/build.py` from the word lists in `tools/hinglish`. Never edit them by hand; CI checks
+that they match the lists.
+
+- **hinglish.dict:** Hinglish words that may be suggested, in their usual one or two spellings.
+- **hinglish_spellings.dict:** further spellings (`sahii`, `kardiya`, `dikhaana`). They are recognised when somebody
+  types them, but never suggested. Every entry hides a possible typing mistake, so don't add spellings freely.
+- **names.dict:** Indian names and places, apps, brands and modern English words.
+
+The lists were written by hand, except `from-dataset.txt`: spellings from the training part of Google's Hinglish-TOP
+dataset (Apache License 2.0). Its human-written test part is only used by `tools/hinglish/exam.py`.
+
+`SuggestionEngine` asks all dictionaries for every word. The words before the typed one decide which language gets
+the benefit of the doubt, see `guessLanguage`.

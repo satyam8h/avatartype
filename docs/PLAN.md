@@ -14,6 +14,12 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
 - Stage 1B built, not yet confirmed on the owner's phone: bubble stays a moment and fades out; crisp click vibration by
   default; feedback on its own thread; emoji panel prepared in the background; colour schemes no longer recalculated
   whenever Shift changes. Not measured: how the phone's vibration motor feels, and how opening feels.
+- Stage 2A built, not yet confirmed on the owner's phone: Hinglish, names and modern words are suggested together with
+  English, without switching. **Gate passed on paper: 93.7%** of 300 unseen Hinglish words recognised (second draw; the
+  first draw gave 88.7% before the spelling rules). The exam is about alarms, weather, music and messages, so the
+  owner's own chats are still the real test.
+- English cost of 2A: 0.1 to 0.4 points on the scoreboard, 0.4 to 0.6 on 150 unseen sentences, mostly at the start of
+  a sentence, where the language isn't known yet ("tere" or "there"?). 2B should win it back by learning the owner's mix.
 - Next: Typing Lab results from the owner's phone, 0B build against 1A build. The gate decides if 1A is done.
 - Fixed with 1A: the Enter key kept the previous field's icon.
 
@@ -27,7 +33,7 @@ Each phase ends when its gate passes on the owner's phone (Snapdragon 695, 120 H
 | 0B ✅ | Typing Lab screen (key delay, dropped frames, suggestion time); permanent English and Hinglish scoreboard | |
 | 1A 🔨 | Draw all keys on one surface; handle touches directly, no queue or `runBlocking` | 95% of taps show on the next frame (8.3 ms); no dropped letters |
 | 1B 🔨 | Key bubble, vibration, sound, emoji and opening polish | |
-| 2A | Hinglish dictionary with spelling variants; modern words, names, places | 90% of a fresh 300-word Hinglish list recognised |
+| 2A 🔨 | Hinglish dictionary with spelling variants; modern words, names, places | 90% of a fresh 300-word Hinglish list recognised |
 | 2B | Learn words and word pairs on the phone; next-word suggestions | |
 | 2C | Suggestion bar behaviour | |
 | 3A | Real tap positions, autocorrect on space, undo with backspace | Under 1 wrong correction per 100 correct words, English and Hinglish |
@@ -44,23 +50,8 @@ Each phase ends when its gate passes on the owner's phone (Snapdragon 695, 120 H
 
 **Hinglish comes before autocorrect on purpose.** Measured on 23 Dec: the engine knows 10 of 85 common Hinglish words and suggests "Lenin" for "lekin", so autocorrect would ruin correct words.
 
-**Scoreboard baseline, 23 Dec 2026** (100% is perfect; the test makes four slips per word, spread over the whole word, so it is harsher than the first simulation that gave 87%):
-
-| Score | Now |
-| --- | ---: |
-| English: correct words left alone | 100.0% |
-| English: taps saved | 30.1% |
-| English: next word in top 3 | 0.0% |
-| English: typo fixed, first suggestion | 72.7% |
-| English: typo fixed, top 3 | 91.8% |
-| Hinglish: correct words left alone | 28.8% |
-| Hinglish: taps saved | 1.9% |
-| Hinglish: typo fixed, first suggestion | 9.2% |
-| Hinglish: typo fixed, top 3 | 13.1% |
-| Hinglish: next word in top 3 | 0.0% |
-| Hinglish: common words known | 11.5% |
-| Hinglish: other spellings known | 17.8% |
-| Modern words and names known | 48.3% |
+**Scoreboard:** see `tools/scoreboard/baseline.tsv`. Before stage 2A, English fixed 72.7% of typos with the first
+suggestion and Hinglish 9.2%; 28.8% of correct Hinglish words were left alone.
 
 **Phone baseline from the Typing Lab:** not measured yet. Fill in from the owner's first run.
 
@@ -182,5 +173,6 @@ No internet permission means large models must ship with the app, or come in som
 
 ## Next steps
 
-1. Owner: run the Typing Lab on the 0B build, then on the 1B build (it contains 1A), and send both results.
-2. Next session: write both above. If 95% of taps show on the next frame, phase 1 is done and stage 2A starts.
+1. Owner: run the Typing Lab on the 0B build, then on the 1B build (it contains 1A), and send both results. Type a few real Hinglish chats and note words that
+   get a wrong first suggestion.
+2. Next session: write both above. If 95% of taps show on the next frame, phase 1 is done. Then stage 2B.

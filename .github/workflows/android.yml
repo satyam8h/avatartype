@@ -46,6 +46,9 @@ jobs:
       # Stops a build whose suggestions got worse than the accepted scores in tools/scoreboard/baseline.tsv.
       - name: Test the suggestion engine and print the scoreboard
         run: |
+          python3 tools/hinglish/build.py
+          git diff --exit-code -- app/src/main/assets/ime/dict/latinime \
+            || { echo "::error::Run tools/hinglish/build.py and commit the dictionaries"; exit 1; }
           bash tools/latinime-hosttest/run.sh
           bash tools/scoreboard/run.sh
 
@@ -84,8 +87,10 @@ jobs:
             grep -q "lib/$abi/libavatartype_latinime.so" contents.txt \
               || { echo "::error::libavatartype_latinime.so missing for $abi"; exit 1; }
           done
-          grep -q "assets/ime/dict/latinime/main_en.dict" contents.txt \
-            || { echo "::error::English dictionary missing from the APK"; exit 1; }
+          for dict in main_en hinglish hinglish_spellings names; do
+            grep -q "assets/ime/dict/latinime/$dict.dict" contents.txt \
+              || { echo "::error::Dictionary $dict missing from the APK"; exit 1; }
+          done
           unzip -p "$apk" 'classes*.dex' | grep -aq "Lcom/android/inputmethod/latin/BinaryDictionary;" \
             || { echo "::error::Suggestion engine glue classes missing from the APK"; exit 1; }
           "$aapt2" dump badging "$apk" > badging.txt
