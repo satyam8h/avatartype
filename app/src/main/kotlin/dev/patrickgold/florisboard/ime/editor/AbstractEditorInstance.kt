@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2022-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): reading the expected text no longer needs a blocking coroutine.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -36,7 +38,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
-import org.florisboard.lib.kotlin.guardedByLock
 import kotlin.math.max
 import kotlin.math.min
 
@@ -98,7 +99,7 @@ abstract class AbstractEditorInstance(context: Context) {
         get() = LastCommitPosition(_lastCommitPosition)
 
     fun expectedContent(): EditorContent? {
-        return runBlocking { expectedContentQueue.peekNewestOrNull() }
+        return expectedContentQueue.peekNewestOrNull()
     }
 
     private fun currentInputConnection() = FlorisImeService.currentInputConnection()
@@ -173,11 +174,9 @@ abstract class AbstractEditorInstance(context: Context) {
         }
 
         _lastCommitPosition.handleUpdateSelection(newSelection)
-        val expected = runBlocking {
-            expectedContentQueue.popUntilOrNull {
-                it.selection == newSelection && it.composing == composing &&
-                    it.textBeforeSelection.length >= NumCharsSafeMarginBeforeCursor.coerceAtMost(it.selection.start)
-            }
+        val expected = expectedContentQueue.popUntilOrNull {
+            it.selection == newSelection && it.composing == composing &&
+                it.textBeforeSelection.length >= NumCharsSafeMarginBeforeCursor.coerceAtMost(it.selection.start)
         }
         if (expected != null) {
             activeCursorCapsMode = expected.cursorCapsMode()
@@ -222,7 +221,7 @@ abstract class AbstractEditorInstance(context: Context) {
         activeInfo = FlorisEditorInfo.Unspecified
         activeCursorCapsMode = InputAttributes.CapsMode.NONE
         activeContent = EditorContent.Unspecified
-        runBlocking { expectedContentQueue.clear() }
+        expectedContentQueue.clear()
         _lastCommitPosition.reset()
     }
 
@@ -662,34 +661,26 @@ abstract class AbstractEditorInstance(context: Context) {
     }
 
     private class ExpectedContentQueue {
-        private val list = guardedByLock { mutableListOf<EditorContent>() }
+        private val list = mutableListOf<EditorContent>()
 
-        suspend fun popUntilOrNull(predicate: (EditorContent) -> Boolean): EditorContent? {
-            return list.withLock { list ->
+        fun popUntilOrNull(predicate: (EditorContent) -> Boolean): EditorContent? {
+            synchronized(list) {
                 while (list.isNotEmpty()) {
                     val item = list.removeAt(0)
-                    if (predicate(item)) return@withLock item
+                    if (predicate(item)) return item
                 }
-                return@withLock null
             }
+            return null
         }
 
-        suspend fun push(item: EditorContent) {
-            list.withLock { list ->
-                list.add(item)
-            }
+        fun push(item: EditorContent) {
+            synchronized(list) { list.add(item) }
         }
 
-        suspend fun peekNewestOrNull(): EditorContent? {
-            return list.withLock { list ->
-                list.lastOrNull()
-            }
-        }
+        fun peekNewestOrNull(): EditorContent? = synchronized(list) { list.lastOrNull() }
 
-        suspend fun clear() {
-            list.withLock { list ->
-                list.clear()
-            }
+        fun clear() {
+            synchronized(list) { list.clear() }
         }
     }
 

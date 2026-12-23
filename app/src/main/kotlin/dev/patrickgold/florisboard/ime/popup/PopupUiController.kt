@@ -1,7 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): Gboard-like key preview bubble position; bubble hidden while the extended popup shows.
+ * Modified by Avatartype (2026): Gboard-like key preview bubble position; bubble hidden while the extended popup shows;
+ * the bubble itself is drawn by KeySurface.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -33,7 +34,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.IntOffset
 import dev.patrickgold.florisboard.ime.keyboard.ComputingEvaluator
 import dev.patrickgold.florisboard.ime.keyboard.DefaultComputingEvaluator
 import dev.patrickgold.florisboard.ime.keyboard.Key
@@ -48,7 +48,7 @@ import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.lib.FlorisRect
 import dev.patrickgold.florisboard.lib.toIntOffset
-import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.update
 
 @Composable
 fun rememberPopupUiController(
@@ -81,8 +81,12 @@ class PopupUiController(
     val isSuitableForBasicPopup: (key: Key) -> Boolean,
     val isSuitableForExtendedPopup: (key: Key) -> Boolean,
 ) {
-    private var baseRenderInfo by mutableStateOf<BaseRenderInfo?>(null)
-    private var extRenderInfo by mutableStateOf<ExtRenderInfo?>(null)
+    /** The key bubble, drawn by KeySurface. */
+    var baseRenderInfo by mutableStateOf<BaseRenderInfo?>(null)
+        private set
+    /** The long-press popup, see [RenderPopups]. */
+    var extRenderInfo by mutableStateOf<ExtRenderInfo?>(null)
+        private set
 
     private var activeElementIndex by mutableIntStateOf(-1)
     var evaluator: ComputingEvaluator = DefaultComputingEvaluator
@@ -108,6 +112,9 @@ class PopupUiController(
     fun show(key: Key) {
         if (!isSuitableForBasicPopup(key)) return
 
+        if (baseRenderInfo == null) {
+            GlobalStateNumPopupsShowing.update { it + 1 }
+        }
         baseRenderInfo = BaseRenderInfo(
             key = key,
             bounds = boundsProvider(key),
@@ -430,6 +437,9 @@ class PopupUiController(
     }
 
     fun hide() {
+        if (baseRenderInfo != null) {
+            GlobalStateNumPopupsShowing.update { it - 1 }
+        }
         baseRenderInfo = null
         extRenderInfo = null
         activeElementIndex = -1
@@ -456,24 +466,6 @@ class PopupUiController(
             FlorisImeUi.Attr.Mode to evaluator.keyboard.mode.toString(),
             FlorisImeUi.Attr.ShiftState to evaluator.state.inputShiftState.toString(),
         )
-        baseRenderInfo?.let { renderInfo ->
-            // Avatartype: Gboard-like bubble, a bit larger than the key and centred slightly above it.
-            // Only drawing changes; `renderInfo.bounds` still drives the extended popup and its gestures.
-            if (extRenderInfo == null) {
-                val keyBounds = renderInfo.key.visibleBounds
-                val side = keyBounds.height * 1.45f
-                val left = (keyBounds.left + (keyBounds.width - side) / 2f).coerceAtLeast(0f)
-                val top = keyBounds.top + keyBounds.height * 0.38f - side / 2f
-                PopupBaseBox(
-                    modifier = Modifier
-                        .requiredSize(side.toDp(), side.toDp())
-                        .absoluteOffset { IntOffset(left.roundToInt(), top.roundToInt()) },
-                    attributes = attributes,
-                    key = renderInfo.key,
-                    shouldIndicateExtendedPopups = renderInfo.shouldIndicateExtendedPopups,
-                )
-            }
-        }
         extRenderInfo?.let { renderInfo ->
             val baseBounds = renderInfo.baseBounds
             val elemWidth = baseBounds.width

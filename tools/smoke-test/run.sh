@@ -60,6 +60,19 @@ field_text() {
     sh_ cat /sdcard/ui.xml | grep -o '<node[^>]*class="android.widget.EditText"[^>]*>' | head -1 | sed 's/.* text="\([^"]*\)".*/\1/'
 }
 
+# Pictures of the keyboard in different states, to compare builds. Ends with an empty field and lower case letters.
+SHIFT="85 2050"; SYMBOLS="88 2198"; KEY_G="540 1905"; KEY_P="1026 1755"; BACKSPACE="990 2050"
+looks() {
+    shot "look-$1-letters"
+    sh_ input tap $SHIFT; sleep 3; shot "look-$1-shift"; sh_ input tap $SHIFT; sleep 2
+    sh_ input tap $SYMBOLS; sleep 3; shot "look-$1-symbols"; sh_ input tap $SYMBOLS; sleep 3
+    # The bubble only shows until the long press starts, so several pictures are taken while a key goes down.
+    adb shell "for i in 1 2 3 4 5; do (sleep 0.\$i; screencap -p /sdcard/b\$i.png) & done; input motionevent DOWN $KEY_G; wait; input motionevent UP $KEY_G" > /dev/null
+    for i in 1 2 3 4 5; do adb pull /sdcard/b$i.png "$OUT/hold-$1-$i.png" > /dev/null; done
+    sh_ input motionevent DOWN $KEY_P; sleep 3; shot "look-$1-longpress"; sh_ input motionevent UP $KEY_P; sleep 2
+    for _ in 1 2 3; do sh_ input tap $BACKSPACE; done; sleep 2
+}
+
 # Processor time in milliseconds (10 ms steps) used so far by the app's main thread and by the whole app.
 cpu() {
     local pid; pid=$(sh_ pidof $PKG)
@@ -88,7 +101,7 @@ sleep 45
 
 echo "== Previous build"
 adb install "$OLD" | tail -1
-open_keyboard; shot old-keyboard
+open_keyboard; shot old-keyboard; looks old
 type_keys "teh"; echo "previous build typed: $(field_text)"
 for _ in 1 2 3; do measure "previous build"; done; shot old-typed
 sh_ am force-stop $PKG
@@ -100,12 +113,15 @@ echo "== New build over it"
 adb logcat -c
 result=$(adb install -r "$NEW" | tail -1)
 [ "$result" = Success ] && ok "installs over the previous build" || fail "install over the previous build: $result"
-open_keyboard; shot new-keyboard
+open_keyboard; shot new-keyboard; looks new
+text=$(field_text); echo "after pictures the field has: '$text'"
 type_keys "teh"; shot new-typed
 text=$(field_text); [ "${text,,}" = teh ] && ok "typing works" || fail "typed teh, field has '$text'"
 type_keys "%1"; shot new-suggestion
 text=$(field_text); [[ "${text,,}" =~ ^the\ ?$ ]] && ok "suggestion the works" || fail "tapped suggestion, field has '$text'"
 for _ in 1 2 3; do measure "new build"; done
+typed=$(field_text); expected=$(printf 'thequickbrownfoxjumpsoverthelazydogagain%.0s' 1 2 3)
+[[ "${typed,,}" == *"$expected" ]] && ok "no letter lost in 120" || fail "letters lost, field has '$typed'"
 sh_ cmd package compile -m speed-profile -f $PKG
 sh_ dumpsys package dexopt | grep -A4 "\[$PKG\]" | head -6
 open_keyboard

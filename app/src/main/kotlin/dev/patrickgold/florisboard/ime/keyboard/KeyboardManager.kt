@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): keys are updated for every new text field.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -161,6 +163,13 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             }
             clipboardManager.primaryClipFlow.collectLatestIn(scope) {
                 updateActiveEvaluators()
+            }
+            editorInstance.activeInfoFlow.collectLatestIn(scope) { info ->
+                // A new text field can need another Enter key, even if nothing else changes. Unspecified means that
+                // the old field is closing, so the keys stay as they are while the keyboard slides away.
+                if (info != FlorisEditorInfo.Unspecified) {
+                    updateActiveEvaluators()
+                }
             }
             editorInstance.activeContentFlow.collectIn(scope) { content ->
                 resetSuggestions(content)

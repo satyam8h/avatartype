@@ -8106,3 +8106,10 @@ PLandroidx/profileinstaller/ProfileTranscoder;->readHeader(Ljava/io/InputStream;
 PLandroidx/profileinstaller/ProfileTranscoder;->readMeta(Ljava/io/InputStream;[B[B[Landroidx/profileinstaller/DexProfileData;)[Landroidx/profileinstaller/DexProfileData;
 PLandroidx/profileinstaller/ProfileTranscoder;->readProfile(Ljava/io/InputStream;[BLjava/lang/String;)[Landroidx/profileinstaller/DexProfileData;
 PLandroidx/profileinstaller/ProfileVersion;-><clinit>()V
+HSPLdev/patrickgold/florisboard/ime/text/keyboard/**->**(**)**
+HSPLdev/patrickgold/florisboard/ime/popup/**->**(**)**
+HSPLdev/patrickgold/florisboard/ime/input/**->**(**)**
+HSPLdev/patrickgold/florisboard/ime/editor/**->**(**)**
+HSPLorg/florisboard/lib/snygg/ui/SnyggStyleResolver;->**(**)**
+HSPLandroidx/compose/ui/graphics/layer/**->**(**)**
+HSPLandroidx/compose/ui/text/TextMeasurer;->**(**)**

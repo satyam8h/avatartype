@@ -59,7 +59,7 @@ object TypingLab {
     private val frameGaps = ArrayList<Long>()
     private var tapsOnNextFrame = 0
     private var lateFrames = 0
-    private var lostTouches = 0
+    private var tapsReadAsSwipe = 0
     private var lastVsyncNs = 0L
     private var lastLiftNs = 0L
     private var refreshRate = 0f
@@ -96,7 +96,7 @@ object TypingLab {
                 .forEach { it.clear() }
             tapsOnNextFrame = 0
             lateFrames = 0
-            lostTouches = 0
+            tapsReadAsSwipe = 0
             lastVsyncNs = 0L
             lastLiftNs = 0L
         }
@@ -161,10 +161,10 @@ object TypingLab {
         }
     }
 
-    /** A touch was thrown away because the keyboard couldn't keep up. */
-    fun onTouchLost() {
+    /** A tap on a letter typed nothing, because the finger moved enough to count as a swipe. */
+    fun onTapReadAsSwipe() {
         if (!recording) return
-        synchronized(lock) { lostTouches++ }
+        synchronized(lock) { tapsReadAsSwipe++ }
     }
 
     /** When the key was lifted that suggestions are now requested for, or 0. Each lift is handed out once. */
@@ -237,7 +237,7 @@ object TypingLab {
             add(Row("Suggestion engine alone", engineTimes.describe()))
             add(Row("Late frames", share(lateFrames, frameTimes.size)))
             add(Row("Time per frame", frameTimes.describe()))
-            add(Row("Lost touches", lostTouches.toString()))
+            add(Row("Taps lost, read as a swipe", tapsReadAsSwipe.toString()))
             add(Row("Screen", screenSpeed()))
             add(Row("Phone", "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}"))
         }

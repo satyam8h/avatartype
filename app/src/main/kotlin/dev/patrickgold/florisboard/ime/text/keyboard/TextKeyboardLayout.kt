@@ -1,7 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): timing hooks for the Typing Lab.
+ * Modified by Avatartype (2026): timing hooks for the Typing Lab;
+ * touches are handled directly instead of through a queue; keys and bubble are drawn by KeySurface.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -23,17 +24,11 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.view.MotionEvent
 import android.view.animation.AccelerateInterpolator
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -43,8 +38,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -57,8 +50,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import dev.patrickgold.florisboard.FlorisImeService
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
@@ -70,7 +61,6 @@ import dev.patrickgold.florisboard.ime.input.InputEventDispatcher
 import dev.patrickgold.florisboard.ime.keyboard.ComputingEvaluator
 import dev.patrickgold.florisboard.ime.keyboard.FlorisImeSizing
 import dev.patrickgold.florisboard.ime.keyboard.KeyboardMode
-import dev.patrickgold.florisboard.ime.keyboard.SpaceBarMode
 import dev.patrickgold.florisboard.ime.lab.TypingLab
 import dev.patrickgold.florisboard.ime.popup.ExceptionsForKeyCodes
 import dev.patrickgold.florisboard.ime.popup.PopupUiController
@@ -89,18 +79,9 @@ import dev.patrickgold.florisboard.lib.Pointer
 import dev.patrickgold.florisboard.lib.PointerMap
 import dev.patrickgold.florisboard.lib.devtools.LogTopic
 import dev.patrickgold.florisboard.lib.devtools.flogDebug
-import dev.patrickgold.florisboard.lib.observeAsTransformingState
-import dev.patrickgold.florisboard.lib.toIntOffset
 import dev.patrickgold.jetpref.datastore.model.observeAsState
-import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.onFailure
-import kotlinx.coroutines.isActive
 import org.florisboard.lib.android.isOrientationLandscape
 import org.florisboard.lib.compose.DisposableLifecycleEffect
-import org.florisboard.lib.snygg.SnyggSelector
-import org.florisboard.lib.snygg.ui.SnyggBox
-import org.florisboard.lib.snygg.ui.SnyggIcon
-import org.florisboard.lib.snygg.ui.SnyggText
 import org.florisboard.lib.snygg.ui.rememberSnyggThemeQuery
 import kotlin.math.abs
 import kotlin.math.sqrt
@@ -132,7 +113,6 @@ fun TextKeyboardLayout(
             glideTypingManager.setLayout(keys)
         }
     }
-    val touchEventChannel = remember { Channel<MotionEvent>(64) }
 
     fun resetAllKeys() {
         try {
@@ -176,15 +156,8 @@ fun TextKeyboardLayout(
                     MotionEvent.ACTION_UP,
                     MotionEvent.ACTION_CANCEL,
                         -> {
-                        val clonedEvent = MotionEvent.obtain(event)
-                        touchEventChannel
-                            .trySend(clonedEvent)
-                            .onFailure {
-                                // Make sure to prevent MotionEvent memory leakage
-                                // in case the input channel is full
-                                clonedEvent.recycle()
-                                TypingLab.onTouchLost()
-                            }
+                        // Handled right here, so that the pressed key is part of the next frame.
+                        controller.onTouchEventInternal(event)
                         return@pointerInteropFilter true
                     }
                 }
@@ -299,98 +272,19 @@ fun TextKeyboardLayout(
         popupUiController.keyHintConfiguration = prefs.keyboard.keyHintConfiguration()
         controller.popupUiController = popupUiController
         val debugShowTouchBoundaries by prefs.devtools.showKeyTouchBoundaries.observeAsState()
-        for (textKey in keyboard.keys()) {
-            TextKeyButton(
-                textKey, evaluator, desiredKey,
-                debugShowTouchBoundaries,
-            )
+        KeySurface(
+            modifier = Modifier.matchParentSize(),
+            keyboard = keyboard,
+            evaluator = evaluator,
+            popups = popupUiController,
+            layoutVersion = desiredKey,
+            showTouchBoundaries = debugShowTouchBoundaries,
+        )
+        DisposableEffect(popupUiController) {
+            onDispose { popupUiController.hide() }
         }
 
         popupUiController.RenderPopups()
-    }
-
-    LaunchedEffect(Unit) {
-        for (event in touchEventChannel) {
-            if (!isActive) break
-            controller.onTouchEventInternal(event)
-            event.recycle()
-        }
-    }
-}
-
-@Composable
-private fun TextKeyButton(
-    key: TextKey,
-    evaluator: ComputingEvaluator,
-    desiredKey: TextKey,
-    debugShowTouchBoundaries: Boolean,
-) = with(LocalDensity.current) {
-    val attributes = mapOf(
-        FlorisImeUi.Attr.Code to key.computedData.code,
-        FlorisImeUi.Attr.Mode to evaluator.keyboard.mode.toString(),
-        FlorisImeUi.Attr.ShiftState to evaluator.state.inputShiftState.toString(),
-    )
-    val selector = when {
-        !key.isEnabled -> SnyggSelector.DISABLED
-        key.isPressed -> SnyggSelector.PRESSED
-        else -> SnyggSelector.NONE
-    }
-    val size = remember(key, desiredKey) {
-        key.visibleBounds.size.toDpSize()
-    }
-    SnyggBox(
-        FlorisImeUi.Key.elementName,
-        attributes = attributes,
-        selector = selector,
-        modifier = Modifier
-            .requiredSize(size)
-            .absoluteOffset { key.visibleBounds.topLeft.toIntOffset() },
-    ) {
-        val isTelPadKey = key.computedData.type == KeyType.NUMERIC && evaluator.keyboard.mode == KeyboardMode.PHONE
-        key.label?.let { label ->
-            var customLabel = label
-            if (key.computedData.code == KeyCode.SPACE) {
-                val prefs by FlorisPreferenceStore
-                val spaceBarMode by prefs.keyboard.spaceBarMode.observeAsState()
-                when (spaceBarMode) {
-                    SpaceBarMode.NOTHING -> return@let
-                    SpaceBarMode.CURRENT_LANGUAGE -> {}
-                    SpaceBarMode.SPACE_BAR_KEY -> customLabel = "␣"
-                }
-            }
-            SnyggText(
-                modifier = Modifier
-                    .wrapContentSize()
-                    .align(if (isTelPadKey) BiasAlignment(-0.5f, 0f) else Alignment.Center),
-                text = customLabel,
-            )
-        }
-        key.hintedLabel?.let { hintedLabel ->
-            SnyggText(
-                elementName = FlorisImeUi.KeyHint.elementName,
-                attributes = attributes,
-                selector = selector,
-                modifier = Modifier
-                    .wrapContentSize()
-                    .align(if (isTelPadKey) BiasAlignment(0.5f, 0f) else Alignment.TopEnd),
-                text = hintedLabel,
-            )
-        }
-        key.foregroundImageVector?.let { imageVector ->
-            SnyggIcon(
-                modifier = Modifier.align(Alignment.Center),
-                imageVector = imageVector,
-                contentDescription = null,
-            )
-        }
-    }
-    if (debugShowTouchBoundaries) {
-        Box(
-            modifier = Modifier
-                .requiredSize(key.touchBounds.size.toDpSize())
-                .absoluteOffset { key.touchBounds.topLeft.toIntOffset() }
-                .border(Dp.Hairline, Color.Red),
-        )
     }
 }
 
@@ -514,6 +408,7 @@ private class TextKeyboardLayoutController(
                                 editorInstance.deleteBackwards(OperationUnit.CHARACTERS)
                             }
                         }
+                        noteTapReadAsSwipe(pointer)
                         onTouchCancelInternal(event, pointer)
                     } else {
                         onTouchUpInternal(event, pointer)
@@ -537,6 +432,7 @@ private class TextKeyboardLayoutController(
                                     editorInstance.deleteBackwards(OperationUnit.CHARACTERS)
                                 }
                             }
+                            noteTapReadAsSwipe(pointer)
                             onTouchCancelInternal(event, pointer)
                         } else {
                             onTouchUpInternal(event, pointer)
@@ -556,6 +452,12 @@ private class TextKeyboardLayoutController(
                 pointerMap.clear()
             }
         }
+    }
+
+    /** A finger was lifted from a letter key, but its movement counted as a swipe, so no letter is typed. */
+    private fun noteTapReadAsSwipe(pointer: TouchPointer) {
+        val code = pointer.activeKey?.computedData?.code ?: return
+        if (code > KeyCode.SPACE) TypingLab.onTapReadAsSwipe()
     }
 
     private fun onTouchDownInternal(event: MotionEvent, pointer: TouchPointer) {

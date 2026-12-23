@@ -86,7 +86,15 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
 
 - `ime/lab/TypingLab.kt` measures delays on the owner's phone (Settings > Other > Devtools > Typing Lab).
   It must never look at which keys were pressed. When key drawing or touch handling is rewritten, keep
-  its hooks: key down handled, key lifted, letter sent, touch lost, suggestions ready.
+  its hooks: key down handled, key lifted, letter sent, tap read as swipe, suggestions ready.
+
+## Key drawing and touch
+
+- `KeySurface.kt` draws all keys and the key bubble on one surface. `key.isPressed` and the bubble may only be
+  read while drawing: reading them in a composable brings back a full rebuild on every key press.
+- Touches are handled directly in `TextKeyboardLayout`, on the main thread. No queue, no `runBlocking`, and no
+  lock that is held while something loads, on the way from finger to letter.
+- Theme styles for drawn keys come from `SnyggStyleResolver`. The long-press popup is still made of composables.
 
 ## Owner
 
