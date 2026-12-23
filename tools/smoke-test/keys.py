@@ -10,10 +10,11 @@ import sys
 ROWS = [("qwertyuiop", 54, 1755), ("asdfghjkl", 108, 1905), ("zxcvbnm", 216, 2055)]
 KEY_WIDTH = 108
 SUGGESTION_Y = 1630
+SUGGESTION_X = [540, 250, 830]  # The best one is in the middle, the second on the left.
 
 for token in re.findall(r"%\d|_|[a-z]", sys.argv[1]):
     if token[0] == "%":
-        x, y = 170 + (int(token[1]) - 1) * 115, SUGGESTION_Y
+        x, y = SUGGESTION_X[int(token[1]) - 1], SUGGESTION_Y
     elif token == "_":
         x, y = 600, 2198
     else:

@@ -148,6 +148,22 @@ final class PersonalWords {
         return isFirst;
     }
 
+    /** The user confirmed that this is a word, so it doesn't have to be typed several times first. */
+    Entry keep(final String text) {
+        final String key = TextWords.key(text);
+        mBlocked.remove(key);
+        mIsChanged = true;
+        Entry entry = mWords.get(key);
+        if (entry == null) {
+            entry = new Entry(text, 1, new Count(0, mClock));
+            mWords.put(key, entry);
+        }
+        entry.isLikelyTypo = false;
+        entry.count.mCount = Math.max(now(entry.count), TIMES_TO_LEARN);
+        entry.count.mLast = mClock;
+        return entry;
+    }
+
     private static boolean isOnlyFirstCapital(final String word) {
         return Character.isUpperCase(word.charAt(0)) && word.substring(1).equals(TextWords.key(word.substring(1)));
     }

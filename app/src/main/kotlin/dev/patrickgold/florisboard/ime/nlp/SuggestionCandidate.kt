@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2022-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): the typed word can be a suggestion.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -111,6 +113,8 @@ data class WordSuggestionCandidate(
     override val isEligibleForAutoCommit: Boolean = false,
     override val isEligibleForUserRemoval: Boolean = true,
     override val sourceProvider: SuggestionProvider? = null,
+    /** Avatartype: this is what the user has typed, a word that isn't known yet. Picking it makes it known. */
+    val isTypedWord: Boolean = false,
 ) : SuggestionCandidate {
     override val icon: ImageVector? = null
 }

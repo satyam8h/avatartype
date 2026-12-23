@@ -1,6 +1,9 @@
 /*
  * Copyright (C) 2024-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): three fixed places with the best word in the middle, a tap always gives the word that
+ * was touched, feedback on touch, longer hold to remove a word.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -20,6 +23,8 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.width
@@ -30,6 +35,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,8 +46,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
+import dev.patrickgold.florisboard.ime.input.LocalInputFeedbackController
 import dev.patrickgold.florisboard.ime.nlp.ClipboardSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
+import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.nlpManager
@@ -59,6 +67,9 @@ import org.florisboard.lib.snygg.ui.SnyggText
 
 val CandidatesRowScrollbarHeight = 2.dp
 
+/** Holding a suggestion removes the word for good, so it takes longer than the long press of a key. */
+private const val MinRemoveDelay = 700L
+
 @Composable
 fun CandidatesRow(modifier: Modifier = Modifier) {
     val prefs by FlorisPreferenceStore
@@ -70,11 +81,41 @@ fun CandidatesRow(modifier: Modifier = Modifier) {
     val displayMode by prefs.suggestion.displayMode.observeAsState()
     val candidates by nlpManager.activeCandidatesFlow.collectAsState()
 
+    val onPick = { candidate: SuggestionCandidate -> keyboardManager.commitCandidate(candidate) }
+    val onRemove = { candidate: SuggestionCandidate ->
+        nlpManager.removeSuggestion(subtypeManager.activeSubtype, candidate)
+    }
+
+    if (displayMode == CandidatesDisplayMode.CLASSIC && candidates.all { it is WordSuggestionCandidate }) {
+        // The places never move and stay there when they are empty, so a finger can aim at them. The best word is in the
+        // middle, the second best on the left.
+        SnyggRow(
+            elementName = FlorisImeUi.SmartbarCandidatesRow.elementName,
+            modifier = modifier.fillMaxSize(),
+        ) {
+            for ((place, n) in intArrayOf(1, 0, 2).withIndex()) {
+                if (place > 0) {
+                    if (candidates.size > 1) CandidateSpacer() else Spacer(Modifier.width(1.dp))
+                }
+                CandidateItem(
+                    modifier = Modifier.fillMaxHeight().weight(1f),
+                    candidate = candidates.getOrNull(n),
+                    isFullWidth = true,
+                    onPick = onPick,
+                    onRemove = onRemove,
+                    longPressDelay = prefs.keyboard.longPressDelay.get().toLong(),
+                )
+            }
+        }
+        return
+    }
+
     SnyggRow(
         elementName = FlorisImeUi.SmartbarCandidatesRow.elementName,
         modifier = modifier
             .fillMaxSize()
-            .conditional(displayMode == CandidatesDisplayMode.DYNAMIC_SCROLLABLE && candidates.size > 1) {
+            // Clips and emojis are shown one after another in the three-column mode too.
+            .conditional(displayMode != CandidatesDisplayMode.DYNAMIC && candidates.size > 1) {
                 florisHorizontalScroll(scrollbarHeight = CandidatesRowScrollbarHeight)
             },
         horizontalArrangement = if (candidates.size > 1) {
@@ -83,76 +124,65 @@ fun CandidatesRow(modifier: Modifier = Modifier) {
             Arrangement.Center
         },
     ) {
-        if (candidates.isNotEmpty()) {
-            val candidateModifier = if (candidates.size == 1) {
-                Modifier
-                    .fillMaxHeight()
-                    .weight(1f, fill = false)
-            } else {
-                Modifier
-                    .fillMaxHeight()
-                    .conditional(displayMode == CandidatesDisplayMode.CLASSIC) {
-                        weight(1f)
-                    }
-                    .conditional(displayMode != CandidatesDisplayMode.CLASSIC) {
-                        wrapContentWidth().widthIn(max = 160.dp)
-                    }
+        val candidateModifier = if (candidates.size == 1) {
+            Modifier
+                .fillMaxHeight()
+                .weight(1f, fill = false)
+        } else {
+            Modifier
+                .fillMaxHeight()
+                .wrapContentWidth()
+                .widthIn(max = 160.dp)
+        }
+        for ((n, candidate) in candidates.withIndex()) {
+            if (n > 0) {
+                CandidateSpacer()
             }
-            val list = when (displayMode) {
-                CandidatesDisplayMode.CLASSIC -> candidates.subList(0, 3.coerceAtMost(candidates.size))
-                else -> candidates
-            }
-            for ((n, candidate) in list.withIndex()) {
-                if (n > 0) {
-                    SnyggSpacer(
-                        elementName = FlorisImeUi.SmartbarCandidateSpacer.elementName,
-                        modifier = Modifier
-                            .width(1.dp)
-                            .fillMaxHeight(0.6f)
-                            .align(Alignment.CenterVertically),
-                    )
-                }
-                CandidateItem(
-                    modifier = candidateModifier,
-                    candidate = candidate,
-                    displayMode = displayMode,
-                    onClick = {
-                        // Can't use candidate directly
-                        keyboardManager.commitCandidate(candidates[n])
-                    },
-                    onLongPress = {
-                        // Can't use candidate directly
-                        val candidateItem = candidates[n]
-                        if (candidateItem.isEligibleForUserRemoval) {
-                            nlpManager.removeSuggestion(subtypeManager.activeSubtype, candidateItem)
-                        } else {
-                            false
-                        }
-                    },
-                    longPressDelay = prefs.keyboard.longPressDelay.get().toLong(),
-                )
-            }
+            CandidateItem(
+                modifier = candidateModifier,
+                candidate = candidate,
+                isFullWidth = false,
+                onPick = onPick,
+                onRemove = onRemove,
+                longPressDelay = prefs.keyboard.longPressDelay.get().toLong(),
+            )
         }
     }
 }
 
 @Composable
+private fun RowScope.CandidateSpacer() {
+    SnyggSpacer(
+        elementName = FlorisImeUi.SmartbarCandidateSpacer.elementName,
+        modifier = Modifier
+            .width(1.dp)
+            .fillMaxHeight(0.6f)
+            .align(Alignment.CenterVertically),
+    )
+}
+
+/** One place in the bar; [candidate] is null if the place is empty at the moment. */
+@Composable
 private fun CandidateItem(
-    candidate: SuggestionCandidate,
-    displayMode: CandidatesDisplayMode,
+    candidate: SuggestionCandidate?,
+    isFullWidth: Boolean,
     modifier: Modifier = Modifier,
-    onClick: () -> Unit = { },
-    onLongPress: () -> Boolean = { false },
+    onPick: (SuggestionCandidate) -> Unit,
+    onRemove: (SuggestionCandidate) -> Boolean,
     longPressDelay: Long,
 ) = with(LocalDensity.current) {
+    val inputFeedbackController = LocalInputFeedbackController.current
     var isPressed by remember { mutableStateOf(false) }
+    val currentCandidate by rememberUpdatedState(candidate)
+    val currentOnPick by rememberUpdatedState(onPick)
+    val currentOnRemove by rememberUpdatedState(onRemove)
 
     val elementName = if (candidate is ClipboardSuggestionCandidate) {
         FlorisImeUi.SmartbarCandidateClip
     } else {
         FlorisImeUi.SmartbarCandidateWord
     }.elementName
-    val attributes = mapOf("auto-commit" to if (candidate.isEligibleForAutoCommit) 1 else 0)
+    val attributes = mapOf("auto-commit" to if (candidate?.isEligibleForAutoCommit == true) 1 else 0)
     val selector = if (isPressed) SnyggSelector.PRESSED else SnyggSelector.NONE
 
     SnyggRow(
@@ -163,29 +193,38 @@ private fun CandidateItem(
             .pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
+                    // New suggestions may arrive while the finger is down. What counts is the word it has touched.
+                    val touched = currentCandidate ?: return@awaitEachGesture
                     isPressed = true
                     if (down.pressed != down.previousPressed) down.consume()
+                    inputFeedbackController.keyPress()
                     var upOrCancel: PointerInputChange? = null
                     try {
-                        upOrCancel = withTimeout(longPressDelay) {
-                            waitForUpOrCancellation()
+                        try {
+                            upOrCancel = if (touched.isEligibleForUserRemoval) {
+                                withTimeout(longPressDelay.coerceAtLeast(MinRemoveDelay)) { waitForUpOrCancellation() }
+                            } else {
+                                waitForUpOrCancellation()
+                            }
+                            upOrCancel?.let { if (it.pressed != it.previousPressed) it.consume() }
+                        } catch (_: PointerEventTimeoutCancellationException) {
+                            if (currentOnRemove(touched)) {
+                                inputFeedbackController.keyLongPress()
+                                isPressed = false
+                            }
+                            waitForUpOrCancellation()?.let { if (it.pressed != it.previousPressed) it.consume() }
                         }
-                        upOrCancel?.let { if (it.pressed != it.previousPressed) it.consume() }
-                    } catch (_: PointerEventTimeoutCancellationException) {
-                        if (onLongPress()) {
-                            upOrCancel = null
-                            isPressed = false
-                        }
-                        waitForUpOrCancellation()?.let { if (it.pressed != it.previousPressed) it.consume() }
+                    } finally {
+                        isPressed = false
                     }
                     if (upOrCancel != null) {
-                        onClick()
+                        currentOnPick(touched)
                     }
-                    isPressed = false
                 }
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (candidate == null) return@SnyggRow
         if (candidate.icon != null) {
             SnyggBox(
                 elementName = "$elementName-icon",
@@ -196,7 +235,7 @@ private fun CandidateItem(
             }
         }
         SnyggColumn(
-            modifier = if (displayMode == CandidatesDisplayMode.CLASSIC) Modifier.weight(1f) else Modifier,
+            modifier = if (isFullWidth) Modifier.weight(1f) else Modifier,
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -204,7 +243,11 @@ private fun CandidateItem(
                 elementName = "$elementName-text",
                 attributes = attributes,
                 selector = selector,
-                text = candidate.text.toString(),
+                text = if (candidate is WordSuggestionCandidate && candidate.isTypedWord) {
+                    "“${candidate.text}”"
+                } else {
+                    candidate.text.toString()
+                },
             )
             if (candidate.secondaryText != null) {
                 SnyggText(

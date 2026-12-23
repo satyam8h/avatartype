@@ -184,6 +184,21 @@ public final class LearnTest {
         check("Hinglish off: no Hinglish next words", false, words(engine, "please ", "").contains("bata"));
         engine.setHinglishEnabled(true);
 
+        // Offering and keeping the typed word
+        check("new name is offered", true, engine.suggest("Vrantiko", "I met ", 3, true).isNewWordLikely);
+        check("slip isn't offered", false, engine.suggest("recieve", "I will ", 3, true).isNewWordLikely);
+        check("known word isn't offered", false, engine.suggest("lekin", "", 3, true).isNewWordLikely);
+        check("code isn't offered", false, engine.suggest("xq7zz", "", 3, true).isNewWordLikely);
+        engine.keepWord("Vrantiko");
+        check("kept once: known", true, engine.isValidWord("Vrantiko"));
+        check("kept once: completed", "Vrantiko", words(engine, "I met ", "vrant").get(0));
+        engine.removeWord("vrantiko");
+        check("kept word can be removed", false, engine.isValidWord("Vrantiko"));
+        check("new line starts with a capital", true, Character.isUpperCase(words(engine, "ok\n", "").get(0).charAt(0)));
+        engine.setCapitalizing(false);
+        check("no capitals if switched off", true, Character.isLowerCase(words(engine, "ok. ", "").get(0).charAt(0)));
+        engine.setCapitalizing(true);
+
         // Which language comes first when nothing says it
         final SuggestionEngine habit = open();
         type(habit, "please send this before you leave work today because they need more time", 8);

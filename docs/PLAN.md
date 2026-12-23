@@ -27,6 +27,10 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
   suggestion fixes a typo 56 to 62%, taps saved 20 to 38%; the same for English: 0 to 18%, 72 to 74%, 26 to 35%. Those
   sentences are orders to an assistant, so real chats will differ.
 - Fixed with 2B: after a phone restart suggestions could stay off if the keyboard was started before the first unlock.
+- Stage 2C built, not yet confirmed on the owner's phone: three fixed places with the best word in the middle (the old
+  scrolling bar is still in the settings), a tap always gives the word that was touched, no flipping to the toolbar in
+  the middle of a sentence, unknown words are offered as typed ("Vrantiko") and one tap makes them known, a touch gives
+  the same feedback as a key, removing a word takes a longer hold (0.7 s).
 - Before a release NOTICE must be shown in the app (the next-word data is CC BY 4.0 and needs a visible credit).
 - Next: Typing Lab results from the owner's phone, 0B build against 1A build. The gate decides if 1A is done.
 - Fixed with 1A: the Enter key kept the previous field's icon.
@@ -43,7 +47,7 @@ Each phase ends when its gate passes on the owner's phone (Snapdragon 695, 120 H
 | 1B 🔨 | Key bubble, vibration, sound, emoji and opening polish | |
 | 2A 🔨 | Hinglish dictionary with spelling variants; modern words, names, places | 90% of a fresh 300-word Hinglish list recognised |
 | 2B 🔨 | Learn words and word pairs on the phone; next-word suggestions | |
-| 2C | Suggestion bar behaviour | |
+| 2C 🔨 | Suggestion bar behaviour | |
 | 3A | Real tap positions, autocorrect on space, undo with backspace | Under 1 wrong correction per 100 correct words, English and Hinglish |
 | 3B | Tuning from real typing | |
 | 4A | Test the FUTO context model; train a small Hinglish model | Clearly beats Phase 3 and adds under 20 ms, else not shipped |
@@ -183,4 +187,4 @@ No internet permission means large models must ship with the app, or come in som
 
 1. Owner: run the Typing Lab on the 0B build, then on the 1B build (it contains 1A), and send both results. Type a few real Hinglish chats and note words that
    get a wrong first suggestion.
-2. Next session: write both above. If 95% of taps show on the next frame, phase 1 is done. Then stage 2C.
+2. Next session: write both above. If 95% of taps show on the next frame, phase 1 is done. Then stage 3A.

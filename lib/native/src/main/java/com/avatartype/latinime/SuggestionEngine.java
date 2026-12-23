@@ -60,19 +60,25 @@ public final class SuggestionEngine {
         /** Whether the typed word is in the dictionary (also checks its lower-case form). */
         public final boolean isTypedWordValid;
         public final List<Candidate> candidates;
+        /**
+         * Whether the typed word is worth offering as it is: it looks like a name or word that isn't known yet, and
+         * not like a slip or the beginning of a known word.
+         */
+        public final boolean isNewWordLikely;
         /** Engine confidence for auto-committing the first raw result (used for autocorrect). */
         public final int autoCommitFirstWordConfidence;
 
-        Suggestions(final String typedWord, final boolean isTypedWordValid,
+        Suggestions(final String typedWord, final boolean isTypedWordValid, final boolean isNewWordLikely,
                 final List<Candidate> candidates, final int autoCommitFirstWordConfidence) {
             this.typedWord = typedWord;
             this.isTypedWordValid = isTypedWordValid;
+            this.isNewWordLikely = isNewWordLikely;
             this.candidates = candidates;
             this.autoCommitFirstWordConfidence = autoCommitFirstWordConfidence;
         }
 
         static Suggestions empty(final String typedWord) {
-            return new Suggestions(typedWord, false, Collections.<Candidate>emptyList(), 0);
+            return new Suggestions(typedWord, false, false, Collections.<Candidate>emptyList(), 0);
         }
     }
 
@@ -101,6 +107,8 @@ public final class SuggestionEngine {
     static int sNameGuess = 150_000;
     /** A correction that scores more than this means that an unknown word is probably a slip. */
     static int sLikelyTypoScore = 250_000;
+    /** If the best suggestion scores less than this, the typed word itself is offered too. */
+    static int sNewWordScore = 330_000;
 
     // How much context and habit move a suggestion, in the same points; chosen with tools/scoreboard.
     /** Points for a word that is e times (2.7 times) likelier at this place. */
@@ -142,6 +150,8 @@ public final class SuggestionEngine {
     private Language mContextLanguage = Language.UNKNOWN;
     /** How likely the word at the current place is a Hinglish one, 0 to 1. */
     private double mContextHinglish = 0;
+    private boolean mIsStartOfSentence = false;
+    private boolean mIsCapitalizing = true;
     /** Likely words at the current place, in lower case, with their probability. */
     private Map<String, Double> mLikelyWords = Collections.emptyMap();
 
@@ -433,6 +443,29 @@ public final class SuggestionEngine {
         mContextText = null;
     }
 
+    /** The user said that this is a word: it is known from now on, however often it was typed. */
+    public synchronized void keepWord(final String word) {
+        if (mClosed || word.length() < 2 || !isPlainWord(word)) {
+            return;
+        }
+        final PersonalWords.Entry entry = mPersonal.keep(word);
+        entry.isNew = !isInDictionaries(word);
+        if (entry.isNew) {
+            addToLearned(entry);
+        }
+        mContextText = null;
+    }
+
+    private static boolean isPlainWord(final String word) {
+        final List<TextWords.Word> words = new TextWords(word, true).words;
+        return words.size() == 1 && words.get(0).text.length() == word.length();
+    }
+
+    /** Whether the first word of a sentence is suggested with a capital letter. */
+    public synchronized void setCapitalizing(final boolean isCapitalizing) {
+        mIsCapitalizing = isCapitalizing;
+    }
+
     /** Takes a word out of the suggestions for good (until it is typed in full a few times) and forgets it. */
     public synchronized void removeWord(final String word) {
         final String key = TextWords.key(word);
@@ -468,6 +501,7 @@ public final class SuggestionEngine {
         mContextLanguage = guessLanguage(text);
         final int from = Math.max(0, text.length() - CONTEXT_LOOKBEHIND);
         final TextWords.Context context = new TextWords(text.substring(from), from == 0).end;
+        mIsStartOfSentence = TextWords.START.equals(context.previous);
         final Map<String, Double> likely = new HashMap<>();
         if (mStarterPairs != null) {
             final double hinglish = mIsHinglishEnabled ? hinglishShare(context) : 0;
@@ -550,7 +584,7 @@ public final class SuggestionEngine {
             candidates.add(new Candidate(isStartOfSentence ? capitalize(form) : form,
                     (int) (1_000_000 * e.getValue()), BinaryDictionary.KIND_PREDICTION));
         }
-        return new Suggestions("", false, candidates, 0);
+        return new Suggestions("", false, false, candidates, 0);
     }
 
     /** Whether the dictionary has the word, as typed or in lower case. */
@@ -662,7 +696,8 @@ public final class SuggestionEngine {
         final boolean isBeginningOfSentence = prevWords.length > 0 && prevWords[0].isEmpty();
         updateContext(textBeforeWord);
         if (codePoints.length == 0) {
-            return predict(maxResults, blockOffensive, isBeginningOfSentence);
+            return predict(maxResults, blockOffensive,
+                    mIsCapitalizing && (isBeginningOfSentence || mIsStartOfSentence));
         }
 
         // Typing without real touch points: use the centre of the letter's QWERTY key, so the
@@ -747,7 +782,9 @@ public final class SuggestionEngine {
             candidates.add(new Candidate(word, result.score, result.kindAndFlags));
         }
         final boolean typedValid = isValidWord(typedWord);
-        return new Suggestions(typedWord, typedValid, candidates,
+        final boolean isNewWordLikely = !typedValid && codePoints.length >= 3 && isPlainWord(typedWord)
+                && (candidates.isEmpty() || candidates.get(0).score < sNewWordScore);
+        return new Suggestions(typedWord, typedValid, isNewWordLikely, candidates,
                 best.autoCommitFirstWordConfidence);
     }
 

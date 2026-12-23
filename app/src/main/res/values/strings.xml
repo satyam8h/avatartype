@@ -491,7 +491,7 @@
     <string name="pref__suggestion__next_word_enabled__label" comment="Preference title">Next word</string>
     <string name="pref__suggestion__next_word_enabled__summary" comment="Preference summary">Suggests the next word before you type it</string>
     <string name="pref__suggestion__learn_words__label" comment="Preference title">Learn from what I type</string>
-    <string name="pref__suggestion__learn_words__summary" comment="Preference summary">Remembers new words and which word you use after which, only on this phone. Never in password fields or incognito mode</string>
+    <string name="pref__suggestion__learn_words__summary" comment="Preference summary">Only on this phone, never in password fields or incognito</string>
     <string name="pref__suggestion__forget_learned__label" comment="Preference title">Forget learned words</string>
     <string name="pref__suggestion__forget_learned__summary" comment="Preference summary">{count} words remembered. To remove a single word, hold it in the suggestions</string>
     <string name="pref__suggestion__forget_learned__question" comment="Question in a dialog">Delete everything the keyboard has learned from your typing? This can\'t be undone.</string>
@@ -960,7 +960,7 @@
 
 
     <!-- Enum label and description strings -->
-    <string name="enum__candidates_display_mode__classic" comment="Enum value label">Classic (3 columns)</string>
+    <string name="enum__candidates_display_mode__classic" comment="Enum value label">Three words, best in the middle</string>
     <string name="enum__candidates_display_mode__dynamic" comment="Enum value label">Dynamic width</string>
     <string name="enum__candidates_display_mode__dynamic_scrollable" comment="Enum value label">Dynamic width &amp; scrollable</string>
 

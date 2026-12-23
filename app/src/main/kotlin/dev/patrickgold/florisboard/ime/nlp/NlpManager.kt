@@ -3,7 +3,8 @@
  *
  * Modified by Avatartype (2026): timing hooks for the Typing Lab;
  * typing no longer waits while dictionaries load;
- * learning from typed text.
+ * learning from typed text;
+ * results always arrive in order, the bar keeps its state while a word is typed.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,7 +22,6 @@
 package dev.patrickgold.florisboard.ime.nlp
 
 import android.content.Context
-import android.os.SystemClock
 import android.util.LruCache
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.clipboardManager
@@ -51,6 +51,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.florisboard.lib.kotlin.collectLatestIn
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.properties.Delegates
 
 private const val BLANK_STR_PATTERN = "^\\s*$"
@@ -77,8 +78,12 @@ class NlpManager(context: Context) {
     // lock unnecessary because values constant
     private val providersForceSuggestionOn = mutableMapOf<String, Boolean>()
 
+    // Numbers the requests, so that an older result never replaces a newer one.
+    private val requestCounter = AtomicLong()
+    private val assembleGuard = Mutex()
+    private val expandCollapseGuard = Mutex()
     private val internalSuggestionsGuard = Mutex()
-    private var internalSuggestions by Delegates.observable(SystemClock.uptimeMillis() to listOf<SuggestionCandidate>()) { _, _, _ ->
+    private var internalSuggestions by Delegates.observable(0L to listOf<SuggestionCandidate>()) { _, _, _ ->
         scope.launch { assembleCandidates() }
     }
 
@@ -197,9 +202,11 @@ class NlpManager(context: Context) {
             || providerForcesSuggestionOn(subtypeManager.activeSubtype)
 
     fun suggest(subtype: Subtype, content: EditorContent) {
-        val reqTime = SystemClock.uptimeMillis()
+        val request = requestCounter.incrementAndGet()
         val keyLiftNs = TypingLab.takeKeyLift()
         scope.launch {
+            // The next letter is already there: don't let it wait for a result that nobody will see.
+            if (request < requestCounter.get()) return@launch
             val emojiSuggestions = when {
                 prefs.emoji.suggestionEnabled.get() -> {
                     emojiSuggestionProvider.suggest(
@@ -230,8 +237,8 @@ class NlpManager(context: Context) {
                 }
             }
             internalSuggestionsGuard.withLock {
-                if (internalSuggestions.first < reqTime) {
-                    internalSuggestions = reqTime to buildList {
+                if (internalSuggestions.first < request) {
+                    internalSuggestions = request to buildList {
                         addAll(emojiSuggestions)
                         addAll(suggestions)
                     }
@@ -244,17 +251,11 @@ class NlpManager(context: Context) {
     }
 
     fun suggestDirectly(suggestions: List<SuggestionCandidate>) {
-        val reqTime = SystemClock.uptimeMillis()
-        runBlocking {
-            internalSuggestions = reqTime to suggestions
-        }
+        internalSuggestions = requestCounter.incrementAndGet() to suggestions
     }
 
     fun clearSuggestions() {
-        val reqTime = SystemClock.uptimeMillis()
-        runBlocking {
-            internalSuggestions = reqTime to emptyList()
-        }
+        internalSuggestions = requestCounter.incrementAndGet() to emptyList()
     }
 
     fun getAutoCommitCandidate(): SuggestionCandidate? {
@@ -305,8 +306,9 @@ class NlpManager(context: Context) {
         return runBlocking { getSuggestionProvider(subtype).getFrequencyForWord(subtype, word) }
     }
 
-    private fun assembleCandidates() {
-        runBlocking {
+    private fun assembleCandidates() = runBlocking {
+        // One at a time, or an older list could overwrite a newer one.
+        assembleGuard.withLock {
             val candidates = when {
                 isSuggestionOn() -> {
                     clipboardSuggestionProvider.suggest(
@@ -326,11 +328,12 @@ class NlpManager(context: Context) {
                 else -> emptyList()
             }
             activeCandidates = candidates
-            autoExpandCollapseSmartbarActions(candidates, NlpInlineAutofill.suggestions.value)
+            autoExpandCollapseSmartbarActions()
         }
     }
 
-    fun autoExpandCollapseSmartbarActions(list1: List<*>?, list2: List<*>?) {
+    /** Shows the toolbar if there is nothing to suggest, and hides it otherwise. */
+    fun autoExpandCollapseSmartbarActions() {
         if (!prefs.smartbar.enabled.get()) {// || !prefs.smartbar.sharedActionsAutoExpandCollapse.get()) {
             return
         }
@@ -343,11 +346,25 @@ class NlpManager(context: Context) {
             return // We do not auto switch if a repeatable action key was last pressed or if the actions overflow
                    // menu is visible to prevent annoying UI changes
         }*/
-        val isSelection = editorInstance.activeContent.selection.isSelectionMode
-        val isExpanded = list1.isNullOrEmpty() && list2.isNullOrEmpty() || isSelection
         scope.launch {
-            prefs.smartbar.sharedActionsExpandWithAnimation.set(false)
-            prefs.smartbar.sharedActionsExpanded.set(isExpanded)
+            // Looks at the state as it is now, so that the last of several calls is always right.
+            expandCollapseGuard.withLock {
+                val content = editorInstance.activeContent
+                val wasExpanded = prefs.smartbar.sharedActionsExpanded.get()
+                val isExpanded = when {
+                    content.selection.isSelectionMode -> true
+                    activeCandidates.isNotEmpty() || NlpInlineAutofill.suggestions.value.isNotEmpty() -> false
+                    // Nothing to suggest just now: don't flip to the toolbar in the middle of a sentence.
+                    content.composingText.isNotBlank() -> wasExpanded
+                    isNextWordWanted() && content.textBeforeSelection.isNotBlank() -> wasExpanded
+                    else -> true
+                }
+                // This is saved to storage, so only when it changes, not on every letter.
+                if (isExpanded != wasExpanded) {
+                    prefs.smartbar.sharedActionsExpandWithAnimation.set(false)
+                    prefs.smartbar.sharedActionsExpanded.set(isExpanded)
+                }
+            }
         }
     }
 

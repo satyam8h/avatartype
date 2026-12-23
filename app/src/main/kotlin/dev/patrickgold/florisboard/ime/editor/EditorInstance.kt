@@ -70,6 +70,11 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     private val typedText = TypedText { text, from, isFromStart -> nlpManager.learn(text, from, isFromStart) }
     private var isPasting = false
 
+    /** Whether words may be learned in the current text field. */
+    @Volatile
+    var isLearningAllowed = false
+        private set
+
     private fun currentInputConnection() = FlorisImeService.currentInputConnection()
 
     override fun handleStartInputView(editorInfo: FlorisEditorInfo, isRestart: Boolean) {
@@ -142,12 +147,11 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
 
     /** To be called when a text field was opened or incognito mode was switched. */
     fun updateLearning() {
-        typedText.onFieldOpened(
-            prefs.suggestion.learnWords.get() && !activeState.isIncognitoMode &&
+        isLearningAllowed = prefs.suggestion.learnWords.get() && !activeState.isIncognitoMode &&
                 // Not in fields for passwords, numbers, addresses, codes, ...
                 activeState.isComposingEnabled && activeState.keyVariation == KeyVariation.NORMAL &&
                 !activeInfo.isRawInputEditor
-        )
+        typedText.onFieldOpened(isLearningAllowed)
     }
 
     override fun onContentReported() {

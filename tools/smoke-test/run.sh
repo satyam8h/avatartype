@@ -145,8 +145,15 @@ open_keyboard; type_keys "zorvex_zorvex_"; open_keyboard; sleep 6
 [ -n "$(sh_ "grep zorvex $LEARNED")" ] && ok "new word learned and saved" || { fail "zorvex was not saved"; sh_ "ls -l ${LEARNED%/*}"; }
 sh_ am force-stop $PKG; open_keyboard; type_keys "zorve"; shot learned-word; type_keys "%1"
 text=$(field_text); [[ "${text,,}" =~ ^zorvex\ ?$ ]] && ok "new word is suggested after a restart" || fail "typed zorve, field has '$text'"
-open_keyboard; type_keys "zorve"; sh_ input swipe 170 1630 170 1630 1500; sleep 1; shot learned-removed; sleep 6
+open_keyboard; type_keys "zorve"; sh_ input swipe 540 1630 540 1630 1500; sleep 1; shot learned-removed; sleep 6
 [ -z "$(sh_ "grep -P '^[wp]\t.*zorvex' $LEARNED")" ] && ok "held suggestion is forgotten" || fail "zorvex is still in the file"
+open_keyboard; type_keys "vrantiko"; shot typed-word; type_keys "%2"; shot typed-word-kept
+text=$(field_text); [[ "${text,,}" =~ ^vrantiko\ ?$ ]] && ok "typed word can be picked" || fail "picked the typed word, field has '$text'"
+sleep 4; [ -n "$(sh_ "grep -i vrantiko $LEARNED")" ] && ok "picked word is known at once" || fail "vrantiko was not saved"
+# New suggestions while the finger is down: the word that was touched counts.
+open_keyboard; type_keys "leki"; shot touch-before
+adb shell "input motionevent DOWN 540 1630; input keyevent 67; input motionevent UP 540 1630"; sleep 3; shot touch-after
+text=$(field_text); echo "after a tap while the words change: '$text'"
 sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/settings/typing -p $PKG > /dev/null; sleep 8; shot settings-typing
 no_crash "learning"
 

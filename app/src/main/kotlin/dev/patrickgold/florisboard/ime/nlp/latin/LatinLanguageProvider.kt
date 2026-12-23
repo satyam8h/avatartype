@@ -5,7 +5,8 @@
  * engine with its English dictionary (replaces the empty placeholder and the demo spelling results);
  * timing hook for the Typing Lab;
  * Hinglish, names and modern words next to English;
- * next words, and learning from what the user types.
+ * next words, and learning from what the user types;
+ * offers unknown words as typed.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -29,6 +30,7 @@ import dev.patrickgold.florisboard.BuildConfig
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.appContext
+import dev.patrickgold.florisboard.editorInstance
 import dev.patrickgold.florisboard.ime.core.Subtype
 import dev.patrickgold.florisboard.ime.editor.EditorContent
 import dev.patrickgold.florisboard.ime.lab.TypingLab
@@ -85,6 +87,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
 
     private val prefs by FlorisPreferenceStore
     private val appContext by context.appContext()
+    private val editorInstance by context.editorInstance()
 
     // Word list used by glide typing (unchanged from FlorisBoard).
     private val wordData = guardedByLock { mutableMapOf<String, Int>() }
@@ -238,6 +241,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         }
         val engine = getEngine(subtype) ?: return emptyList()
         engine.setHinglishEnabled(prefs.suggestion.hinglishEnabled.get())
+        engine.setCapitalizing(prefs.correction.autoCapitalization.get())
         val textBefore = if (content.localComposing.isValid) {
             content.text.substring(0, content.localComposing.start.coerceIn(0, content.text.length))
         } else {
@@ -249,7 +253,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
             }
         }
         val count = result.candidates.size
-        return result.candidates.mapIndexed { index, candidate ->
+        val candidates = result.candidates.mapIndexedTo(mutableListOf()) { index, candidate ->
             WordSuggestionCandidate(
                 text = candidate.word,
                 confidence = (count - index).toDouble() / count,
@@ -259,10 +263,25 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
                 sourceProvider = this@LatinLanguageProvider,
             )
         }
+        if (result.isNewWordLikely && editorInstance.isLearningAllowed) {
+            candidates.add(
+                index = candidates.size.coerceAtMost(1),
+                element = WordSuggestionCandidate(
+                    text = result.typedWord,
+                    isEligibleForUserRemoval = false,
+                    sourceProvider = this@LatinLanguageProvider,
+                    isTypedWord = true,
+                ),
+            )
+        }
+        return candidates
     }
 
     override suspend fun notifySuggestionAccepted(subtype: Subtype, candidate: SuggestionCandidate) {
-        flogDebug { candidate.toString() }
+        if (candidate is WordSuggestionCandidate && candidate.isTypedWord && editorInstance.isLearningAllowed) {
+            getEngine(subtype)?.keepWord(candidate.text.toString())
+            planSave()
+        }
     }
 
     override suspend fun notifySuggestionReverted(subtype: Subtype, candidate: SuggestionCandidate) {

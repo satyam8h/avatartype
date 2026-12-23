@@ -87,6 +87,13 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
   drops below `baseline.tsv`; after a real improvement run it with `--update` and commit the file. Don't
   tune for it by copying its word lists into a dictionary. Gates use fresh lists.
 
+## Suggestion bar
+
+- `CandidatesRow.kt`: the word under the finger is fixed when it is touched. Never look it up again by its position when
+  the finger lifts: the list may have changed. The three places stay where they are, even when empty.
+- `NlpManager`: requests are numbered, only the newest is worked out. Whether the toolbar shows is a saved setting, so
+  write it only when it changes, never on every letter.
+
 ## Typing Lab
 
 - `ime/lab/TypingLab.kt` measures delays on the owner's phone (Settings > Other > Devtools > Typing Lab).
