@@ -3,7 +3,7 @@
  *
  * Modified by Avatartype (2026): word suggestions on by default; keyboard photo setting;
  * vibration is a crisp click by default;
- * Hinglish suggestions setting.
+ * settings for Hinglish, next words and learning.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -696,6 +696,14 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         )
         val hinglishEnabled = boolean(
             key = "suggestion__hinglish_enabled",
+            default = true,
+        )
+        val nextWordEnabled = boolean(
+            key = "suggestion__next_word_enabled",
+            default = true,
+        )
+        val learnWords = boolean(
+            key = "suggestion__learn_words",
             default = true,
         )
         val blockPossiblyOffensive = boolean(

@@ -2,7 +2,8 @@
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
  * Modified by Avatartype (2026): timing hooks for the Typing Lab;
- * typing no longer waits while dictionaries load.
+ * typing no longer waits while dictionaries load;
+ * learning from typed text.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -34,6 +35,7 @@ import dev.patrickgold.florisboard.ime.lab.TypingLab
 import dev.patrickgold.florisboard.ime.media.emoji.EmojiSuggestionProvider
 import dev.patrickgold.florisboard.ime.nlp.han.HanShapeBasedLanguageProvider
 import dev.patrickgold.florisboard.ime.nlp.latin.LatinLanguageProvider
+import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.lib.util.NetworkUtils
 import dev.patrickgold.florisboard.subtypeManager
@@ -214,6 +216,9 @@ class NlpManager(context: Context) {
                 emojiSuggestions.isNotEmpty() && prefs.emoji.suggestionType.get().prefix.isNotEmpty() -> {
                     emptyList()
                 }
+                content.composingText.isBlank() && !isNextWordWanted() -> {
+                    emptyList()
+                }
                 else -> {
                     getSuggestionProvider(subtype).suggest(
                         subtype = subtype,
@@ -269,6 +274,27 @@ class NlpManager(context: Context) {
                 }
             }
         }
+    }
+
+    /** Avatartype: passes on text the user has finished typing. See [SuggestionProvider.learn]. */
+    fun learn(text: String, from: Int, isFromStart: Boolean) {
+        val subtype = subtypeManager.activeSubtype
+        scope.launch {
+            getSuggestionProvider(subtype).learn(subtype, text, from, isFromStart)
+        }
+    }
+
+    private val latinProvider
+        get() = providers.getValue(LatinLanguageProvider.ProviderId).provider as LatinLanguageProvider
+
+    suspend fun learnedWordCount(): Int = latinProvider.learnedWordCount()
+
+    suspend fun forgetLearnedWords() = latinProvider.forgetLearnedWords()
+
+    /** Whether next words may be suggested here: not for passwords, numbers, addresses and the like. */
+    private fun isNextWordWanted(): Boolean {
+        val state = keyboardManager.activeState
+        return prefs.suggestion.nextWordEnabled.get() && state.isComposingEnabled && state.keyVariation == KeyVariation.NORMAL
     }
 
     fun getListOfWords(subtype: Subtype): List<String> {

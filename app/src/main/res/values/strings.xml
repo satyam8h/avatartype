@@ -488,6 +488,14 @@
     <string name="pref__suggestion__enabled__label" comment="Preference title">Display suggestions</string>
     <string name="pref__suggestion__enabled__summary" comment="Preference summary">Provides suggestions while you type</string>
     <string name="pref__suggestion__display_mode__label" comment="Preference title">Suggestions display mode</string>
+    <string name="pref__suggestion__next_word_enabled__label" comment="Preference title">Next word</string>
+    <string name="pref__suggestion__next_word_enabled__summary" comment="Preference summary">Suggests the next word before you type it</string>
+    <string name="pref__suggestion__learn_words__label" comment="Preference title">Learn from what I type</string>
+    <string name="pref__suggestion__learn_words__summary" comment="Preference summary">Remembers new words and which word you use after which, only on this phone. Never in password fields or incognito mode</string>
+    <string name="pref__suggestion__forget_learned__label" comment="Preference title">Forget learned words</string>
+    <string name="pref__suggestion__forget_learned__summary" comment="Preference summary">{count} words remembered. To remove a single word, hold it in the suggestions</string>
+    <string name="pref__suggestion__forget_learned__question" comment="Question in a dialog">Delete everything the keyboard has learned from your typing? This can\'t be undone.</string>
+    <string name="suggestion__word_removed" comment="Short message after the user has held a suggested word">“{word}” won\'t be suggested any more</string>
     <string name="pref__suggestion__hinglish_enabled__label" comment="Preference title. Hinglish is Hindi written with Latin letters">Hinglish words</string>
     <string name="pref__suggestion__hinglish_enabled__summary" comment="Preference summary">Suggests and recognises Hindi words in English letters together with English, for English keyboards</string>
     <string name="pref__suggestion__block_possibly_offensive__label" comment="Preference title">Block possibly offensive words</string>

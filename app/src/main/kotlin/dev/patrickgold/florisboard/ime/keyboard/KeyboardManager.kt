@@ -1,7 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): keys are updated for every new text field.
+ * Modified by Avatartype (2026): keys are updated for every new text field;
+ * incognito mode stops learning at once.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -75,6 +76,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.florisboard.lib.android.AndroidKeyguardManager
 import org.florisboard.lib.android.showLongToast
 import org.florisboard.lib.android.showLongToastSync
@@ -594,6 +596,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         prefs.suggestion.forceIncognitoModeFromDynamic.set(!prefs.suggestion.forceIncognitoModeFromDynamic.get())
         val newState = !activeState.isIncognitoMode
         activeState.isIncognitoMode = newState
+        withContext(Dispatchers.Main) { editorInstance.updateLearning() }
         lastToastReference.get()?.cancel()
         lastToastReference = WeakReference(
             if (newState) {

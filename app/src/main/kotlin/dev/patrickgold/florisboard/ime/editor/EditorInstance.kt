@@ -1,7 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): no suggestions in fields that ask for none (TYPE_TEXT_FLAG_NO_SUGGESTIONS).
+ * Modified by Avatartype (2026): no suggestions in fields that ask for none (TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+ * words the user has typed are passed on for learning.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,6 +25,7 @@ import android.content.Context
 import android.view.KeyEvent
 import androidx.core.view.inputmethod.InputConnectionCompat
 import androidx.core.view.inputmethod.InputContentInfoCompat
+import com.avatartype.latinime.TypedText
 import dev.patrickgold.florisboard.FlorisImeService
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.appContext
@@ -64,9 +66,17 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     val phantomSpace = PhantomSpaceState()
     val massSelection = MassSelectionState()
 
+    // Avatartype: finds out which words the user has typed, so that they can be learned. Only used on the main thread.
+    private val typedText = TypedText { text, from, isFromStart -> nlpManager.learn(text, from, isFromStart) }
+    private var isPasting = false
+
     private fun currentInputConnection() = FlorisImeService.currentInputConnection()
 
     override fun handleStartInputView(editorInfo: FlorisEditorInfo, isRestart: Boolean) {
+        if (isRestart && editorInfo.initialSelection.end == 0) {
+            // Many chat apps restart the input for the next message as soon as one was sent.
+            typedText.onEnterAction()
+        }
         if (!prefs.correction.rememberCapsLockState.get()) {
             activeState.inputShiftState = InputShiftState.UNSHIFTED
         }
@@ -126,6 +136,34 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
             IncognitoMode.DYNAMIC_ON_OFF -> {
                 editorInfo.imeOptions.flagNoPersonalizedLearning || prefs.suggestion.forceIncognitoModeFromDynamic.get()
             }
+        }
+        updateLearning()
+    }
+
+    /** To be called when a text field was opened or incognito mode was switched. */
+    fun updateLearning() {
+        typedText.onFieldOpened(
+            prefs.suggestion.learnWords.get() && !activeState.isIncognitoMode &&
+                // Not in fields for passwords, numbers, addresses, codes, ...
+                activeState.isComposingEnabled && activeState.keyVariation == KeyVariation.NORMAL &&
+                !activeInfo.isRawInputEditor
+        )
+    }
+
+    override fun onContentReported() {
+        reportText(typedLength = 0)
+    }
+
+    /** [typedLength] is how long the text is that the user has just typed or picked, 0 if nothing was typed. */
+    private fun reportText(typedLength: Int) {
+        val content = activeContent
+        if (!content.selection.isCursorMode || massSelection.isActive) return
+        val text = content.textBeforeSelection
+        val isFromStart = content.offset <= 0
+        when {
+            content.textAfterSelection.firstOrNull()?.isLetterOrDigit() == true -> typedText.onInsideWord(text, isFromStart)
+            typedLength > 0 -> typedText.onTyped(text, typedLength, isFromStart)
+            else -> typedText.onReported(text, isFromStart)
         }
     }
 
@@ -214,7 +252,9 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
             deletePreviousSpace = isDeletePreviousSpace,
             insertSpaceBeforeChar = isInsertAutoSpaceBeforeChar || isPhantomSpaceActive,
             insertSpaceAfterChar = isInsertAutoSpaceAfterChar,
-        )
+        ).also {
+            reportText(typedLength = char.length)
+        }
     }
 
     /**
@@ -233,10 +273,15 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         val isPhantomSpaceActive = phantomSpace.determine(text)
         autoSpace.setInactive()
         phantomSpace.setInactive()
+        if (text.isEmpty()) {
+            typedText.onDelete()
+        }
         return if (isPhantomSpaceActive) {
             super.commitText("$SPACE$text")
         } else {
             super.commitText(text)
+        }.also {
+            reportText(typedLength = if (isPasting) 0 else text.length)
         }
     }
 
@@ -257,7 +302,9 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         val content = activeContent
         return if (content.composing.isValid) {
             phantomSpace.setActive(showComposingRegion = false, candidate = candidate)
-            super.finalizeComposingText(text)
+            super.finalizeComposingText(text).also {
+                reportText(typedLength = text.length)
+            }
         } else {
             val isPhantomSpaceActive = phantomSpace.determine(text)
             phantomSpace.setActive(showComposingRegion = false, candidate = candidate)
@@ -268,6 +315,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
             }.also {
                 // handled in finalizeComposingText if content.composing.isValid
                 updateLastCommitPosition()
+                reportText(typedLength = text.length)
             }
         }
     }
@@ -292,6 +340,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
             super.commitText(text)
         }.also {
             updateLastCommitPosition()
+            reportText(typedLength = text.length)
         }
     }
 
@@ -309,8 +358,13 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         val mimeTypes = item.mimeTypes
         return when (item.type) {
             ItemType.TEXT -> {
-                commitText(item.text.toString()).also {
-                    updateLastCommitPosition()
+                isPasting = true
+                try {
+                    commitText(item.text.toString()).also {
+                        updateLastCommitPosition()
+                    }
+                } finally {
+                    isPasting = false
                 }
             }
             ItemType.IMAGE, ItemType.VIDEO -> {
@@ -353,8 +407,13 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         phantomSpace.setInactive()
         return if (content.selection.isSelectionMode) {
             commitText("")
-        } else runBlocking {
-            deleteAroundCursor(unit, OperationScope.BEFORE_CURSOR, n = 1)
+        } else {
+            typedText.onDelete()
+            runBlocking {
+                deleteAroundCursor(unit, OperationScope.BEFORE_CURSOR, n = 1)
+            }.also {
+                reportText(typedLength = 0)
+            }
         }
     }
 
@@ -518,6 +577,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         autoSpace.setInactive()
         phantomSpace.setInactive()
         val ic = currentInputConnection() ?: return false
+        typedText.onEnterAction()
         return ic.performEditorAction(action.toInt())
     }
 
@@ -548,6 +608,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         autoSpace.setInactive()
         phantomSpace.setInactive()
         massSelection.reset()
+        typedText.onFieldClosed()
     }
 
     private fun PhantomSpaceState.determine(text: String, forceActive: Boolean = false): Boolean {

@@ -1,0 +1,38 @@
+# Copyright (C) 2026 The Avatartype authors. All rights reserved.
+# Everyday English chat phrases for next-word suggestions, written by hand for this project. Same format as
+# hinglish-phrases.txt. The datasets are full of hobbies and food orders and hardly ever say good night.
+good {morning|night|evening|afternoon|luck|idea|to know|to hear|for you|job|one|to see you|bye|}
+good {morning|night|evening} {everyone|all|sir|dear|guys|sweet dreams|sleep well|have a great day|}
+{hi|hello|hey} {there|everyone|how are you|sir|dear|guys|are you there|I am|can you|what's up|how's it going|I just|}
+how {are you|are you doing|is it going|was your day|was it|about you|about tomorrow|much is it|much does it cost|long will it take|many|do I|do you|did it go|is everything|can I}
+{thank you|thanks} {so much|very much|for your help|for the|for everything|a lot|sir|bro|again|for letting me know|for telling me|}
+{see you|talk to you|catch you} {soon|later|tomorrow|tonight|there|then|in a bit|on monday}
+{I'll|I will} {be there|be there in 10|call you|call you later|call you back|let you know|send it|send you the|check|be late|be back|do it|try|try to|see|come|go|take care of it|tell you|get back to you|text you|message you|finish it|wait|reach}
+{I'm|I am} {on my way|at home|at work|at the|in a meeting|busy right now|busy|fine|good|not sure|sorry|so sorry|so tired|coming|going to|going home|free|free tomorrow|running late|almost there|done|ready|not feeling well|sick|here|outside|waiting|working on it|happy|looking for|leaving now|just}
+{on my|on the} {way|way home|phone|weekend|other hand}
+{can|could} you {please|send me|send it|call me|help me|tell me|come|check|do it|let me know|share the|give me|pick me up|make it|bring|wait|please send|please share|please call|hear me|talk}
+{let me|please let me} {know|know if|know when|check|see|call you|know what you think|ask|think|try|explain|know if you need anything}
+{do you|did you} {want to|have|know|know what|think|need|remember|get it|get the|see|see my|see the|eat|like it|mean|still|call|hear|send|finish|sleep well|reach}
+{are you} {free|coming|home|there|at home|okay|ok|busy|sure|going|ready|serious|awake|still|free tomorrow|coming tomorrow|feeling better|done|still there|kidding}
+{what|what time|when|where} {are you doing|are you|is it|do you|do you mean|do you think|do you want|happened|about|is the|is your|did you|will you|will you come|should I|should we|can I|can we|does it|time is it}
+{where are you|where} {now|going|from|is it|are you|should I|did you|can I}
+{why|why not} {are you|did you|don't you|not|is it|do you|didn't you|would|are you laughing|so late}
+{I|I just|I already} {don't know|don't think|don't want to|don't have|don't understand|think so|think I|think it's|think we should|hope you|hope so|know|know right|want to|need to|need help|need your help|need a|have to|have to go|have a|got it|got home|saw it|sent it|sent you|sent you the|told you|forgot|forgot to|finished|love you|love it|love you too|miss you|miss you too|was|was thinking|was sleeping|was busy|can't|can't come|can't wait|can't believe|didn't|didn't see|didn't know|will|am|reached|understand|agree|guess|mean|really|really like}
+{it's|it is} {okay|ok|fine|not|been|a|so|really|very|too|good|time to|my|your|going to|not working|working now|done|late|raining|too late|up to you|a good idea|the same}
+{that's|that is} {great|good|okay|fine|not|nice|awesome|a good idea|what I|why|true|right|it|all|so sweet|so funny|too bad|the problem}
+{no problem|no worries|never mind|not yet|not really|not sure|of course|for sure|me too|same here|sounds good|makes sense|exactly|my bad|you're welcome|take care|get well soon|good to know|no idea|as soon as possible|by the way|to be honest|right now|at the moment|in the morning|in the evening|at night|this weekend|next week|last night|a lot|a little|a bit|a lot of|as well|so much|so far|at least|because of|instead of|all the best|all good|long time no see}
+{happy} {birthday|birthday to you|birthday bro|new year|diwali|holi|eid|anniversary|christmas|to help|for you}
+{have a} {great day|good day|nice day|good night|safe journey|safe trip|good one|look|great weekend|question|meeting}
+{please} {send|send me|send me the|call me|let me know|help|help me|check|share|share your|wait|don't|don't worry|tell me|reply|come|find|do it|confirm|try again}
+{sorry} {for the late reply|for the delay|I|I was|I can't|I forgot|I missed your call|I didn't|bro|to hear that|to bother you|about that|was busy}
+{don't} {worry|worry about it|know|forget|forget to|be late|do that|tell anyone|be sad|mind|have|want|think|need to|wait for me}
+{call me|text me|message me} {when you|when you're free|when you reach|back|later|now|if you|tomorrow|once you}
+{when you} {are free|get home|get time|reach|come|get a chance|have time|wake up|get there}
+{if you} {want|want to|need|need anything|have|have time|are free|don't mind|can|like|see}
+{we} {should|can|will|are|need to|have to|can go|can meet|should go|should meet|will see|are going to|could|have|were|don't have}
+{let's} {go|meet|see|do it|do this|talk|talk later|start|eat|play|get|make|plan|meet at|meet tomorrow|catch up}
+{my} {phone|phone is|phone died|mom|dad|friend|brother|sister|name is|number is|battery is low|internet|exam|laptop|favorite|work|flight|birthday|house|head hurts|day was}
+{the} {same|other|best|first|last|next|meeting|link|file|movie|food|app|only|problem is|exam|weather|train is late|time|day|night|way|one}
+{see} {you|you soon|you tomorrow|you there|you then|it|if|the|what|attached|below}
+{did you} {eat|get home|get my message|see my message|get the|watch the|talk to|have dinner|have lunch}
+{what's} {up|the plan|the time|wrong|your name|your number|going on|happening|new|for dinner|the matter|that|your address}

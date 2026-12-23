@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2022-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): suggestion providers can learn from typed text.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -229,6 +231,18 @@ interface SuggestionProvider : NlpProvider {
                 EditorRange.Unspecified
             }
         }
+    }
+
+    /**
+     * Avatartype: called with text that the user has finished typing, so the provider can learn from it. Never called
+     * for private fields.
+     *
+     * @param text The text up to the cursor. May begin in the middle of a longer text.
+     * @param from Only words that begin at this position or later were typed by the user.
+     * @param isFromStart Whether [text] begins at the start of the text field.
+     */
+    suspend fun learn(subtype: Subtype, text: String, from: Int, isFromStart: Boolean) {
+        // Most providers don't learn
     }
 
     val forcesSuggestionOn

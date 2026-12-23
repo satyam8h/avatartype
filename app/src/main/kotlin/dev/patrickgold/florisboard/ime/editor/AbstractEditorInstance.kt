@@ -1,7 +1,8 @@
 /*
  * Copyright (C) 2022-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): reading the expected text no longer needs a blocking coroutine.
+ * Modified by Avatartype (2026): reading the expected text no longer needs a blocking coroutine;
+ * subclasses are told when the app reports the text.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -149,6 +150,7 @@ abstract class AbstractEditorInstance(context: Context) {
             )
             activeCursorCapsMode = content.cursorCapsMode()
             activeContent = content
+            onContentReported()
             keyboardManager.reevaluateInputShiftState()
             ic.setComposingRegion(content.composing)
         }
@@ -181,6 +183,7 @@ abstract class AbstractEditorInstance(context: Context) {
         if (expected != null) {
             activeCursorCapsMode = expected.cursorCapsMode()
             activeContent = expected
+            onContentReported()
             keyboardManager.reevaluateInputShiftState()
             return
         }
@@ -201,11 +204,17 @@ abstract class AbstractEditorInstance(context: Context) {
             )
             activeCursorCapsMode = content.cursorCapsMode()
             activeContent = content
+            onContentReported()
             keyboardManager.reevaluateInputShiftState()
             if (content.composing != composing) {
                 ic.setComposingRegion(content.composing)
             }
         }
+    }
+
+    /** Called on the main thread after [activeContent] was updated with what the app reports. */
+    protected open fun onContentReported() {
+        // Nothing to do here
     }
 
     open fun handleFinishInputView() {

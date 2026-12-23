@@ -1,15 +1,25 @@
 # Copyright (C) 2026 The Avatartype authors. All rights reserved.
 # Best accepted scores in percent. Written by tools/scoreboard/run.sh --update.
 English: correct words left alone	100.0
-English: taps saved	29.7
-English: next word in top 3	0.0
-English: typo fixed, first suggestion	72.4
-English: typo fixed, top 3	91.7
+English: taps saved	47.8
+English: next word in top 3	31.6
+English: typo fixed, first suggestion	76.8
+English: typo fixed, top 3	94.3
 Hinglish: correct words left alone	98.8
-Hinglish: taps saved	22.2
-Hinglish: typo fixed, first suggestion	57.0
-Hinglish: typo fixed, top 3	84.9
-Hinglish: next word in top 3	0.0
+Hinglish: taps saved	47.0
+Hinglish: typo fixed, first suggestion	64.0
+Hinglish: typo fixed, top 3	87.8
+Hinglish: next word in top 3	38.0
 Hinglish: common words known	99.7
 Hinglish: other spellings known	93.2
 Modern words and names known	100.0
+English after learning: correct words left alone	100.0
+English after learning: taps saved	48.3
+English after learning: next word in top 3	32.6
+English after learning: typo fixed, first suggestion	79.4
+English after learning: typo fixed, top 3	95.6
+Hinglish after learning: correct words left alone	98.8
+Hinglish after learning: taps saved	48.0
+Hinglish after learning: typo fixed, first suggestion	66.4
+Hinglish after learning: typo fixed, top 3	87.9
+Hinglish after learning: next word in top 3	40.6

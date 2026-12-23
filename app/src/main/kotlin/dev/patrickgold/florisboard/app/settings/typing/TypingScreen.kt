@@ -2,7 +2,7 @@
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
  * Modified by Avatartype (2026): status card describes the new English suggestions;
- * Hinglish suggestions setting.
+ * settings for Hinglish, next words and learning.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -30,10 +30,15 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import dev.patrickgold.florisboard.R
@@ -44,12 +49,15 @@ import dev.patrickgold.florisboard.ime.keyboard.IncognitoMode
 import dev.patrickgold.florisboard.ime.nlp.SpellingLanguageMode
 import dev.patrickgold.florisboard.lib.compose.FlorisHyperlinkText
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
+import dev.patrickgold.florisboard.nlpManager
 import dev.patrickgold.jetpref.datastore.model.observeAsState
 import dev.patrickgold.jetpref.datastore.ui.ExperimentalJetPrefDatastoreUi
 import dev.patrickgold.jetpref.datastore.ui.ListPreference
 import dev.patrickgold.jetpref.datastore.ui.Preference
 import dev.patrickgold.jetpref.datastore.ui.PreferenceGroup
 import dev.patrickgold.jetpref.datastore.ui.SwitchPreference
+import dev.patrickgold.jetpref.material.ui.JetPrefAlertDialog
+import kotlinx.coroutines.launch
 import org.florisboard.lib.android.AndroidVersion
 import org.florisboard.lib.compose.FlorisErrorCard
 import org.florisboard.lib.compose.stringRes
@@ -67,8 +75,8 @@ fun TypingScreen() = FlorisScreen {
         FlorisErrorCard(
             modifier = Modifier.padding(8.dp),
             text = """
-                Word suggestions and spell checking work for English only, and are new in this build. Autocorrect
-                and next-word prediction are not available yet.
+                Word suggestions, next words and spell checking work for English and Hinglish and are new.
+                Autocorrect is not available yet.
             """.trimIndent().replace('\n', ' '),
         )
 
@@ -84,6 +92,19 @@ fun TypingScreen() = FlorisScreen {
                 summary = stringRes(R.string.pref__suggestion__hinglish_enabled__summary),
                 enabledIf = { prefs.suggestion.enabled isEqualTo true },
             )
+            SwitchPreference(
+                prefs.suggestion.nextWordEnabled,
+                title = stringRes(R.string.pref__suggestion__next_word_enabled__label),
+                summary = stringRes(R.string.pref__suggestion__next_word_enabled__summary),
+                enabledIf = { prefs.suggestion.enabled isEqualTo true },
+            )
+            SwitchPreference(
+                prefs.suggestion.learnWords,
+                title = stringRes(R.string.pref__suggestion__learn_words__label),
+                summary = stringRes(R.string.pref__suggestion__learn_words__summary),
+                enabledIf = { prefs.suggestion.enabled isEqualTo true },
+            )
+            ForgetLearnedWordsPreference()
             SwitchPreference(
                 prefs.suggestion.blockPossiblyOffensive,
                 title = stringRes(R.string.pref__suggestion__block_possibly_offensive__label),
@@ -180,6 +201,43 @@ fun TypingScreen() = FlorisScreen {
                 title = stringRes(R.string.settings__dictionary__title),
                 onClick = { navController.navigate(Routes.Settings.Dictionary) },
             )
+        }
+    }
+}
+
+/** Shows how many words were learned and lets the user forget them all. */
+@Composable
+private fun ForgetLearnedWordsPreference() {
+    val nlpManager by LocalContext.current.nlpManager()
+    val scope = rememberCoroutineScope()
+    var count by remember { mutableIntStateOf(0) }
+    var isAsking by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        count = nlpManager.learnedWordCount()
+    }
+
+    Preference(
+        title = stringRes(R.string.pref__suggestion__forget_learned__label),
+        summary = stringRes(R.string.pref__suggestion__forget_learned__summary, "count" to count),
+        onClick = { isAsking = true },
+    )
+
+    if (isAsking) {
+        JetPrefAlertDialog(
+            title = stringRes(R.string.pref__suggestion__forget_learned__label),
+            confirmLabel = stringRes(R.string.action__delete),
+            dismissLabel = stringRes(R.string.action__cancel),
+            onDismiss = { isAsking = false },
+            onConfirm = {
+                isAsking = false
+                scope.launch {
+                    nlpManager.forgetLearnedWords()
+                    count = nlpManager.learnedWordCount()
+                }
+            },
+        ) {
+            Text(stringRes(R.string.pref__suggestion__forget_learned__question))
         }
     }
 }

@@ -152,7 +152,7 @@ public final class Scoreboard {
         final boolean update = args.length > 3 && args[3].equals("--update");
         final File dir = new File(args[0]).getParentFile();
         engine = SuggestionEngine.open(new File(args[0]), new File(dir, "hinglish.dict"),
-                new File(dir, "hinglish_spellings.dict"), new File(dir, "names.dict"), Locale.ENGLISH);
+                new File(dir, "hinglish_spellings.dict"), new File(dir, "names.dict"), new File(dir, "next_words.bin"), Locale.ENGLISH);
         if (engine == null) {
             System.out.println("FAIL could not open the engine or " + args[0] + ": " + SuggestionEngine.getNativeLoadError());
             System.exit(1);
@@ -178,6 +178,19 @@ public final class Scoreboard {
             if (!known) {
                 unknown.add(word);
             }
+        }
+        // Learns every second sentence and scores the others, so learning can't break without anybody noticing.
+        for (final String language : new String[] {"English", "Hinglish"}) {
+            final List<String> all = lines(data.resolve(language.toLowerCase(Locale.ROOT) + "-sentences.txt"));
+            final List<String> tested = new ArrayList<>();
+            for (int i = 0; i < all.size(); i++) {
+                if (i % 2 == 0) {
+                    tested.add(all.get(i));
+                } else {
+                    engine.learn(all.get(i), 0, true);
+                }
+            }
+            scoreText(language + " after learning", tested);
         }
         engine.close();
 

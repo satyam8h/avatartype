@@ -1,6 +1,6 @@
 # Avatartype privacy policy (DRAFT)
 
-Last updated: 6 December 2026.
+Last updated: 23 December 2026.
 Status: draft for the dev builds. It must be checked against the actual release build and
 hosted at a public address before Avatartype goes on the Play Store.
 
@@ -15,6 +15,11 @@ Avatartype does not have internet access. What you type stays on your phone.
   merged manifest of the release APK must not contain `android.permission.INTERNET`.)
 - **What is stored on your phone:** your settings, themes, your personal dictionary and,
   if you turn it on, your clipboard history. All of it is kept in the app's private storage.
+- **Learning:** Avatartype remembers new words and how often you use a word after another one, so
+  that its suggestions fit you. It keeps counts, never your sentences. It doesn't learn in password
+  and number fields, in fields that ask for no learning, in incognito mode or from pasted text. What it
+  has learned is not part of any backup. Hold a suggestion to remove one word, or use
+  Settings > Typing to switch learning off or delete everything.
 - **Android backup:** if your phone's backup is turned on, Android may back up Avatartype's
   settings, themes and personal dictionary to your Google account. Clipboard history is not
   part of that backup. (To verify on Android 12 and newer before release.)

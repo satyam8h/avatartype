@@ -19,7 +19,15 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
   first draw gave 88.7% before the spelling rules). The exam is about alarms, weather, music and messages, so the
   owner's own chats are still the real test.
 - English cost of 2A: 0.1 to 0.4 points on the scoreboard, 0.4 to 0.6 on 150 unseen sentences, mostly at the start of
-  a sentence, where the language isn't known yet ("tere" or "there"?). 2B should win it back by learning the owner's mix.
+  a sentence, where the language isn't known yet ("tere" or "there"?). Won back by 2B.
+- Stage 2B built, not yet confirmed on the owner's phone: next-word suggestions from day one (`next_words.bin`), and the
+  keyboard learns new words, word pairs, capitals, preferred spellings (nhi or nahi) and the owner's mix of languages.
+  Counts only, on the phone only, not in backups. Holding a suggestion removes the word; Settings > Typing can switch
+  learning off and delete everything. Unseen human Hinglish sentences: right next word among three 0 to 38%, first
+  suggestion fixes a typo 56 to 62%, taps saved 20 to 38%; the same for English: 0 to 18%, 72 to 74%, 26 to 35%. Those
+  sentences are orders to an assistant, so real chats will differ.
+- Fixed with 2B: after a phone restart suggestions could stay off if the keyboard was started before the first unlock.
+- Before a release NOTICE must be shown in the app (the next-word data is CC BY 4.0 and needs a visible credit).
 - Next: Typing Lab results from the owner's phone, 0B build against 1A build. The gate decides if 1A is done.
 - Fixed with 1A: the Enter key kept the previous field's icon.
 
@@ -34,7 +42,7 @@ Each phase ends when its gate passes on the owner's phone (Snapdragon 695, 120 H
 | 1A 🔨 | Draw all keys on one surface; handle touches directly, no queue or `runBlocking` | 95% of taps show on the next frame (8.3 ms); no dropped letters |
 | 1B 🔨 | Key bubble, vibration, sound, emoji and opening polish | |
 | 2A 🔨 | Hinglish dictionary with spelling variants; modern words, names, places | 90% of a fresh 300-word Hinglish list recognised |
-| 2B | Learn words and word pairs on the phone; next-word suggestions | |
+| 2B 🔨 | Learn words and word pairs on the phone; next-word suggestions | |
 | 2C | Suggestion bar behaviour | |
 | 3A | Real tap positions, autocorrect on space, undo with backspace | Under 1 wrong correction per 100 correct words, English and Hinglish |
 | 3B | Tuning from real typing | |
@@ -159,7 +167,7 @@ No internet permission means large models must ship with the app, or come in som
 
 ## Rules for every change
 
-- No GPL code. Apache-2.0, MIT and BSD only.
+- No GPL code. Apache-2.0, MIT and BSD only. (Training data may also be CC BY, with credit.)
 - No internet permission without an explicit decision.
 - Every change builds green on GitHub Actions before you test it on your phone.
 - Changed FlorisBoard files get a "Modified by Avatartype" line.
@@ -175,4 +183,4 @@ No internet permission means large models must ship with the app, or come in som
 
 1. Owner: run the Typing Lab on the 0B build, then on the 1B build (it contains 1A), and send both results. Type a few real Hinglish chats and note words that
    get a wrong first suggestion.
-2. Next session: write both above. If 95% of taps show on the next frame, phase 1 is done. Then stage 2B.
+2. Next session: write both above. If 95% of taps show on the next frame, phase 1 is done. Then stage 2C.

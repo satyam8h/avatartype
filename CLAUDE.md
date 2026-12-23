@@ -74,8 +74,12 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
   `com.avatartype.latinime.SuggestionEngine` is the API the app uses
   (`ime/nlp/latin/LatinLanguageProvider.kt`).
 - Dictionaries: English (AOSP version 54), Hinglish, further Hinglish spellings, names; see `docs/dictionaries.md`.
-  Change the lists in `tools/hinglish`, run `build.py`, commit both. None has word-pair data, so next-word prediction
-  needs another source (e.g. learning from the user).
+  Change the lists in `tools/hinglish`, run `build.py`, commit both. Word pairs are in
+  `next_words.bin` (`tools/nextword/build.py`, needs three datasets, so CI can't rebuild it).
+- What the user types is learned by `PersonalWords`; `TypedText` decides what counts as typed. Learn only finished text,
+  never in private fields, and keep counts only, never sentences. The file stays in `no_backup`. Changing its format
+  needs a reader for the old one. `LearnTest.java` holds these rules.
+- Nothing in the app may read dictionaries or learned words before the first unlock after a restart (direct boot).
 - `tools/hinglish/exam.py` is the 2A gate. Never add the words it missed one by one: fix the cause, then draw new words.
 - Test engine or glue changes on the desktop first, it takes seconds instead of a 10-minute CI
   build: `tools/latinime-hosttest/run.sh`.

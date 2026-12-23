@@ -9,18 +9,22 @@ import com.android.inputmethod.latin.BinaryDictionary;
 import com.android.inputmethod.latin.utils.JniUtils;
 
 import java.io.File;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
  * Word suggestions, next-word predictions and spell checks from the AOSP LatinIME engine and
  * read-only dictionaries: English, and optionally Hinglish and names. All of them are asked for every
  * word, so English and Hinglish can be mixed without switching the language. The words in front of the
- * typed word decide which language gets the benefit of the doubt.
+ * typed word decide which language gets the benefit of the doubt. On top of that come the user's own words and
+ * habits, see {@link PersonalWords}.
  * Thread-safe; all native calls are serialized.
  *
  * Pure Java on purpose (no Android APIs), so it can be tested on a desktop JVM.
@@ -95,6 +99,27 @@ public final class SuggestionEngine {
     static int sHinglishExactInEnglish = 1_600_000;
     /** Names are shown when they fit well, but a normal word is more likely. */
     static int sNameGuess = 150_000;
+    /** A correction that scores more than this means that an unknown word is probably a slip. */
+    static int sLikelyTypoScore = 250_000;
+
+    // How much context and habit move a suggestion, in the same points; chosen with tools/scoreboard.
+    /** Points for a word that is e times (2.7 times) likelier at this place. */
+    static int sContextPoints = 60_000;
+    /** Words less likely than this at this place get no points. */
+    static double sUnlikely = 0.0002;
+    /** How much of a word's general frequency is taken off its context points, 0 to 1. */
+    static double sCommonDiscount = 0.5;
+    /** Points for each e-fold of times the user has typed the word. */
+    static int sHabitPoints = 40_000;
+    /** Points for a word that starts with the typed letters and is likely here, before the points for the context. */
+    static int sLikelyCompletion = 300_000;
+    /** Points for a word that continues the typed letters instead of changing them. */
+    static int sContinuesTyped = 130_000;
+    /** How many typed words the starter data is worth against the user's own habit after one and after two words. */
+    static double sPairWeight = 10;
+    static double sTripleWeight = 3;
+    /** Next words less likely than this aren't worth showing. */
+    static double sLeastLikelyShown = 0.004;
 
     private enum Language { ENGLISH, HINGLISH, UNKNOWN }
 
@@ -105,24 +130,52 @@ public final class SuggestionEngine {
     private final BinaryDictionary mHinglishSpellings;
     /** Names, places, apps and modern words. Null if not available. */
     private final BinaryDictionary mNames;
+    /** Null if not available. */
+    private final StarterPairs mStarterPairs;
+    private PersonalWords mPersonal = new PersonalWords();
+    /** The learned words that are in no other dictionary, so they are completed and corrected like all others. */
+    private BinaryDictionary mLearned;
+    /** Usual spelling of a Hinglish word -> the one this user prefers. */
+    private final Map<String, String> mPreferredSpellings = new HashMap<>();
+    /** The text the values below belong to; null if they have to be worked out again. */
+    private String mContextText = null;
+    private Language mContextLanguage = Language.UNKNOWN;
+    /** How likely the word at the current place is a Hinglish one, 0 to 1. */
+    private double mContextHinglish = 0;
+    /** Likely words at the current place, in lower case, with their probability. */
+    private Map<String, Double> mLikelyWords = Collections.emptyMap();
+
+    /** How much of what the user types is Hinglish, 0 to 1. 0.5 as long as nothing is known. */
+    private double mHinglishHabit = 0.5;
+    private double mHinglishTyped = 0;
+    private double mEnglishTyped = 0;
+
     private final ProximityInfo mProximityInfo;
     private final Locale mLocale;
     private boolean mClosed = false;
     private volatile boolean mIsHinglishEnabled = true;
 
     private SuggestionEngine(final BinaryDictionary dictionary, final BinaryDictionary hinglish,
-            final BinaryDictionary hinglishSpellings, final BinaryDictionary names, final ProximityInfo proximityInfo, final Locale locale) {
+            final BinaryDictionary hinglishSpellings, final BinaryDictionary names, final StarterPairs starterPairs,
+            final ProximityInfo proximityInfo, final Locale locale) {
         mDictionary = dictionary;
         mHinglish = hinglish;
         mHinglishSpellings = hinglishSpellings;
         mNames = names;
+        mStarterPairs = starterPairs;
         mProximityInfo = proximityInfo;
         mLocale = locale;
+        rebuildLearned();
     }
 
     /** Turns Hinglish words on or off. Costs nothing, so it can be set before every request. */
     public void setHinglishEnabled(final boolean isEnabled) {
-        mIsHinglishEnabled = isEnabled;
+        if (mIsHinglishEnabled != isEnabled) {
+            synchronized (this) {
+                mIsHinglishEnabled = isEnabled;
+                mContextText = null;
+            }
+        }
     }
 
     /** Whether the native engine library could be loaded. */
@@ -139,7 +192,7 @@ public final class SuggestionEngine {
      * available or the file can't be read.
      */
     public static SuggestionEngine open(final File dictFile, final Locale locale) {
-        return open(dictFile, null, null, null, locale);
+        return open(dictFile, null, null, null, null, locale);
     }
 
     /**
@@ -147,7 +200,7 @@ public final class SuggestionEngine {
      * can't be read is left out, the rest keeps working.
      */
     public static SuggestionEngine open(final File dictFile, final File hinglishFile,
-            final File hinglishSpellingsFile, final File namesFile, final Locale locale) {
+            final File hinglishSpellingsFile, final File namesFile, final File nextWordsFile, final Locale locale) {
         final BinaryDictionary dictionary = openDictionary(dictFile, locale);
         if (dictionary == null) {
             return null;
@@ -158,7 +211,8 @@ public final class SuggestionEngine {
             return null;
         }
         return new SuggestionEngine(dictionary, openDictionary(hinglishFile, locale),
-                openDictionary(hinglishSpellingsFile, locale), openDictionary(namesFile, locale), proximityInfo, locale);
+                openDictionary(hinglishSpellingsFile, locale), openDictionary(namesFile, locale),
+                StarterPairs.open(nextWordsFile), proximityInfo, locale);
     }
 
     private static BinaryDictionary openDictionary(final File file, final Locale locale) {
@@ -174,7 +228,7 @@ public final class SuggestionEngine {
         }
         mClosed = true;
         mDictionary.close();
-        for (final BinaryDictionary dictionary : new BinaryDictionary[] {mHinglish, mHinglishSpellings, mNames}) {
+        for (final BinaryDictionary dictionary : new BinaryDictionary[] {mHinglish, mHinglishSpellings, mNames, mLearned}) {
             if (dictionary != null) {
                 dictionary.close();
             }
@@ -187,8 +241,316 @@ public final class SuggestionEngine {
         if (mClosed || word == null || word.isEmpty()) {
             return false;
         }
+        return isInDictionaries(word) || isLearned(TextWords.key(word));
+    }
+
+    private boolean isInDictionaries(final String word) {
         return isIn(mDictionary, word) || isIn(mNames, word) || mIsHinglishEnabled
                 && (isIn(mHinglish, word) || isIn(mHinglishSpellings, word)) || isNameWithoutCapital(word);
+    }
+
+    private boolean isLearned(final String key) {
+        final PersonalWords.Entry entry = mPersonal.get(key);
+        return entry != null && mPersonal.isLearned(entry);
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Learning
+    // ---------------------------------------------------------------------------------------
+
+    /**
+     * Reads what was learned earlier. Returns false if the file is damaged; the caller should then move it away,
+     * learning starts again from nothing.
+     */
+    public synchronized boolean loadLearned(final File file) {
+        PersonalWords loaded = new PersonalWords();
+        boolean isGood = true;
+        if (file.isFile()) {
+            try {
+                loaded = PersonalWords.read(file);
+            } catch (IOException e) {
+                isGood = false;
+            }
+        }
+        mPersonal = loaded;
+        resetHinglishHabit();
+        mPreferredSpellings.clear();
+        for (final Map.Entry<String, PersonalWords.Entry> e : mPersonal.words().entrySet()) {
+            e.getValue().isNew = !isInDictionaries(e.getKey());
+            updateHinglishHabit(languageOf(e.getKey()), Math.min(20, mPersonal.timesTyped(e.getKey())));
+            updatePreferredSpelling(e.getKey());
+        }
+        rebuildLearned();
+        return isGood;
+    }
+
+    /** The content for {@link #saveLearned}, or null if nothing changed since the last call. */
+    public synchronized String takeLearnedChanges() {
+        return mPersonal.takeChanges();
+    }
+
+    public static void saveLearned(final File file, final String content) throws IOException {
+        PersonalWords.write(file, content);
+    }
+
+    /** Learns the words of [text] that begin at [from] or later. See {@link TypedText.Learner}. */
+    public synchronized void learn(final String text, final int from, final boolean isFromStart) {
+        if (mClosed) {
+            return;
+        }
+        for (final TextWords.Word word : new TextWords(text, isFromStart).words) {
+            if (word.start < from) {
+                continue;
+            }
+            final String key = TextWords.key(word.text);
+            final boolean isNew = !isInDictionaries(word.text);
+            if (isNew && !isWorthLearning(key)) {
+                continue;
+            }
+            final boolean isFirst = mPersonal.learn(word, usualForm(key));
+            final PersonalWords.Entry entry = mPersonal.get(key);
+            entry.isNew = isNew;
+            updateHinglishHabit(isNew ? null : languageOf(key), 1);
+            if (isNew) {
+                if (isFirst) {
+                    entry.isLikelyTypo = isLikelyTypo(word.text);
+                }
+                addToLearned(entry);
+            }
+            updatePreferredSpelling(key);
+        }
+        if (mPersonal.trim()) {
+            rebuildLearned();
+        }
+        mContextText = null;
+    }
+
+    /** No single letters, and no "haaaaan" or "hahahaha", which are never written the same way twice. */
+    private static boolean isWorthLearning(final String key) {
+        if (key.length() < 2) {
+            return false;
+        }
+        for (int i = 2; i < key.length(); i++) {
+            if (key.charAt(i) == key.charAt(i - 1) && key.charAt(i) == key.charAt(i - 2)
+                    || i >= 5 && key.regionMatches(i - 1, key, i - 3, 2) && key.regionMatches(i - 3, key, i - 5, 2)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Whether the engine is so sure of another word that this is more likely a slip than a new word. */
+    private boolean isLikelyTypo(final String word) {
+        for (final Candidate candidate : query(word, "", 1, false, false).candidates) {
+            return candidate.score > sLikelyTypoScore && candidate.word.length() >= word.length() - 1
+                    && candidate.word.length() <= word.length() + 1 && candidate.word.indexOf(' ') < 0;
+        }
+        return false;
+    }
+
+    /** How dictionaries write the word, or null if they don't know better than lower case. */
+    private String usualForm(final String key) {
+        final String form = mStarterPairs == null ? null : mStarterPairs.form(key);
+        if (form != null) {
+            return form;
+        }
+        if (mDictionary.getProbability(key) == BinaryDictionary.NOT_A_PROBABILITY && key.length() > 1) {
+            final String capital = capitalize(key);
+            if (mDictionary.getProbability(capital) != BinaryDictionary.NOT_A_PROBABILITY
+                    || mNames != null && mNames.getProbability(capital) != BinaryDictionary.NOT_A_PROBABILITY) {
+                return capital;
+            }
+        }
+        return null;
+    }
+
+    private void updatePreferredSpelling(final String key) {
+        final String usual = mStarterPairs == null ? key : mStarterPairs.usualSpelling(key);
+        if (usual.equals(key)) {
+            final String preferred = mPreferredSpellings.get(key);
+            if (preferred != null && mPersonal.timesTyped(preferred) <= mPersonal.timesTyped(key)) {
+                mPreferredSpellings.remove(key);
+            }
+            return;
+        }
+        final String rival = mPreferredSpellings.getOrDefault(usual, usual);
+        final double times = mPersonal.timesTyped(key);
+        if (times >= 2.5 && times > mPersonal.timesTyped(rival) && !mPersonal.isBlocked(key)) {
+            mPreferredSpellings.put(usual, key);
+        }
+    }
+
+    /** Counts which language the user's own words are from. Words of both languages say nothing. */
+    private void updateHinglishHabit(final Boolean isHinglish, final double times) {
+        if (isHinglish == null) {
+            return;
+        }
+        final double fading = Math.pow(0.998, times); // Looks back over about 500 such words.
+        mHinglishTyped = mHinglishTyped * fading + (isHinglish ? times : 0);
+        mEnglishTyped = mEnglishTyped * fading + (isHinglish ? 0 : times);
+        // As if 20 words of each had been typed, so that the first message doesn't decide.
+        mHinglishHabit = (mHinglishTyped + 20) / (mHinglishTyped + mEnglishTyped + 40);
+    }
+
+    private void resetHinglishHabit() {
+        mHinglishTyped = 0;
+        mEnglishTyped = 0;
+        mHinglishHabit = 0.5;
+    }
+
+    /** True for a Hinglish word, false for an English one, null for one that could be either. */
+    private Boolean languageOf(final String key) {
+        if (mHinglish == null) {
+            return null;
+        }
+        final int english = mDictionary.getProbability(key);
+        final boolean isHinglish = isIn(mHinglish, key) || isIn(mHinglishSpellings, key);
+        if (isHinglish && english < 100) {
+            return true;
+        }
+        return !isHinglish && english >= 100 ? false : null;
+    }
+
+    private void addToLearned(final PersonalWords.Entry entry) {
+        if (mLearned == null || !mPersonal.isLearned(entry)) {
+            return;
+        }
+        final double times = mPersonal.timesTyped(TextWords.key(entry.form));
+        final int strength = (int) Math.min(200, 130 + 15 * Math.log(1 + times));
+        mLearned.addWord(entry.form, strength, false);
+    }
+
+    private void rebuildLearned() {
+        if (mLearned != null) {
+            mLearned.close();
+        }
+        mLearned = isNativeAvailable() ? BinaryDictionary.createInMemory(mLocale.toString()) : null;
+        for (final PersonalWords.Entry entry : mPersonal.words().values()) {
+            if (entry.isNew) {
+                addToLearned(entry);
+            }
+        }
+        mContextText = null;
+    }
+
+    /** Takes a word out of the suggestions for good (until it is typed in full a few times) and forgets it. */
+    public synchronized void removeWord(final String word) {
+        final String key = TextWords.key(word);
+        mPersonal.block(key);
+        mPreferredSpellings.values().remove(key);
+        rebuildLearned();
+    }
+
+    /** Forgets everything that was learned, removed words included. */
+    public synchronized void clearLearned() {
+        mPersonal.clear();
+        mPreferredSpellings.clear();
+        resetHinglishHabit();
+        rebuildLearned();
+    }
+
+    /** How many different words are remembered. */
+    public synchronized int learnedWordCount() {
+        return mPersonal.words().size();
+    }
+
+    private boolean isPossiblyOffensive(final String key) {
+        return mDictionary.isPossiblyOffensive(key) || mHinglish != null && mHinglish.isPossiblyOffensive(key)
+                || mHinglishSpellings != null && mHinglishSpellings.isPossiblyOffensive(key);
+    }
+
+    /** Works out the language and the likely words for the place after [textBefore]. */
+    private void updateContext(final String textBefore) {
+        final String text = textBefore == null ? "" : textBefore;
+        if (text.equals(mContextText)) {
+            return;
+        }
+        mContextLanguage = guessLanguage(text);
+        final int from = Math.max(0, text.length() - CONTEXT_LOOKBEHIND);
+        final TextWords.Context context = new TextWords(text.substring(from), from == 0).end;
+        final Map<String, Double> likely = new HashMap<>();
+        if (mStarterPairs != null) {
+            final double hinglish = mIsHinglishEnabled ? hinglishShare(context) : 0;
+            mContextHinglish = hinglish;
+            mStarterPairs.addTo(likely, StarterPairs.ENGLISH, context, 1 - hinglish);
+            mStarterPairs.addTo(likely, StarterPairs.HINGLISH, context, hinglish);
+            if (!mIsHinglishEnabled) {
+                likely.keySet().removeIf(mStarterPairs::isOnlyHinglish);
+            }
+        }
+        mPersonal.mixInto(likely, context, sPairWeight, sTripleWeight);
+        for (final Map.Entry<String, String> spelling : mPreferredSpellings.entrySet()) {
+            final Double p = likely.remove(spelling.getKey());
+            if (p != null) {
+                likely.merge(spelling.getValue(), p, Double::sum);
+            }
+        }
+        likely.keySet().removeIf(mPersonal::isBlocked);
+        mLikelyWords = likely;
+        mContextText = text;
+    }
+
+    /** How likely the next word is a Hinglish one, 0 to 1. */
+    private double hinglishShare(final TextWords.Context context) {
+        // Before the first clear word, "main" or "to" can still be told apart by how common they are in each language.
+        double odds = mContextLanguage == Language.HINGLISH ? 9 : mContextLanguage == Language.ENGLISH ? 0.03
+                : Math.max(0.1, Math.min(10, mHinglishHabit / (1 - mHinglishHabit)));
+        final double most = mContextLanguage == Language.UNKNOWN ? 30 : 3;
+        for (final String word : new String[] {context.previous, context.beforePrevious}) {
+            if (word != null && !word.isEmpty()) {
+                final double english = mStarterPairs.howCommon(word, StarterPairs.ENGLISH);
+                final double hinglish = mStarterPairs.howCommon(word, StarterPairs.HINGLISH);
+                if (english > 0 && hinglish > 0) {
+                    odds *= Math.max(1 / most, Math.min(most, hinglish / english));
+                }
+            }
+        }
+        return odds / (1 + odds);
+    }
+
+    /** Points for a word that fits the words before it, and for one the user types often. */
+    private int contextAndHabitPoints(final String key) {
+        final Double p = mLikelyWords.get(key);
+        double points = 0;
+        if (p != null && p > sUnlikely) {
+            // The engine's score already counts how common a word is, so that part is taken off again.
+            final double common = mStarterPairs == null ? 0 : mContextHinglish * mStarterPairs.howCommon(key, StarterPairs.HINGLISH)
+                    + (1 - mContextHinglish) * mStarterPairs.howCommon(key, StarterPairs.ENGLISH);
+            points = Math.max(0, sContextPoints * (Math.log(p / sUnlikely) - sCommonDiscount * Math.log(Math.max(1, common / sUnlikely))));
+        }
+        points += sHabitPoints * Math.log(1 + Math.min(1000, mPersonal.timesTyped(key)));
+        return (int) points;
+    }
+
+    /** How a word is written in the suggestions: the user's way, else the usual way. */
+    private String formOf(final String key) {
+        final PersonalWords.Entry entry = mPersonal.get(key);
+        if (entry != null && entry.formVotes > 1) {
+            return entry.form;
+        }
+        final String usual = usualForm(key);
+        return usual != null ? usual : entry != null ? entry.form : key;
+    }
+
+    private Suggestions predict(final int maxResults, final boolean blockOffensive, final boolean isStartOfSentence) {
+        final List<Map.Entry<String, Double>> likely = new ArrayList<>(mLikelyWords.entrySet());
+        likely.sort((a, b) -> {
+            final int order = Double.compare(b.getValue(), a.getValue());
+            return order != 0 ? order : a.getKey().compareTo(b.getKey());
+        });
+        final List<Candidate> candidates = new ArrayList<>();
+        for (final Map.Entry<String, Double> e : likely) {
+            if (candidates.size() >= maxResults || e.getValue() < sLeastLikelyShown) {
+                break;
+            }
+            if (blockOffensive && isPossiblyOffensive(e.getKey())) {
+                continue;
+            }
+            final String form = formOf(e.getKey());
+            candidates.add(new Candidate(isStartOfSentence ? capitalize(form) : form,
+                    (int) (1_000_000 * e.getValue()), BinaryDictionary.KIND_PREDICTION));
+        }
+        return new Suggestions("", false, candidates, 0);
     }
 
     /** Whether the dictionary has the word, as typed or in lower case. */
@@ -272,12 +634,14 @@ public final class SuggestionEngine {
                 true /* useFullEditDistance */);
     }
 
-    private static int hinglishPenalty(final Language language, final boolean isExact) {
+    private int hinglishPenalty(final Language language, final boolean isExact) {
         switch (language) {
             case ENGLISH:
                 return isExact ? sHinglishExactInEnglish : sHinglishGuessInEnglish;
             case UNKNOWN:
-                return isExact ? 0 : sHinglishGuessWhenUnknown;
+                // Somebody who mostly writes English gets English first, and the other way round.
+                return isExact ? 0 : (int) (sHinglishGuessWhenUnknown + (0.5 - mHinglishHabit) * 2
+                        * (mHinglishHabit < 0.5 ? sHinglishGuessInEnglish - sHinglishGuessWhenUnknown : sHinglishGuessWhenUnknown));
             default:
                 return 0;
         }
@@ -287,7 +651,7 @@ public final class SuggestionEngine {
             final int maxResults, final boolean blockOffensive,
             final boolean useFullEditDistance) {
         final String typedWord = stripTrailingSingleQuotes(rawTypedWord == null ? "" : rawTypedWord);
-        if (mClosed || maxResults <= 0) {
+        if (mClosed || maxResults <= 0 || typedWord.isEmpty() && rawTypedWord != null && !rawTypedWord.isEmpty()) {
             return Suggestions.empty(typedWord);
         }
         final int[] codePoints = typedWord.codePoints().toArray();
@@ -296,6 +660,10 @@ public final class SuggestionEngine {
         }
         final String[] prevWords = parsePrevWords(textBeforeWord);
         final boolean isBeginningOfSentence = prevWords.length > 0 && prevWords[0].isEmpty();
+        updateContext(textBeforeWord);
+        if (codePoints.length == 0) {
+            return predict(maxResults, blockOffensive, isBeginningOfSentence);
+        }
 
         // Typing without real touch points: use the centre of the letter's QWERTY key, so the
         // engine still knows which keys are neighbours.
@@ -308,12 +676,12 @@ public final class SuggestionEngine {
             ys[i] = key != null ? key.centerY() : BinaryDictionary.NOT_A_COORDINATE;
         }
 
-        final Language language = guessLanguage(textBeforeWord);
+        final Language language = mContextLanguage;
+        final String lowerTypedWord = typedWord.toLowerCase(mLocale);
         final List<BinaryDictionary.Result> results = new ArrayList<>();
         BinaryDictionary.Results best = null;
-        for (final BinaryDictionary dictionary : new BinaryDictionary[] {mDictionary, mHinglish, mNames}) {
-            if (dictionary == null || dictionary == mHinglish && !mIsHinglishEnabled
-                    || dictionary != mDictionary && codePoints.length == 0) {
+        for (final BinaryDictionary dictionary : new BinaryDictionary[] {mDictionary, mHinglish, mNames, mLearned}) {
+            if (dictionary == null || dictionary == mHinglish && !mIsHinglishEnabled) {
                 continue;
             }
             final BinaryDictionary.Results found = dictionary.getSuggestions(codePoints, xs, ys,
@@ -324,8 +692,15 @@ public final class SuggestionEngine {
                 final int penalty = dictionary == mDictionary
                         ? (language == Language.HINGLISH && !isExact ? sEnglishGuessInHinglish : 0)
                         : dictionary == mNames ? (isExact ? 0 : sNameGuess)
+                        : dictionary == mLearned ? 0
                         : hinglishPenalty(language, isExact);
-                results.add(new BinaryDictionary.Result(result.word, result.score - penalty,
+                final String key = TextWords.key(result.word);
+                if (mPersonal.isBlocked(key) && !key.equals(lowerTypedWord)) {
+                    continue;
+                }
+                results.add(new BinaryDictionary.Result(result.word,
+                        result.score - penalty + contextAndHabitPoints(key)
+                                + (key.length() > lowerTypedWord.length() && key.startsWith(lowerTypedWord) ? sContinuesTyped : 0),
                         result.kindAndFlags));
             }
             if (best == null || !found.results.isEmpty() && (best.results.isEmpty()
@@ -333,8 +708,15 @@ public final class SuggestionEngine {
                 best = found;
             }
         }
-        final String lowerTypedWord = typedWord.toLowerCase(mLocale);
-        if (mHinglishSpellings != null && mIsHinglishEnabled && !typedWord.isEmpty() && mHinglishSpellings.getProbability(lowerTypedWord)
+        for (final Map.Entry<String, Double> e : mLikelyWords.entrySet()) {
+            final String key = e.getKey();
+            if (key.length() > lowerTypedWord.length() && key.startsWith(lowerTypedWord)
+                    && e.getValue() > sLeastLikelyShown && !(blockOffensive && isPossiblyOffensive(key))) {
+                results.add(new BinaryDictionary.Result(formOf(key),
+                        sLikelyCompletion + sContinuesTyped + contextAndHabitPoints(key), BinaryDictionary.KIND_COMPLETION));
+            }
+        }
+        if (mHinglishSpellings != null && mIsHinglishEnabled && mHinglishSpellings.getProbability(lowerTypedWord)
                 != BinaryDictionary.NOT_A_PROBABILITY) {
             results.add(new BinaryDictionary.Result(lowerTypedWord,
                     EXACT_SCORE - hinglishPenalty(language, true),
@@ -342,9 +724,7 @@ public final class SuggestionEngine {
         }
         results.sort((a, b) -> Integer.compare(b.score, a.score));
 
-        final CapsMode capsMode = typedWord.isEmpty()
-                ? (isBeginningOfSentence ? CapsMode.FIRST_LETTER : CapsMode.NONE)
-                : getCapsMode(typedWord);
+        final CapsMode capsMode = getCapsMode(typedWord);
         final Set<String> seen = new LinkedHashSet<>();
         final List<Candidate> candidates = new ArrayList<>();
         for (final BinaryDictionary.Result result : results) {
@@ -366,7 +746,7 @@ public final class SuggestionEngine {
             }
             candidates.add(new Candidate(word, result.score, result.kindAndFlags));
         }
-        final boolean typedValid = !typedWord.isEmpty() && isValidWord(typedWord);
+        final boolean typedValid = isValidWord(typedWord);
         return new Suggestions(typedWord, typedValid, candidates,
                 best.autoCommitFirstWordConfidence);
     }
@@ -505,17 +885,18 @@ public final class SuggestionEngine {
         switch (mode) {
             case ALL:
                 return word.toUpperCase(mLocale);
-            case FIRST_LETTER: {
-                if (word.isEmpty()) {
-                    return word;
-                }
-                final int first = word.codePointAt(0);
-                final int firstLen = Character.charCount(first);
-                return new String(Character.toChars(Character.toTitleCase(first)))
-                        + word.substring(firstLen);
-            }
+            case FIRST_LETTER:
+                return capitalize(word);
             default:
                 return word;
         }
+    }
+
+    private static String capitalize(final String word) {
+        if (word.isEmpty()) {
+            return word;
+        }
+        final int first = word.codePointAt(0);
+        return new String(Character.toChars(Character.toTitleCase(first))) + word.substring(Character.charCount(first));
     }
 }

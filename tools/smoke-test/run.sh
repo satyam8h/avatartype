@@ -5,7 +5,8 @@
 #   1. installs over the previous dev build and keeps a pinned clip
 #   2. the keyboard opens, types and suggests words without crashing
 #   3. a clip saved by an older database version survives the upgrade
-#   4. a database from a newer build is kept aside instead of deleted
+#   4. next words are suggested; a new word is learned, saved and can be removed again
+#   5. a database from a newer build is kept aside instead of deleted
 # Usage: run.sh OLD_APK NEW_APK OUT_DIR
 set -uo pipefail
 OLD=$1; NEW=$2; OUT=$3; mkdir -p "$OUT"
@@ -116,10 +117,10 @@ result=$(adb install -r "$NEW" | tail -1)
 [ "$result" = Success ] && ok "installs over the previous build" || fail "install over the previous build: $result"
 open_keyboard; shot new-keyboard; looks new
 text=$(field_text); echo "after pictures the field has: '$text'"
-type_keys "teh"; shot new-typed
-text=$(field_text); [ "${text,,}" = teh ] && ok "typing works" || fail "typed teh, field has '$text'"
+type_keys "recieve"; shot new-typed
+text=$(field_text); [ "${text,,}" = recieve ] && ok "typing works" || fail "typed recieve, field has '$text'"
 type_keys "%1"; shot new-suggestion
-text=$(field_text); [[ "${text,,}" =~ ^the\ ?$ ]] && ok "suggestion the works" || fail "tapped suggestion, field has '$text'"
+text=$(field_text); [[ "${text,,}" =~ ^receive\ ?$ ]] && ok "suggestion receive works" || fail "tapped suggestion, field has '$text'"
 open_keyboard; type_keys "lekin"; shot new-hinglish; type_keys "%1"
 text=$(field_text); [[ "${text,,}" =~ ^lekin\ ?$ ]] && ok "Hinglish word lekin stays lekin" || fail "tapped the first suggestion for lekin, field has '$text'"
 open_keyboard
@@ -133,6 +134,21 @@ for _ in 1 2 3; do measure "new build, profile compiled"; done
 [ "$(sql $DB "SELECT count(*) FROM clipboard_history WHERE text='keep me' AND isPinned=1;")" = 1 ] \
     && ok "pinned clip survived the update" || fail "pinned clip lost in the update"
 no_crash "update"
+
+echo "== Next word and learning"
+LEARNED=/data/data/$PKG/no_backup/learned/words.txt
+open_keyboard; type_keys "kya_kar_"; shot next-word; type_keys "%1"; shot next-word-picked
+text=$(field_text); [[ "${text,,}" =~ ^kya\ kar\ (raha|rahe|rahi)\ ?$ ]] && ok "next word: $text" || fail "no next word after kya kar, field has '$text'"
+type_keys "%1"; text=$(field_text)
+[[ "${text,,}" =~ ^kya\ kar\ rah[a-z]\ [a-z]+\ ?$ ]] && ok "second next word gets its space: $text" || fail "second next word, field has '$text'"
+open_keyboard; type_keys "zorvex_zorvex_"; open_keyboard; sleep 6
+[ -n "$(sh_ "grep zorvex $LEARNED")" ] && ok "new word learned and saved" || { fail "zorvex was not saved"; sh_ "ls -l ${LEARNED%/*}"; }
+sh_ am force-stop $PKG; open_keyboard; type_keys "zorve"; shot learned-word; type_keys "%1"
+text=$(field_text); [[ "${text,,}" =~ ^zorvex\ ?$ ]] && ok "new word is suggested after a restart" || fail "typed zorve, field has '$text'"
+open_keyboard; type_keys "zorve"; sh_ input swipe 170 1630 170 1630 1500; sleep 1; shot learned-removed; sleep 6
+[ -z "$(sh_ "grep -P '^[wp]\t.*zorvex' $LEARNED")" ] && ok "held suggestion is forgotten" || fail "zorvex is still in the file"
+sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/settings/typing -p $PKG > /dev/null; sleep 8; shot settings-typing
+no_crash "learning"
 
 echo "== Settings screen"
 sh_ am start -n $PKG/dev.patrickgold.florisboard.SettingsLauncherAlias > /dev/null; sleep 6; shot new-settings

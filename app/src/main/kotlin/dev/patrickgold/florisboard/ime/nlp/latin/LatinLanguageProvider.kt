@@ -4,7 +4,8 @@
  * Modified by Avatartype (2026): real word suggestions and spell checking from the AOSP LatinIME
  * engine with its English dictionary (replaces the empty placeholder and the demo spelling results);
  * timing hook for the Typing Lab;
- * Hinglish, names and modern words next to English.
+ * Hinglish, names and modern words next to English;
+ * next words, and learning from what the user types.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,8 +23,10 @@
 package dev.patrickgold.florisboard.ime.nlp.latin
 
 import android.content.Context
+import androidx.core.os.UserManagerCompat
 import com.avatartype.latinime.SuggestionEngine
 import dev.patrickgold.florisboard.BuildConfig
+import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.appContext
 import dev.patrickgold.florisboard.ime.core.Subtype
@@ -37,7 +40,11 @@ import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
 import dev.patrickgold.florisboard.lib.devtools.flogDebug
 import dev.patrickgold.florisboard.lib.devtools.flogError
 import dev.patrickgold.florisboard.lib.devtools.flogInfo
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -45,9 +52,12 @@ import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import org.florisboard.lib.android.readText
+import org.florisboard.lib.android.showShortToast
 import org.florisboard.lib.kotlin.guardedByLock
 import java.io.File
+import java.io.IOException
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicBoolean
 
 class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProvider {
     companion object {
@@ -58,11 +68,18 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         // Avatartype: the dictionaries ship in the APK assets and are copied out once per app build, because the
         // native engine memory-maps real files.
         private const val DictAssetDir = "ime/dict/latinime"
-        private const val EnglishDict = "main_en"
-        private const val HinglishDict = "hinglish"
-        private const val HinglishSpellingsDict = "hinglish_spellings"
-        private const val NamesDict = "names"
+        private const val EnglishDict = "main_en.dict"
+        private const val HinglishDict = "hinglish.dict"
+        private const val HinglishSpellingsDict = "hinglish_spellings.dict"
+        private const val NamesDict = "names.dict"
+        private const val NextWords = "next_words.bin"
         private const val DictDirName = "latinime"
+
+        // What was learned from the user. In noBackupFilesDir, so it never leaves the phone with a backup.
+        private const val LearnedDirName = "learned"
+        private const val LearnedFileName = "words.txt"
+        private const val DamagedFileName = "words-damaged.txt"
+        private const val SaveDelayMs = 3_000L
         private const val EngineLanguage = "en"
     }
 
@@ -76,6 +93,12 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     private val engineGuard = Mutex()
     private var engine: SuggestionEngine? = null
     private var engineLoadFailed = false
+
+    private val saveScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private val saveGuard = Mutex()
+    private val isSavePlanned = AtomicBoolean(false)
+    private val learnedFile: File
+        get() = File(File(appContext.noBackupFilesDir, LearnedDirName), LearnedFileName)
 
     override val providerId = ProviderId
 
@@ -109,6 +132,9 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
             val current = engine
             if (current != null || engineLoadFailed) {
                 current
+            } else if (!UserManagerCompat.isUserUnlocked(appContext)) {
+                // After a restart nothing can be read before the first unlock. Try again later.
+                null
             } else {
                 val opened = openEngine()
                 engine = opened
@@ -124,14 +150,18 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
                 flogError { "Suggestion engine library not available: ${SuggestionEngine.getNativeLoadError()}" }
                 return@withContext null
             }
-            val files = copyDictionaries(listOf(EnglishDict, HinglishDict, HinglishSpellingsDict, NamesDict))
+            val files = copyDictionaries(listOf(EnglishDict, HinglishDict, HinglishSpellingsDict, NamesDict, NextWords))
             val dictFile = files.getValue(EnglishDict)
             val opened = SuggestionEngine.open(
-                dictFile, files[HinglishDict], files[HinglishSpellingsDict], files[NamesDict], Locale.ENGLISH
+                dictFile, files[HinglishDict], files[HinglishSpellingsDict], files[NamesDict], files[NextWords], Locale.ENGLISH
             )
             if (opened == null) {
                 flogError { "Could not open dictionary ${dictFile.path}" }
             } else {
+                if (!opened.loadLearned(learnedFile)) {
+                    flogError { "The learned words can't be read, starting again" }
+                    learnedFile.renameTo(File(learnedFile.parentFile, DamagedFileName))
+                }
                 flogInfo { "Suggestion engine ready (${dictFile.length()} bytes dictionary)" }
             }
             opened
@@ -144,7 +174,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     private fun copyDictionaries(names: List<String>): Map<String, File> {
         val dir = File(appContext.noBackupFilesDir, DictDirName)
         dir.mkdirs()
-        val files = names.associateWith { File(dir, "$it-${BuildConfig.BUILD_COMMIT_HASH.take(10)}.dict") }
+        val files = names.associateWith { File(dir, "${BuildConfig.BUILD_COMMIT_HASH.take(10)}-$it") }
         // Remove the copies of older builds.
         dir.listFiles()?.forEach { file ->
             if (file !in files.values) {
@@ -154,7 +184,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         for ((name, target) in files) {
             if (target.isFile && target.length() > 0) continue
             val tmp = File(dir, "${target.name}.tmp")
-            appContext.assets.open("$DictAssetDir/$name.dict").use { input ->
+            appContext.assets.open("$DictAssetDir/$name").use { input ->
                 tmp.outputStream().use { output -> input.copyTo(output) }
             }
             check(tmp.renameTo(target)) { "Could not move dictionary $name into place" }
@@ -196,9 +226,15 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         isPrivateSession: Boolean,
     ): List<SuggestionCandidate> {
         val composing = content.composingText
-        // No next-word predictions yet: the AOSP main dictionary has no word-pair data.
         if (composing.isBlank()) {
-            return emptyList()
+            // Next words: after a space, or right after a picked suggestion, which brings its own space. An empty field
+            // shows none, so that the toolbar stays.
+            val last = content.textBeforeSelection.lastOrNull()
+            if (!content.selection.isCursorMode || content.textBeforeSelection.isBlank()
+                || last == null || !last.isWhitespace() && !last.isLetter()
+            ) {
+                return emptyList()
+            }
         }
         val engine = getEngine(subtype) ?: return emptyList()
         engine.setHinglishEnabled(prefs.suggestion.hinglishEnabled.get())
@@ -219,7 +255,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
                 confidence = (count - index).toDouble() / count,
                 // Autocorrect comes in a later step; for now suggestions are only shown.
                 isEligibleForAutoCommit = false,
-                isEligibleForUserRemoval = false,
+                isEligibleForUserRemoval = !candidate.word.contains(' '),
                 sourceProvider = this@LatinLanguageProvider,
             )
         }
@@ -234,8 +270,52 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     }
 
     override suspend fun removeSuggestion(subtype: Subtype, candidate: SuggestionCandidate): Boolean {
-        flogDebug { candidate.toString() }
-        return false
+        val engine = getEngine(subtype) ?: return false
+        engine.removeWord(candidate.text.toString())
+        planSave()
+        saveScope.launch {
+            appContext.showShortToast(R.string.suggestion__word_removed, "word" to candidate.text)
+        }
+        return true
+    }
+
+    override suspend fun learn(subtype: Subtype, text: String, from: Int, isFromStart: Boolean) {
+        val engine = getEngine(subtype) ?: return
+        engine.learn(text, from, isFromStart)
+        planSave()
+    }
+
+    /** Saves what was learned a moment later, together with whatever else is learned until then. */
+    private fun planSave() {
+        if (isSavePlanned.getAndSet(true)) return
+        saveScope.launch {
+            delay(SaveDelayMs)
+            isSavePlanned.set(false)
+            saveLearned()
+        }
+    }
+
+    private suspend fun saveLearned() = saveGuard.withLock {
+        val content = engineGuard.withLock { engine }?.takeLearnedChanges() ?: return@withLock
+        try {
+            learnedFile.parentFile?.mkdirs()
+            SuggestionEngine.saveLearned(learnedFile, content)
+        } catch (e: IOException) {
+            // The next change is saved together with everything that is known by then.
+            flogError { "Could not save the learned words: $e" }
+        }
+    }
+
+    suspend fun learnedWordCount(): Int {
+        return engineGuard.withLock { engine }?.learnedWordCount() ?: 0
+    }
+
+    suspend fun forgetLearnedWords() = withContext(Dispatchers.IO) {
+        saveGuard.withLock {
+            engineGuard.withLock { engine }?.clearLearned()
+            learnedFile.parentFile?.listFiles()?.forEach { it.delete() }
+        }
+        saveLearned()
     }
 
     override suspend fun getListOfWords(subtype: Subtype): List<String> {
@@ -247,6 +327,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     }
 
     override suspend fun destroy() {
+        saveLearned()
         engineGuard.withLock {
             engine?.close()
             engine = null

@@ -102,8 +102,10 @@ public final class HostTest {
         // English, Hinglish and names together
         final File dir = new File(args[0]).getParentFile();
         final SuggestionEngine mixed = SuggestionEngine.open(new File(args[0]), new File(dir, "hinglish.dict"),
-                new File(dir, "hinglish_spellings.dict"), new File(dir, "names.dict"), Locale.ENGLISH);
-        expect(mixed, "", "teh", "the", 1);
+                new File(dir, "hinglish_spellings.dict"), new File(dir, "names.dict"), new File(dir, "next_words.bin"), Locale.ENGLISH);
+        // On an empty line this could be "the" or "yeh" (t is next to y); LearnTest checks that habit decides.
+        expect(mixed, "", "teh", "the", 2);
+        expect(mixed, "I saw ", "teh", "the", 1);
         expect(mixed, "", "recieve", "receive", 1);
         expect(mixed, "", "lekin", "lekin", 1);
         expect(mixed, "mujhe ", "nahii", "nahii", 1);
@@ -123,7 +125,7 @@ public final class HostTest {
         expectEquals("isValidWord(krna), Hinglish off", false, mixed.isValidWord("krna"));
         expectEquals("lekin, Hinglish off", false, words(mixed.suggest("lekin", "", 8, true)).contains("lekin"));
         mixed.close();
-        final SuggestionEngine partial = SuggestionEngine.open(new File(args[0]), new File("missing"), null, null, Locale.ENGLISH);
+        final SuggestionEngine partial = SuggestionEngine.open(new File(args[0]), new File("missing"), null, null, null, Locale.ENGLISH);
         expect(partial, "", "teh", "the", 1);
         partial.close();
 

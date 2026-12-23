@@ -1,0 +1,140 @@
+# Copyright (C) 2026 The Avatartype authors. All rights reserved.
+# Everyday Hinglish chat phrases for next-word suggestions, written by hand for this project (not copied from chats or from
+# the scoreboard). "{a|b}" stands for several choices, "{a|}" for a word that can be left out. One sentence per line.
+{kya|aur kya|tu kya|tum kya|aap kya} kar {raha hai|rahe ho|rahi ho|rahe hain}
+{kya|kyun|kaise|kab|kahan} {hua|ho gaya|hoga|tha|hai} {yaar|bhai|}
+{kaise|kaisa|kaisi} {ho|hai} {aap|tum|tu|yaar|bhai|sab|}
+aur {bhai|yaar|bata|batao|sunao|sab} {kya haal hai|kaise ho|kya chal raha hai|sab theek|}
+kya {haal hai|chal raha hai|scene hai|plan hai|baat hai|matlab|bola|bol raha hai|bolun|karun|karna hai|karein|karoge|hua}
+main {theek|bilkul theek|badhiya|mast|ekdum mast} hoon {aap batao|tum batao|tu bata|}
+sab {theek|badhiya|mast|sahi|accha} {hai|chal raha hai|ho jayega|ho gaya}
+{main|hum} {abhi|kal|aaj|thodi der mein|shaam ko|baad mein|} {aa|ja|nikal|pahunch|kha|so|dekh|kar|bana|padh} {raha hoon|rahi hoon|rahe hain|raha tha}
+main {abhi|kal|shaam ko|baad mein|raat ko|subah} {aaunga|jaunga|karunga|bataunga|dekhunga|bhejunga|call karunga|baat karunga|aaungi|karungi|bataungi}
+main {ghar|office|college|school|market|bahar|gym|station} {ja raha hoon|pe hoon|mein hoon|se nikal gaya|pahunch gaya|aa gaya|ja rahi hoon}
+main {bhi|toh|nahi|hi} {aa raha hoon|ja raha hoon|aaunga|jaunga|karunga|janta|hoon|kar raha hoon}
+{mujhe|mujhko} {nahi pata|pata hai|pata nahi|lagta hai|laga|chahiye|samajh nahi aaya|yaad hai|yaad nahi|bhi chahiye|kya pata|bata dena|batao|bhejo|jaana hai|ghar jaana hai|kaam hai|kuch kaam hai|neend aa rahi hai|bhook lagi hai|call karna|bahut accha laga|bura laga|der ho gayi|der ho rahi hai}
+mujhe {tumse|aapse} {kuch|} baat karni hai
+mujhe ek baat {batani hai|bolni hai|puchni thi}
+{mera|meri|mere} {phone|ghar|kaam|exam|paper|man|dil|dimag|naam|number|bhai|dost|laptop|result|birthday} {hai|nahi hai|ho gaya|kharab ho gaya|band ho gaya}
+mera {phone|laptop|net|wifi} {nahi chal raha|kharab hai|band hai|slow hai|off ho gaya tha|silent pe tha}
+mera {man|mood} {nahi hai|nahi kar raha|kharab hai|ho raha hai|off hai}
+meri {baat suno|baat sun|baat ho gayi|help karo|help kar de|tabiyat theek nahi hai|tabiyat kharab hai|gaadi kharab ho gayi|class hai|class thi|train hai|mummy ne bola|behen ki shaadi hai|wajah se}
+mere {paas nahi hai|paas hai|paas time nahi hai|paas paise nahi hai|ghar aa ja|ghar aa jao|saath chal|saath chalo|liye|liye bhi le aana|bhai ki shaadi hai|papa ne bola|dost ka birthday hai|hisaab se|khayal se}
+{tu|tum|aap} {kahan|kab|kyun|kaise} {ho|hai|aa rahe ho|ja rahe ho|aaoge|jaoge|the|tha|gaye the}
+{tu|tum} {bhi|toh} {aa ja|aa jao|chal|chalo|bata|batao|kar le|kar lo|dekh le|pagal hai|pagal ho|bol raha tha|bol rahe the}
+tu {kahan hai|kab aa raha hai|kab aayega|kya kar raha hai|aa raha hai kya|chal raha hai kya|free hai kya|ghar pe hai kya|sahi bol raha hai|chinta mat kar|tension mat le|pagal hai kya|khana kha le|so ja|online aa}
+tum {kahan ho|kab aaoge|kab aa rahe ho|kya kar rahe ho|kaise ho|theek ho|ghar pe ho|free ho|aa rahe ho|chinta mat karo|tension mat lo|log kahan ho|log kab aaoge|bhi aa jao|sahi bol rahe ho|bahut acche ho}
+aap {kaise ho|kaise hain|kahan ho|kahan hain|kab aaoge|kab aa rahe hain|kya karte ho|kya kar rahe hain|theek ho|free ho kya|bata dijiye|bhej dijiye|dekh lijiye|call kar lena|log kab aa rahe ho|ka naam kya hai|ka phone nahi lag raha}
+{aapka|tumhara|tera} {naam kya hai|number kya hai|phone kahan hai|phone kyun band hai|kaam ho gaya|kya plan hai|kya haal hai|message aaya|wait kar raha hoon|intezaar kar raha hoon|birthday kab hai|exam kab hai|exam kaisa gaya|result aa gaya kya}
+{aapki|tumhari|teri} {yaad aa rahi hai|baat sahi hai|help chahiye|photo bhejo|shaadi kab hai|tabiyat kaisi hai|train kab hai}
+{aapke|tumhare|tere} {paas hai kya|paas kitne paise hai|ghar aa raha hoon|saath|bina|liye|liye laya hoon|bhai ko bol dena}
+{nahi|nahi yaar|nahi bhai|arre nahi} {main nahi aa paunga|mujhe nahi pata|abhi nahi|kuch nahi|koi baat nahi|aisa nahi hai|ho payega|ja raha|aa raha|kar sakta|chahiye|hai mere paas}
+{haan|haan yaar|haan bhai|haan ji} {theek hai|bilkul|sahi hai|bol|bolo|batao|kar dunga|aa raha hoon|pata hai|kar diya|bhej diya|mil gaya|ho gaya|main bhi|kyun nahi|sahi bola}
+theek hai {bhai|yaar|ji|phir|} {milte hain|kal milte hain|baad mein baat karte hain|bye|main dekh leta hoon|main bata dunga|kar deta hoon|koi baat nahi|good night|chal|aa jao|bhej do}
+koi {baat nahi|nahi|bhi nahi|tension nahi|problem nahi hai|dikkat nahi hai|kaam tha kya|aur option hai kya|accha sa|aa raha hai|hai kya|nahi hai|nahi aaya|idea hai}
+kuch {nahi|nahi yaar|nahi bas aise hi|bhi|nahi ho raha|kaam hai|kaam tha|samajh nahi aa raha|kha lo|khaya|log|din pehle|der baad|chahiye kya|accha|batana tha|hua kya|plan karte hain|mat bolna|toh bolo|karna padega}
+bahut {accha|acchi|acche|badhiya|mushkil|zyada|der ho gayi|time ho gaya|din ho gaye|kaam hai|garmi hai|thand hai|bhook lagi hai|neend aa rahi hai|maza aaya|mast|sahi|dard ho raha hai|saare log|bura laga|khush hoon|yaad aa rahi hai|bahut shukriya}
+{accha|acha} {theek hai|sun|suno|laga|hai|nahi laga|hua|kiya|phir|chal|chalo|bata|batao|kab|kitne baje|lag raha hai|lagta hai|khasa}
+{chal|chalo} {theek hai|baad mein baat karte hain|kal milte hain|phir milte hain|bye|koi nahi|chalte hain|ghar chalte hain|khana khate hain|so ja|so jao|bata dena|dekhte hain|main nikalta hoon|good night}
+{kal|aaj|parso} {milte hain|kya plan hai|kya kar rahe ho|chutti hai|exam hai|office jaana hai|college jaana hai|nahi aaunga|aaunga|subah|shaam ko|raat ko|baat karte hain|ka match dekha|bahut garmi hai|kaam hai|kitne baje|se shuru hai}
+{subah|shaam|raat|dopahar} {ko|mein|ke} {milte hain|call karna|aana|aa jana|baat karte hain|jaldi uthna hai|nikalna hai|khana|baje|bhej dunga}
+{abhi|abhi abhi} {aaya hoon|toh|nahi|aa raha hoon|kaha ho|kahan hai|kya kar rahe ho|time nahi hai|busy hoon|ghar pe hoon|office mein hoon|bahar hoon|khana kha raha hoon|so raha tha|utha hoon|tak nahi|tak nahi aaya|bhej raha hoon|call karta hoon|bata|check karta hoon|pahuncha hoon}
+kab {tak|tak aaoge|tak ho jayega|aaoge|aa rahe ho|aa raha hai|jaoge|jaana hai|milega|milna hai|mil rahe ho|hai|se|ho raha hai|karoge|bhejoge}
+kahan {ho|hai|hai tu|ja rahe ho|ja raha hai|jaana hai|se|se aa rahe ho|pe ho|tak pahunche|milna hai|rehte ho|mar gaya|gaya tha|gaye the|rakha hai|chale gaye}
+kitne {baje|baje aana hai|baje tak|paise|paise lagenge|paise hue|ka hai|ka mila|log hain|din|din ke liye|time mein|ghante}
+kitna {time lagega|hua|paisa|door hai|kharcha hoga|baki hai|kaam baki hai|accha|percent aaya}
+kaun {hai|sa|aa raha hai|bol raha hai|tha|kaun|kaun aa raha hai|jeeta|si movie}
+kyun {nahi|nahi aaya|nahi aaye|kya hua|bhai|yaar|bol raha hai|kar rahe ho|pareshan ho|gussa ho|nahi bataya|poochh rahe ho}
+kaise {ho|hua|karna hai|karte hain|jaana hai|pata chala|kar sakte hain|kiya|kar lete ho|bhi karke|hoga}
+{phone|call} {kar|karo|karna|kar lena|kar dena|utha|uthao|nahi utha raha|karta hoon|kar raha tha|charge karna hai|nahi lag raha|mat karna|aaya tha|cut gaya|kar sakte ho kya}
+{message|msg} {kar dena|kar|karo|dekha|dekh lo|dekhte hi|bheja hai|bhej do|nahi aaya|kar diya|padh lo|ka reply}
+reply {kar|karo|kyun nahi|kyun nahi kar rahe|de do|toh kar do|nahi kiya|dena}
+{photo|video|file|link|number|location|screenshot|notes|details|address} {bhej|bhejo|bhej do|bhej dena|bhej de|bhej diya|bhej raha hoon|share kar do|send kar do|send kar dena|dekho|mil gaya|nahi mila|hai kya|bhejna}
+{jaldi|jaldi se} {aa|aao|aa jao|aa ja|karo|kar|kar do|bata|batao|bhejo|so jao|theek ho jao|ghar aa jao|reply karo|nikal|ho jayega|kya hai}
+{bhai|yaar|bro} {kya|kya hua|kya kar raha hai|kahan hai|kab aayega|sun|ek baat bata|ek baat bol|ek kaam kar|ek help chahiye|mujhe|mera|tu|main|please|bata na|bol na|sach mein|mat pooch|party kab hai|paise bhej de|notes bhej de|chal na|nahi ho payega|itna|yeh|woh}
+ek {baat|baat bata|baat batao|baat bolu|baat puchu|baat puchni thi|kaam kar|kaam karo|kaam hai|kaam tha|minute|minute ruko|second|baar|baar dekh lo|baar call karo|baar aur|din|ghante mein|do din mein|number|dum sahi|aur|bhi nahi|photo bhejo}
+{yeh|ye} {kya hai|kya kar rahe ho|kya ho raha hai|dekho|dekh|lo|le|wala|wali|nahi chahiye|kaise hua|kab hua|kaun hai|kisne kiya|sahi hai|galat hai|theek nahi hai|bahut accha hai|bhi theek hai|bhi|toh|toh hona hi tha|sab|sab chhodo|log|mera hai|kitne ka hai|kahan se liya|kaam nahi kar raha}
+{woh|wo} {bhi|toh|nahi aaya|aa raha hai|aa gaya|kahan hai|kya bol raha tha|bol raha tha|keh raha tha|kaun hai|ladka|ladki|log|wala|nahi manega|theek hai|ghar pe hai|busy hai|so raha hai|chala gaya|mujhe|pagal hai|mera dost hai|mil gaya kya|ho jayega}
+{usne|isne} {bola|bataya|kaha|mujhe bataya|mana kar diya|call nahi kiya|phone nahi uthaya|kya bola|reply nahi kiya|kuch nahi bola|bheja tha}
+{usko|isko|unko} {bol dena|bolo|bata dena|bol|call karo|pata hai|mat batana|dekho|bhej do|kaise pata|mat bolna|kya hua|chhodo}
+{maine|humne} {bola tha|bataya tha|kiya tha|dekha|dekha hai|nahi kiya|nahi dekha|khana kha liya|kar diya|bhej diya|kar liya|bol diya|call kiya tha|message kiya tha|socha|suna hai|kabhi nahi|toh pehle hi bola tha|kuch nahi kiya|order kar diya|galti se}
+{tumne|tune|aapne} {khana khaya|khana kha liya|bataya nahi|dekha kya|kya kiya|kya khaya|kya socha|call kiya tha|kar liya|kar diya kya|bola tha|suna kya|kyun kiya|kyun nahi bataya|kab kiya|kahan se liya|reply nahi kiya}
+khana {kha liya|khaya|khaya kya|kha lo|kha le|kha raha hoon|khane|ban gaya|bana raha hoon|order karte hain|order kar do|kya bana hai|bahut accha tha|thanda ho raha hai|kha ke aata hoon|time pe khana}
+chai {pi li|piyoge|pine chalte hain|pi raha hoon|bana do|peete hain|pe milte hain|aur}
+{paise|paisa} {bhej do|bhej de|bhej diye|bhejta hoon|nahi hai|kab doge|de dena|de do|wapas kar|wapas kar dena|kam hai|nahi mile|mil gaye|chahiye|khatam ho gaye|khate mein aa gaye|lagte hain}
+{upi|gpay|paytm} {kar do|kar de|kar diya|karta hoon|number bhejo|id bhejo|nahi chal raha}
+ghar {pe hoon|pe ho|pe hai|pe koi nahi hai|ja raha hoon|aa raha hoon|aa gaya|aa jao|aa ja|pahunch gaya|pahunch ke call karna|pahunch ke message karna|pahunch gaye|se nikla|se nikal gaya|kab aaoge|kab aa raha hai|chalo|jaana hai|ka khana|mein sab kaise hain|mein sab theek hai}
+{kaam|padhai} {ho gaya|ho jayega|kar raha hoon|karna hai|chal raha hai|khatam karke|khatam ho gaya|bahut hai|baki hai|kaisa chal raha hai|kaisi chal rahi hai|pe dhyan do|mein busy hoon|nahi ho raha|se free hokar}
+exam {kab hai|kaisa gaya|accha gaya|kharab gaya|ki tayari|ki tayari kaisi hai|ke baad|khatam ho gaye|kal hai|ka tension|mein kya aaya|center kahan hai|form bhar diya}
+{good morning|gm} {bhai|ji|sir|kaise ho|yaar|uth gaye}
+{good night|gn} {bhai|so ja|so jao|kal milte hain|sweet dreams|kal baat karte hain}
+{party|movie|match} {kab hai|dekhne chalein|dekhne chalte hain|dekha kya|dekh raha hoon|dekhi|kaisi thi|kaisa tha|dekhoge|ka plan|bana lo|chalein|karte hain|kab de raha hai}
+{sorry|maaf karna} {yaar|bhai|late ho gaya|busy tha|dekha nahi|phone silent pe tha|bhool gaya|main nahi aa paunga|galti se ho gaya|abhi dekha|main so gaya tha}
+{thank you|thanks|shukriya} {bhai|yaar|so much yaar|sir|ji|dost|bahut help ho gayi}
+happy birthday {bhai|yaar|mere dost|didi|party kab hai|khush raho}
+{matlab|yaani} {kya|kuch bhi|main|nahi|kya hai|samajh gaya|yeh ki|woh nahi aayega}
+{agar|agar tum|agar main} {free ho|aa sakte ho toh|time mile toh|nahi aaya toh|chahiye toh batana|aana ho toh bata dena|kuch chahiye toh|possible ho toh|problem hai toh|mil jaye toh}
+{jab|jab tum|jab bhi} {free ho|aaoge|ghar aao|time mile|pahunch jao toh|main aaunga|tak|tak main hoon|ho jaye toh bata dena|dekho|bhi time mile}
+{lekin|par|magar} {main|mujhe|tum|abhi|kal|kya|woh|nahi|kaise|phir bhi|koi baat nahi|time nahi hai|kya kar sakte hain|mera|usne}
+{kyunki|isliye} {main|mujhe|mera|woh|tum|kal|aaj|nahi aaya|bola tha|nahi kiya|bol raha hoon|pooch raha hoon|kaam tha|time nahi tha}
+{toh|to} {kya|kya hua|kya karein|kya kar sakte hain|phir|theek hai|main kya karun|batao|bata dena|mat karo|aa jao|kal milte hain|tum|main|nahi|kaise|kab|sahi hai|maza aayega}
+{phir|phir se} {kya|kya hua|kab|kab milenge|milte hain|bhi|bhi nahi|baat karte hain|try karo|kar do|bhejo|call karta hoon|theek hai|main|bola|nahi}
+{waise|vaise} {bhi|toh|kya kar rahe ho|tum kahan ho|kal kya plan hai|mujhe|ek baat batao}
+{shayad|lagta hai} {main|kal|nahi|woh|aa jaye|aaunga|nahi aaunga|ho jaye|baarish hogi|tum bhool gaye|kuch gadbad hai|neend aa gayi}
+{bas|bas yaar} {aise hi|kar|karo|main|ghar pe|abhi|kuch nahi|aur kya|theek|ek minute|pahunchne wala hoon|nikal raha hoon|aa gaya|ho gaya|itna hi|chal raha hai|thoda kaam tha}
+{thoda|thodi|thodi si} {der|der mein|der baad|der ruko|der mein aata hoon|sa|time|time do|time lagega|busy hoon|kaam hai|problem hai|help chahiye|jaldi|aur|kam|tabiyat kharab hai}
+{baad mein|baad me} {baat karte hain|baat karta hoon|call karta hoon|call karo|batata hoon|dekhte hain|milte hain|karte hain|aana|kar lena}
+{pehle|sabse pehle} {bata|batao|bola tha|khana kha lo|yeh karo|toh|kyun nahi bataya|bhi|se|main|kaam khatam kar lo}
+{kabhi|kabhi kabhi} {nahi|bhi|bhi call kar lena|aana|milo|ghar aana|lagta hai|toh|aisa hota hai|kabhi}
+{sach mein|sach|pakka} {bata|batao|bol raha hoon|mein|aa raha hai|aaoge na|kya|nahi pata|bahut accha|mazaak kar raha hai}
+{pata nahi|pata hai} {kya|kya hua|kab|kahan|yaar|kaise|kyun|kaun|mujhe|kal kya hua|tujhe|tumhe|usko bhi}
+{dekh|dekho} {bhai|yaar|main|yeh|kya hota hai|kya hua|lo|lena|kar batao|kar batata hoon|raha hoon|liya|mujhe|na}
+{sun|suno} {na|bhai|yaar|ek baat|ek kaam karo|main|mujhe|kal|mera|zara|raha hai kya|raha hoon}
+{bata|batao|bataiye} {na|kya hua|kab|kahan|kya karna hai|kya plan hai|dena|kitne baje|kaise ho|de|do|mujhe|phir|main kya karun}
+{bol|bolo} {na|bhai|kya hua|raha hoon|raha tha|dena|kya kaam hai|do|kya karna hai|diya|rahe ho|kab aana hai}
+{ho|sab ho} {gaya|gaya kya|jayega|raha hai|sakta hai|jaye toh batana|gayi|jata hai|sake toh|chuka hai|jaldi}
+kar {raha hoon|rahe ho|raha hai|raha tha|rahi hoon|rahi hai|diya|diya hai|dunga|do|dena|de|lena|lo|le|liya|liya hai|sakte ho|sakta hoon|sakte hain|sakti hoon|ke|ke bata|ke batao|raha hu|rahe hain|deta hoon|chuka hoon|na|paunga}
+{ja|aa} {raha hoon|rahe ho|raha hai|rahi hoon|rahi hai|raha tha|rahe hain|jao|jana|jayega|jaunga|sakta hoon|sakte ho|gaya|gayi|gaye|chuka hai|ja}
+de {do|dena|diya|dunga|raha hoon|raha hai|raha tha|sakte ho|dijiye}
+le {lo|lena|liya|lunga|aana|aao|jao|jana|raha hoon|raha hai|sakte ho|lijiye}
+{bhej|bata|bol|dekh|kha|rakh|ruk|samajh|soch|sikh|mil|likh|laga|khol|bana|chal|nikal|beth|uth|gir|bhool|jaan|maan} {raha hoon|rahe ho|raha hai|raha tha|diya|do|dena|dunga|lo|lena|le|liya|sakte ho|sakta hoon|jao|jata hai|gaya|gayi|gaye|rahi hai}
+raha {hoon|hai|tha|hoga} {main|abhi|kya|yaar|bhai|toh|aur|kal|}
+rahi {hoon|hai|ho|thi|hogi} {main|abhi|kya|yaar|toh|aur|kal|}
+rahe {ho|hain|the|honge} {abhi|kya|yaar|bhai|toh|aur|kal|sab|}
+{karna|jaana|aana|khana|dekhna|milna|batana|lena|dena|padhna|sona} {hai|hai kya|hoga|chahiye|padega|tha|nahi hai|hai mujhe|nahi chahiye|mat|shuru karo|bhool gaya}
+{karne|jaane|aane|dekhne|milne|lene|dene|khane|sone|padhne} {ke liye|ke baad|wala hoon|wale hain|wala hai|mein|ka man hai|ka plan hai|ja raha hoon|ja rahe hain|do|chalte hain|se pehle|lage}
+{karke|jaake|aake|leke|kha ke} {batao|bata dena|batata hoon|dekho|dekh lo|bhej do|aata hoon|aao|aana|so jao|milte hain|baat karte hain}
+{ke|iske|uske} {liye|saath|baad|paas|baare mein|bina|andar|upar|ghar|bhai|wajah se|pehle|saamne|alawa}
+{ki|iski|uski} {wajah se|tarah|taraf|baat|photo|shaadi|help|madad|tayari|jagah|zaroorat hai|zaroorat nahi hai|tabiyat|behen|class}
+{ka|iska|uska} {naam|number|phone|ghar|kaam|matlab|kya hua|kya|time|plan|birthday|bhai|message|call aaya tha|link bhejo|price kya hai}
+{sabko|sab log} {bata dena|bol dena|aa rahe hain|aa jao|aa gaye|pata hai|kahan ho|milte hain|theek hain|busy hain|khush raho}
+{ghar|office|college|school|market|station|bus stand|delhi|mumbai|patna|gaon} {pe|mein|se|tak|ke paas|jaana hai|ja raha hoon|pahunch gaya|kab jaoge|aa jao|ke bahar}
+{baarish|garmi|thand|sardi} {ho rahi hai|bahut hai|bahut zyada hai|ho rahi thi|aa rahi hai|mein|ke mausam mein|ruk gayi|lag rahi hai|shuru ho gayi}
+{light|bijli|net|internet|network} {nahi hai|chali gayi|aa gayi|nahi aa rahi|nahi chal raha|slow hai|khatam ho gaya|ki problem hai|kat gayi}
+{neend|bhook} {aa rahi hai|nahi aa rahi|lagi hai|lag rahi hai|aa gayi thi|nahi hai|puri nahi hui}
+{gussa|naraz|pareshan|udaas|tension} {mat ho|mat karo|mat le|mat lo|ho kya|kyun ho|nahi hoon|ho raha hai|hai kya|ho gaya}
+{tabiyat|health} {kaisi hai|theek hai|kharab hai|ab kaisi hai|theek nahi hai|ka dhyan rakhna|ka khayal rakhna}
+{dhyan|khayal|apna khayal|apna dhyan} {rakhna|rakho|rakhiye|se jaana|se|dena|rakhna aur khush rehna}
+{khush|mast|safe} {raho|rehna|hoon main|ho jao|hai|ho gaya}
+{mummy|papa|bhaiya|didi|bhabhi|chacha|mausi|nani|dadi} {ne bola|ne bola hai|ko bol dena|ko bata dena|ka phone aaya tha|bula rahi hai|bula rahe hain|ghar pe hai|kaise hain|kaisi hai|aa rahe hain|ke saath|se baat karo|se pooch ke batata hoon|nahi manenge|ki tabiyat}
+{sir|madam|bhaiya} {main aaj nahi aa paunga|mujhe chutti chahiye|kal ka|yeh kitne ka hai|please|ek minute|kitna hua|jaldi kar do|aap kahan ho|delivery kab hogi|order cancel kar do}
+{train|bus|flight|cab|auto|metro} {late hai|chhoot gayi|mil gayi|mein hoon|se aa raha hoon|kitne baje hai|kab hai|ka ticket|book kar do|nahi mil rahi|pakad li|aa gayi|ka time kya hai}
+{order|delivery|parcel} {kar diya|kab aayega|kab hogi|aa gaya|cancel ho gaya|kar do|nahi aaya|mil gaya|track karo|return karna hai}
+{app|game|update} {download karo|install kar lo|bana raha hoon|kaisa laga|accha hai|nahi chal raha|crash ho gaya|dekho|test karo|delete kar do|open karo|try karo}
+{subah|raat} {jaldi|der se|der tak|bhar} {uthna hai|so gaya|soya|jaag raha tha|kaam kiya|padhai ki|utha}
+{pakka|zaroor|bilkul} {aana|aaunga|batana|karna|sahi|theek|nahi|dekhna|milenge|call karna}
+{kisi|kisi ko|kisi ne} {mat batana|bhi|kuch bola|se mat bolna|pata nahi|ko bhejo|aur se pooch lo|kaam se|din|tarah}
+{itna|itni|itne} {jaldi|der|kyun|kaam|accha|gussa kyun|mehenga|time|saare|bura bhi nahi hai|paise|din|zyada mat socho}
+{aisa|aise|aisi} {kyun|kya hua|nahi hai|mat bolo|mat karo|hi|kuch nahi|hota hai|baat nahi hai|kaise|lag raha hai|bol raha hai}
+{jo|jo bhi|jaisa} {hai|ho|hoga dekha jayega|tum bolo|bola tha|chahiye le lo|karna hai karo|tumhe theek lage|hua so hua}
+{har|roz} {din|baar|roz|jagah|ek|subah|kisi ko|call karta hai|ek hi baat|wahi}
+{do|teen|paanch|das|ek} {din|ghante|minute|minute mein|minute ruko|minute mein aata hoon|baje|baje tak|log|hazaar|lakh|mahine|saal|baar|din baad}
+{pyaar|pyar} {karta hoon|karti hoon|ho gaya|se bolo|bahut hai|karte ho|mein}
+{tumse|aapse|tujhse} {baat karni hai|milna hai|baat karke accha laga|pyaar karta hoon|kuch poochna tha|nahi hoga|zyada|pooch raha hoon}
+{hum|hum log|hum sab} {kal|chalte hain|milte hain|ja rahe hain|aa rahe hain|bhi|dono|kab milenge|kahan milenge|saath mein|ghar pe hain|party karenge|pahunch gaye|nikal gaye}
+{chhodo|chhod} {yaar|na|do|diya|sab|kya karna hai|usko}
+{arre|arey|oye} {yaar|bhai|nahi|haan|kya hua|sun|suno|kahan hai|kuch nahi|wah|chhodo|main bhool gaya|reply toh kar}
+{sahi|galat} {hai|baat hai|bola|kaha|kiya|bol raha hai|bol rahe ho|mein|lag raha hai|samjha|time pe}
+{agle|pichle|is} {hafte|mahine|saal|baar|week|month|sunday} {milte hain|aaunga|kya plan hai|gaya tha|mein|ghar jaunga|exam hai}
+{instagram|whatsapp|youtube|facebook|telegram} {pe|pe bhej do|pe message kar|pe dekha|pe video dekha|nahi chal raha|pe reel bhejo|pe call karo|kholo|group mein daal do}
+{group|status|story|reel} {mein|mein bhejo|mein daal do|pe dekha|dekha|lagaya hai|bana lo|dekh|bheji hai}

@@ -194,6 +194,40 @@ public final class BinaryDictionary {
         return new BinaryDictionary(nativeDict, locale, length);
     }
 
+    /**
+     * A dictionary that lives only in memory and can be extended with {@link #addWord}. Returns null if the engine
+     * can't make one.
+     */
+    public static BinaryDictionary createInMemory(final String locale) {
+        if (!JniUtils.loadNativeLibrary()) {
+            return null;
+        }
+        final long nativeDict = createOnMemoryNative(403 /* FormatUtils::VERSION_403 */, locale,
+                new String[] {"dictionary", "locale", "version"},
+                new String[] {"user", locale, "1"});
+        return nativeDict == 0 ? null : new BinaryDictionary(nativeDict, locale, 0);
+    }
+
+    /** Adds a word or changes its strength (0 to 255). Only for dictionaries from {@link #createInMemory}. */
+    public synchronized boolean addWord(final String word, final int probability, final boolean isPossiblyOffensive) {
+        final int[] codePoints = word.codePoints().toArray();
+        return isValid() && codePoints.length > 0 && codePoints.length < MAX_WORD_LENGTH
+                && addUnigramEntryNative(mNativeDict, codePoints, probability, null, 0, false, false,
+                        isPossiblyOffensive, 0);
+    }
+
+    /** Whether the dictionary marks this word as possibly offensive. */
+    public synchronized boolean isPossiblyOffensive(final String word) {
+        if (getProbability(word) == NOT_A_PROBABILITY) {
+            return false;
+        }
+        final boolean[] flags = new boolean[5];
+        getWordPropertyNative(mNativeDict, word.codePoints().toArray(), false, new int[MAX_WORD_LENGTH], flags,
+                new int[4], new ArrayList<int[][]>(), new ArrayList<boolean[]>(), new ArrayList<int[]>(),
+                new ArrayList<int[]>(), new ArrayList<int[]>(), new ArrayList<Integer>());
+        return flags[1];
+    }
+
     public synchronized boolean isValid() {
         return mNativeDict != 0;
     }

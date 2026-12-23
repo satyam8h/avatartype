@@ -12,7 +12,7 @@ SHA-256: 581e0a428fff00d4ac574866596d6de9408bb76d1ce9626e34c887113713253f
 
 Copyright The Android Open Source Project, licensed under the Apache License, Version 2.0.
 The dictionary has single words, whitelist shortcuts ("im" -> "I'm") and offensive-word
-flags, but no word pairs, so it can't predict the next word by itself.
+flags, but no word pairs. Those come from next_words.bin and from what the user types.
 
 The app copies the dictionaries out again after every update, so nothing has to be bumped when one changes.
 
@@ -31,3 +31,24 @@ dataset (Apache License 2.0). Its human-written test part is only used by `tools
 
 `SuggestionEngine` asks all dictionaries for every word. The words before the typed one decide which language gets
 the benefit of the doubt, see `guessLanguage`.
+
+## next_words.bin (same folder)
+
+Which word follows which, for English and Hinglish: what next-word suggestions know before they have learned anything.
+Counts only, no sentences. Built by `tools/nextword/build.py` from
+
+- `english-phrases.txt` and `hinglish-phrases.txt`: everyday chat phrases, written by hand for this project,
+- Synthetic-Persona-Chat (commit 1f367a0f05d3) and Taskmaster 1 and 2 (commit d92cb6af3005), Google, CC BY 4.0,
+- the training parts of Hinglish-TOP (commit fdd3998a6573), Google, Apache License 2.0.
+
+The datasets aren't in this repository (1 GB), so CI can't rebuild the file: clone them into one folder, set `DATASETS` and
+commit the result. CC BY asks for a credit that users can see, so NOTICE has to be shown in the app before a release.
+The datasets are talks with assistants and about hobbies; their favourite topics are turned down (`ASSISTANT`).
+
+## What is learned from the user
+
+`PersonalWords` keeps counts of words, of word pairs and of three words in a row, never sentences, in
+`no_backup/learned/words.txt` (at most 6,000 words and 25,000 pairs; old habits fade). `TypedText` decides what counts as
+typed: only finished words, when the text is sent or the field closes; nothing pasted, deleted, or typed in password,
+number, address and no-suggestion fields or in incognito mode. Words with digits are never learned. A new word needs
+two uses, one that looks like a slip five. Tests: `tools/latinime-hosttest/LearnTest.java`.

@@ -91,6 +91,8 @@ jobs:
             grep -q "assets/ime/dict/latinime/$dict.dict" contents.txt \
               || { echo "::error::Dictionary $dict missing from the APK"; exit 1; }
           done
+          grep -q "assets/ime/dict/latinime/next_words.bin" contents.txt \
+            || { echo "::error::Next-word data missing from the APK"; exit 1; }
           unzip -p "$apk" 'classes*.dex' | grep -aq "Lcom/android/inputmethod/latin/BinaryDictionary;" \
             || { echo "::error::Suggestion engine glue classes missing from the APK"; exit 1; }
           "$aapt2" dump badging "$apk" > badging.txt

@@ -26,5 +26,18 @@ Hinglish-TOP dataset
 Copyright 2022 Google LLC,
 licensed under the Apache License, Version 2.0.
 
+The next-word statistics (next_words.bin, built by tools/nextword/build.py) were
+counted in the Hinglish-TOP dataset named above and in two datasets that are
+licensed under Creative Commons Attribution 4.0
+(https://creativecommons.org/licenses/by/4.0/). Only word-pair counts are
+included, no sentences:
+- Synthetic-Persona-Chat, Google LLC, by Pegah Jandaghi, XiangHai Sheng,
+  Xinyi Bai, Jay Pujara and Hakim Sidahmed
+  (https://github.com/google-research-datasets/Synthetic-Persona-Chat)
+- Taskmaster-1 and Taskmaster-2, Google LLC, by Bill Byrne, Karthik
+  Krishnamoorthi, Chinnadhurai Sankar, Arvind Neelakantan, Saravanan Ganesh,
+  Amit Dubey, Kyu-Young Kim and Andy Cedilnik
+  (https://github.com/google-research-datasets/Taskmaster)
+
 Third-party libraries bundled in the app, and their licenses, are listed in
 the app under Settings > About > Third-party licenses.
