@@ -116,8 +116,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete stage-test --yes 2>/dev/null || true
-          gh release create stage-test dist/*.apk --draft \
+          # One draft per branch, so that stages worked on at the same time don't replace each other's APK.
+          tag="stage-test-${GITHUB_REF_NAME//\//-}"
+          gh release delete "$tag" --yes 2>/dev/null || true
+          gh release create "$tag" dist/*.apk --draft \
             --title "Untested build ${{ steps.apk.outputs.short_sha }} (do not install)" \
             --notes "Input for the emulator test of $GITHUB_REF_NAME ($GITHUB_SHA)."
 
@@ -158,7 +160,7 @@ jobs:
         run: |
           gh release download dev-latest -D old
           mv old/*.apk old/old.apk
-          gh release download stage-test -D new
+          gh release download "stage-test-${GITHUB_REF_NAME//\//-}" -D new
           ls -l new
           mv new/*.apk new.apk
 

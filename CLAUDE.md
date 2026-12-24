@@ -50,7 +50,8 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
 - For risky changes push to a `stage/<name>` branch first. CI then also runs
   `tools/smoke-test/run.sh` on an emulator (install over dev-latest, type, clips survive) and prints
   screenshots into the log as base64. `[reuse-apk]` in the commit message repeats only the test.
-  Workflow artifacts don't work (account storage is full), so the APK travels in a draft release.
+  Workflow artifacts don't work (account storage is full), so the APK travels in a draft release,
+  `stage-test-<branch>`. Delete it when the stage is done.
 - Toolchain (from upstream): JDK 17, Gradle wrapper, NDK 26.1, CMake 4.0.2, Rust for
   `lib/native` (currently a placeholder crate).
 - Dev builds are signed with `app/avatartype-dev.keystore`. It is committed on purpose, so
