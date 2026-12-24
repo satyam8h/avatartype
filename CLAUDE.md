@@ -1,6 +1,7 @@
 # Avatartype: notes for Claude
 
-Avatartype is the owner's own Android keyboard (GitHub: satyam8h, private repo). The goal is
+Avatartype is the owner's own Android keyboard (GitHub: satyam8h, public repo since 25 Dec 2026, made public so
+that GitHub Actions is free). The goal is
 to feel as smooth as Gboard and to beat Gboard and SwiftKey at clipboard, code typing and
 privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when work lands.
 
@@ -52,7 +53,8 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
   screenshots into the log as base64. `[reuse-apk]` in the commit message repeats only the test.
   The emulator test costs about 40 Actions minutes and runs only when the push changes risky paths (keys, editor,
   clipboard, suggestions, native engine, schemas, manifest, build, the test); `[emulator]` forces it, `[no-emulator]`
-  skips it. The account's monthly Actions minutes are limited: on 25 Dec 2026 they ran out and builds stopped.
+  skips it. When the repo was private, the monthly Actions minutes ran out (25 Dec 2026); public repos have no limit.
+- The repo is public: never commit secrets, the owner's own typing, chats, swipes or anything else personal.
   Workflow artifacts don't work (account storage is full), so the APK travels in a draft release,
   `stage-test-<branch>`. Delete it when the stage is done.
 - Toolchain (from upstream): JDK 17, Gradle wrapper, NDK 26.1, CMake 4.0.2, Rust for
