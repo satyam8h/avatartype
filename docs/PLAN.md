@@ -257,8 +257,8 @@ No internet permission means large models must ship with the app, or come in som
 
 ## Next steps
 
-1. Owner: install dev-latest (2C, 3A, 3B). Type normally for a day, then run Typing check with Avatartype and with
+1. Owner: install dev-latest (2C to 5A). Type normally for a day, then run Typing check with Avatartype and with
    Gboard and send both results, plus the Typing Lab results. This decides the gates of 1A and 3B.
-2. Done (4C): see below.
-3. Then 5A (swipe typing with the FUTO Swipe weights and our own search code), 6A/6B (clipboard and code mode), 7A-7C
-   (Hinglish voice typing, Hindi script, release). 4B is dropped: there is no model to run.
+2. Done: 4C (three words back) and 5A (swipe typing). 4B is dropped: there is no model to run.
+3. Next: 6A (clipboard: 500+ clips, search, snippets, huge pastes). 5B (swipe tuning) waits for the owner's real swipes.
+   Then 6B (code mode), 7A-7C (Hinglish voice typing, Hindi script, release).
