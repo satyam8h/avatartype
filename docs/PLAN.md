@@ -92,11 +92,14 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
     sentences, so real numbers may be lower. Most Hinglish misses are another spelling (aaj or aj), which is learned with use.
   - The English swipes are Wikipedia sentences: 3.7% of the words are in no dictionary, mostly names.
   - One swipe takes about 5 ms on a computer. On the phone: see "Swipe finished to word typed" in the Typing Lab.
-  - Model: 1.3 MB, run by our own code, no extra library. Getting ready takes about a second on a computer when the keyboard
-    starts; until then a swipe types nothing. `data.json` (word list without a known source) is gone.
+  - Model: 1.3 MB, run by our own code, no extra library. Until it is ready after the keyboard starts, a swipe types nothing (time: see 5B). `data.json` (word list without a known source) is gone.
   - The emulator test sometimes fails on "tomorow" or on fast typing, with and without 5A (also on 4C): space waits at most 80 ms
     for the engine, and the emulator's engine now and then takes 90 to 215 ms. Repeat the test before looking for a bug.
-  - For 5B: real swipes by the owner, English and Hinglish; swiping "I" and "a"; swiping with two thumbs; speed of getting ready.
+- **Stage 5B, first part built:** getting ready for swipes takes about a fifth of the time (750 to 155 ms on a computer: the
+  dictionary is walked through once instead of searched for every word). Devtools > Swipe check shows 64 words to swipe, half
+  Hinglish, and saves the finger paths to a file that `tools/swipe/SwipeTest` reads.
+  **Waiting for:** the owner's file. Then tune the language penalties and the weight of context with it (they were chosen on
+  artificial Hinglish), keeping half of his swipes aside as the test. Also open: taps read as swipes with two thumbs.
 - Before a release NOTICE must be shown in the app (the next-word data is CC BY 4.0 and needs a visible credit).
 - Next: Typing Lab results from the owner's phone, 0B build against 1A build. The gate decides if 1A is done.
 - Fixed with 1A: the Enter key kept the previous field's icon.
@@ -119,7 +122,7 @@ Each phase ends when its gate passes on the owner's phone (Snapdragon 695, 120 H
 | 4A ❌ | Test the FUTO context model; train a small Hinglish model | Clearly beats Phase 3 and adds under 20 ms, else not shipped |
 | 4B | Run it on the phone | |
 | 5A 🔨 | FUTO swipe encoder with our own search code; visible "FUTO Swipe" credit in Settings | Right word first in 85% of 200 swipes, top four in 95% |
-| 5B | Swipe tuning | |
+| 5B 🔨 | Swipe tuning with the owner's swipes; quicker start | |
 | 6A | Clipboard: 500+ clips, search, snippets, huge pastes | 500,000-character paste arrives complete |
 | 6B | Code mode | |
 | 7A | Offline Hinglish voice typing | 10 people use it for a week |

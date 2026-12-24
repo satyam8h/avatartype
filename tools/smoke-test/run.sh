@@ -256,6 +256,16 @@ ui | grep "words wrong" > /dev/null && ok "typing check shows a result" || fail 
 [ -n "$(sh_ "ls /data/data/$PKG/no_backup/learned/taps.txt")" ] && ok "tap habit saved" || fail "tap habit was not saved"
 no_crash "typing check"
 
+echo "== Swipe check"
+sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/devtools/swipe-check -p $PKG > /dev/null; sleep 8
+use_our_keyboard; tap_text "Start check"; wait_for "mInputShown=true" dumpsys input_method; sleep 8
+for w in kal subah jaldi; do swipe $w; done; shot swipe-check
+ui | grep 'text="4 of' > /dev/null && ok "each swipe brings the next word" || fail "swipe check didn't move on after three swipes"
+tap_text "Again"; sleep 2; ui | grep 'text="3 of' > /dev/null && ok "a word can be swiped again" || fail "Again didn't go back"
+swipe jaldi; tap_text "Stop"; sleep 4; shot swipe-check-result
+ui | grep "3 words: right word first" > /dev/null && ok "swipe check shows a result" || fail "swipe check has no result"
+no_crash "swipe check"
+
 echo "== Keyboard photo"
 PHOTOS=/data/data/$PKG/files/avatartype
 photo_sum() { sh_ "md5sum $PHOTOS/keyboard_photo.jpg 2>/dev/null" | cut -d' ' -f1; }

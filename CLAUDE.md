@@ -115,6 +115,7 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
   licence text in the app, and the note in NOTICE that the weights were modified. Never remove them while the model is in the app.
 - A path is measured on the area of the three letter rows (`GlideTypingManager.pathOf`), the way the network was trained.
 - After a swiped word the bar shows the other words that fit (`LatinLanguageProvider.lastSwipe`), and it is never autocorrected.
+- `SwipeCheck` gives finger paths to the Swipe check screen only while a check runs. Never save or log paths anywhere else.
 - Sums in `encoder.cpp` are compiled with `-ffast-math`: no infinities or NaN may appear, see `sigmoid`.
 
 ## Suggestion bar

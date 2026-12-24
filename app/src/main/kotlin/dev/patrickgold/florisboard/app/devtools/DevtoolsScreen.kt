@@ -78,6 +78,11 @@ fun DevtoolsScreen() = FlorisScreen {
             summary = "Compare Avatartype with another keyboard, and see what autocorrect has changed",
             onClick = { navController.navigate(Routes.Devtools.TypingCheck) },
         )
+        Preference(
+            title = "Swipe check",
+            summary = "Swipe a few sentences and see how many words are read right",
+            onClick = { navController.navigate(Routes.Devtools.SwipeCheck) },
+        )
         DialogSliderPreference(
             prefs.devtools.bubbleDistance,
             title = "Letter popup distance",
