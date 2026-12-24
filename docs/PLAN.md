@@ -76,6 +76,21 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
 - Keyboard photo built, not yet confirmed on the owner's phone: picking a photo opens "Adjust photo" (drag, pinch, brightness,
   blur, key visibility), it can be adjusted again later, removing it leaves no copy.
   One brightness slider at first, blur and keys behind "Advanced"; a new photo starts as bright as the letters allow. Pinching wasn't tested on the emulator.
+- **Stage 5A researched on 24 Dec 2026, no code yet.** Waiting for network access: the workspace needs huggingface.co, *.hf.co
+  (file downloads) and the package managers (executorch from PyPI, for desktop tests).
+  - Model: huggingface.co/futo-org/futo-swipe, encoder `honorable_sturgeon` (`model_fp32.pte` 2.65 MB, `model_int8.pte` 1.0 MB,
+    ExecuTorch). Any layout. In: `features` [1,2,64] (path at 60 Hz, then 64 even points), `layout_keys` [1,64,2] (key centres,
+    0 to 1), `layout_mask` [1,64]. Out: `log_emissions` [1,32,65], CTC, blank is last. Needs a dictionary search on top (ours).
+  - Published for English with the encoder alone, 100 beams, no word frequency: 84.4% right first, so the 85% gate is close.
+    Its decoder is English QWERTY only. Nothing is published for Hinglish.
+  - Licence (FUTO Model Weights License 1.0): commercial and closed-source use allowed, with a visible "powered by FUTO Swipe" notice
+    in Settings, their notices kept, and a prominent note if the weights are modified (may include converting them). The credit must
+    ship together with the model, so it moves from 5B to 5A.
+  - Test data: huggingface.co/datasets/futo-org/swipe.futo.org (MIT, real English swipes, swipe-1 has a 50,000 row test part).
+    No Hinglish swipes: that part of the gate needs the owner's own swipes.
+  - Steps: 1. run the encoder on the desktop on the test part; 2. own search over our dictionaries and learned words, with word
+    frequency and previous word; 3. compare with the present `StatisticalGlideTypingClassifier` on the same swipes; 4. only if it
+    wins, put it in the app, remove `data.json`, add the credit; 5. smoke test with a swiped word; time per swipe on the phone.
 - Before a release NOTICE must be shown in the app (the next-word data is CC BY 4.0 and needs a visible credit).
 - Next: Typing Lab results from the owner's phone, 0B build against 1A build. The gate decides if 1A is done.
 - Fixed with 1A: the Enter key kept the previous field's icon.
@@ -97,8 +112,8 @@ Each phase ends when its gate passes on the owner's phone (Snapdragon 695, 120 H
 | 3B 🔨 | Tuning from real typing | Typing check: no more wrong words than Gboard |
 | 4A ❌ | Test the FUTO context model; train a small Hinglish model | Clearly beats Phase 3 and adds under 20 ms, else not shipped |
 | 4B | Run it on the phone | |
-| 5A | FUTO swipe encoder with our own search code | Right word first in 85% of 200 swipes, top four in 95% |
-| 5B | Swipe tuning; visible "FUTO Swipe" credit in Settings | |
+| 5A | FUTO swipe encoder with our own search code; visible "FUTO Swipe" credit in Settings | Right word first in 85% of 200 swipes, top four in 95% |
+| 5B | Swipe tuning | |
 | 6A | Clipboard: 500+ clips, search, snippets, huge pastes | 500,000-character paste arrives complete |
 | 6B | Code mode | |
 | 7A | Offline Hinglish voice typing | 10 people use it for a week |
