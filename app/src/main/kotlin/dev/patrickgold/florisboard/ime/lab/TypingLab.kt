@@ -55,6 +55,7 @@ object TypingLab {
     private val commitTimes = ArrayList<Long>()
     private val suggestTimes = ArrayList<Long>()
     private val engineTimes = ArrayList<Long>()
+    private val swipeTimes = ArrayList<Long>()
     private val frameTimes = ArrayList<Long>()
     private val frameGaps = ArrayList<Long>()
     private var tapsOnNextFrame = 0
@@ -92,7 +93,7 @@ object TypingLab {
     fun start() {
         synchronized(lock) {
             pendingTaps.clear()
-            listOf(handleTimes, showTimes, commitTimes, suggestTimes, engineTimes, frameTimes, frameGaps)
+            listOf(handleTimes, showTimes, commitTimes, suggestTimes, engineTimes, swipeTimes, frameTimes, frameGaps)
                 .forEach { it.clear() }
             tapsOnNextFrame = 0
             lateFrames = 0
@@ -113,7 +114,7 @@ object TypingLab {
         stopObserving()
         val result = synchronized(lock) { summarize() }
         _result.value = result
-        if (showTimes.isNotEmpty() || commitTimes.isNotEmpty()) {
+        if (showTimes.isNotEmpty() || commitTimes.isNotEmpty() || swipeTimes.isNotEmpty()) {
             keep(context, result)
         }
     }
@@ -191,6 +192,12 @@ object TypingLab {
         synchronized(lock) { engineTimes.addSample(durationNs) }
     }
 
+    /** A swipe became a word [durationNs] after the finger was lifted. */
+    fun onSwipeDone(durationNs: Long) {
+        if (!recording) return
+        synchronized(lock) { swipeTimes.addSample(durationNs) }
+    }
+
     private val frameListener = Window.OnFrameMetricsAvailableListener { _, metrics, _ -> onFrame(metrics) }
 
     private fun onFrame(metrics: FrameMetrics) {
@@ -235,6 +242,7 @@ object TypingLab {
             add(Row("Finger lifted to letter sent", commitTimes.describe()))
             add(Row("Finger lifted to suggestions", suggestTimes.describe()))
             add(Row("Suggestion engine alone", engineTimes.describe()))
+            if (swipeTimes.isNotEmpty()) add(Row("Swipe finished to word typed", swipeTimes.describe()))
             add(Row("Late frames", share(lateFrames, frameTimes.size)))
             add(Row("Time per frame", frameTimes.describe()))
             add(Row("Taps lost, read as a swipe", tapsReadAsSwipe.toString()))

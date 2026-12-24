@@ -3,7 +3,8 @@
  *
  * Modified by Avatartype (2026): keys are updated for every new text field;
  * incognito mode stops learning at once;
- * autocorrection on space and punctuation, backspace takes it back.
+ * autocorrection on space and punctuation, backspace takes it back;
+ * swiped words come with alternatives.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -309,8 +310,18 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         }
     }
 
-    fun commitGesture(word: String) {
-        editorInstance.commitGesture(fixCase(word))
+    /** Types the first of [words], which a swipe can mean, and offers the others as suggestions. */
+    fun commitGesture(words: List<String>) {
+        val fixedWords = words.map { fixCase(it) }
+        // A word typed before is finished now, like with a space.
+        autocorrect()
+        undoableAutocorrection = null
+        nlpManager.onSwiped(fixedWords)
+        if (activeState.inputShiftState != InputShiftState.CAPS_LOCK) {
+            activeState.inputShiftState = InputShiftState.UNSHIFTED
+        }
+        editorInstance.taps.clear()
+        editorInstance.commitGesture(fixedWords.first())
     }
 
     /**

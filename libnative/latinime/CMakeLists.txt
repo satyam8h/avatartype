@@ -1,6 +1,7 @@
 # Modified by Avatartype (2026): builds a shared JNI library (libavatartype_latinime.so) that the
 # Java glue in lib/native loads on its own, instead of a static library linked into fl_native;
-# no -Werror (toolchain upgrades must not break the build); always optimized; 16 KB page aligned.
+# no -Werror (toolchain upgrades must not break the build); always optimized; 16 KB page aligned;
+# also builds the swipe decoder in libnative/swipe.
 cmake_minimum_required(VERSION 4.0)
 
 add_library(latinime SHARED)
@@ -41,6 +42,16 @@ if(ANDROID)
     # Android 15+ devices may use 16 KB memory pages; Google Play requires aligned libraries.
     target_link_options(latinime PRIVATE "-Wl,-z,max-page-size=16384")
 endif()
+
+# Swipe typing: our own code (libnative/swipe), in the same library because it reads the engine's dictionaries.
+set(SWIPE_DIR "${CMAKE_CURRENT_LIST_DIR}/../swipe" CACHE PATH "Where the swipe decoder is")
+target_sources(latinime PRIVATE
+    "${SWIPE_DIR}/encoder.cpp"
+    "${SWIPE_DIR}/jni.cpp"
+    "${SWIPE_DIR}/word_search.cpp"
+)
+# The network is plain arithmetic on long rows of numbers, which these options make several times faster.
+set_source_files_properties("${SWIPE_DIR}/encoder.cpp" PROPERTIES COMPILE_OPTIONS "-O3;-ffast-math")
 
 target_include_directories(latinime PRIVATE src)
 

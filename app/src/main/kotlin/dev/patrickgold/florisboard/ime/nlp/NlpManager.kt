@@ -24,6 +24,7 @@ package dev.patrickgold.florisboard.ime.nlp
 
 import android.content.Context
 import android.util.LruCache
+import com.avatartype.latinime.SwipePath
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.clipboardManager
 import dev.patrickgold.florisboard.editorInstance
@@ -114,6 +115,9 @@ class NlpManager(context: Context) {
         }
         subtypeManager.activeSubtypeFlow.collectLatestIn(scope) { subtype ->
             preload(subtype)
+        }
+        prefs.glide.enabled.asFlow().collectLatestIn(scope) {
+            preload(subtypeManager.activeSubtype)
         }
     }
 
@@ -312,13 +316,18 @@ class NlpManager(context: Context) {
         return prefs.suggestion.nextWordEnabled.get() && state.isComposingEnabled && state.keyVariation == KeyVariation.NORMAL
     }
 
-    fun getListOfWords(subtype: Subtype): List<String> {
-        return runBlocking { getSuggestionProvider(subtype).getListOfWords(subtype) }
+    /** Avatartype: whether words can be swiped in the language that is being typed. */
+    fun canSwipe(): Boolean {
+        val subtype = subtypeManager.activeSubtype
+        return getSuggestionProvider(subtype) === latinProvider && latinProvider.canSwipe(subtype)
     }
 
-    fun getFrequencyForWord(subtype: Subtype, word: String): Double {
-        return runBlocking { getSuggestionProvider(subtype).getFrequencyForWord(subtype, word) }
-    }
+    /** Avatartype: the words a swipe can mean at the cursor, the likeliest first. */
+    suspend fun swipe(path: SwipePath, maxCount: Int): List<String> =
+        latinProvider.swipe(subtypeManager.activeSubtype, path, maxCount)
+
+    /** Avatartype: these words were found for a swipe, and the first one is being typed. */
+    fun onSwiped(words: List<String>) = latinProvider.onSwiped(words)
 
     private fun assembleCandidates(): Unit = runBlocking {
         // One at a time, or an older list could overwrite a newer one.

@@ -8,7 +8,8 @@
 #   4. next words are suggested; a new word is learned, saved and can be removed again
 #   5. clear mistakes are corrected on space, short forms and names are not, backspace takes a correction back
 #   6. a database from a newer build is kept aside instead of deleted
-#   7. a keyboard photo can be picked, adjusted, cancelled, adjusted again and removed without leaving copies
+#   7. words can be swiped, one after the other and after typed ones
+#   8. a keyboard photo can be picked, adjusted, cancelled, adjusted again and removed without leaving copies
 # Usage: run.sh OLD_APK NEW_APK OUT_DIR
 set -uo pipefail
 OLD=$1; NEW=$2; OUT=$3; mkdir -p "$OUT"
@@ -199,6 +200,27 @@ type_keys "_please_send_the_documemt_"; expect "please send the document " "fast
 type_keys "kal^raha_"; expect "kal raha " "a tap just above the space bar is a space"
 [ "$(sh_ settings get secure default_input_method)" = "$IME" ] || fail "autocorrect was tested with another keyboard"
 no_crash "autocorrect"
+
+echo "== Swipe typing"
+swipe() { python3 "$HERE/swipe.py" "$@" | adb shell > /dev/null; sleep 3; }
+swiped() { local text; text=$(field_text); [ "$text" = "$1" ] && ok "$2" || fail "$2: the field has '$text' instead of '$1'"; }
+open_keyboard; swipe hello; shot swipe-word
+swiped "Hello" "a swiped word is typed, with a capital at the start"
+swipe thanks; shot swipe-second
+swiped "Hello thanks" "the next one gets a space"
+swipe friend hold; shot swipe-trail; sh_ input motionevent UP 324 1905; sleep 3
+swiped "Hello thanks friend" "a third one"
+sh_ input tap $BACKSPACE; sleep 3
+swiped "Hello thanks" "backspace takes the whole swiped word back"
+open_keyboard; type_keys "teh"; swipe phone; shot swipe-after-typing
+text=$(field_text); [[ "$text" = *" phone" ]] && ok "swiping after typing gives '$text'" || fail "swiping after typing gives '$text'"
+open_keyboard; swipe kaise; swipe hain; shot swipe-hinglish; echo "swiped kaise hain: $(field_text)"
+sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/settings/gestures -p $PKG > /dev/null; sleep 10; shot swipe-settings
+ui | grep "Powered by FUTO Swipe" > /dev/null && ok "the credit is in the settings" || fail "no FUTO Swipe credit in the settings"
+tap_text "Powered by FUTO Swipe"; sleep 5; shot swipe-license
+ui | grep "FUTO Model Weights License" > /dev/null && ok "its license can be read" || fail "the license of the swipe model isn't shown"
+adb logcat -d | grep -iE "swipe model|prepare swipe" | tail -3
+no_crash "swipe typing"
 
 echo "== Settings screen"
 sh_ am start -n $PKG/dev.patrickgold.florisboard.SettingsLauncherAlias > /dev/null; sleep 6; shot new-settings

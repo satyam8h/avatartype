@@ -12,106 +12,123 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Modified by Avatartype (2026): rewritten for the swipe decoder in libnative/swipe.
  */
 
 package dev.patrickgold.florisboard.ime.text.gestures
 
 import android.content.Context
+import com.avatartype.latinime.SwipePath
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
+import dev.patrickgold.florisboard.ime.lab.TypingLab
 import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKey
+import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyboard
 import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.nlpManager
-import dev.patrickgold.florisboard.subtypeManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlin.math.min
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
- * Handles the [GlideTypingClassifier]. Basically responsible for linking [GlideTypingGesture.Detector]
- * with [GlideTypingClassifier].
+ * Turns finished swipes into words: collects the points of a swipe from [GlideTypingGesture.Detector], asks the
+ * suggestion engine what they mean, and types the best word. The other words show up as suggestions.
  */
 class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
     companion object {
         private const val MAX_SUGGESTION_COUNT = 8
+        private const val LETTER_COUNT = 26
     }
 
     private val prefs by FlorisPreferenceStore
     private val keyboardManager by context.keyboardManager()
     private val nlpManager by context.nlpManager()
-    private val subtypeManager by context.subtypeManager()
 
-    private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
-    private var glideTypingClassifier = StatisticalGlideTypingClassifier(context)
-    private var lastTime = System.currentTimeMillis()
+    // Everything here runs on the main thread; only the engine's work is done elsewhere.
+    private val scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
+    /** Two quick swipes have to become words in the right order. */
+    private val wordGuard = Mutex()
+    private var previewJob: Job? = null
+    private var lastPreviewTime = 0L
+
+    private var keyboard: TextKeyboard? = null
+    private val points = mutableListOf<GlideTypingGesture.Detector.Position>()
+
+    /** The keyboard that swipes are made on from now on. Its keys may still move after this. */
+    fun setKeyboard(keyboard: TextKeyboard) {
+        this.keyboard = keyboard
+    }
+
+    override fun onGlideAddPoint(point: GlideTypingGesture.Detector.Position) {
+        points.add(point)
+        val isPreviewDue = point.time - lastPreviewTime > prefs.glide.previewRefreshDelay.get()
+        if (prefs.glide.showPreview.get() && isPreviewDue && previewJob?.isActive != true) {
+            lastPreviewTime = point.time
+            val path = pathOf(points) ?: return
+            previewJob = scope.launch {
+                val word = nlpManager.swipe(path, 1).firstOrNull() ?: return@launch
+                nlpManager.suggestDirectly(listOf(WordSuggestionCandidate(keyboardManager.fixCase(word))))
+            }
+        }
+    }
 
     override fun onGlideComplete(data: GlideTypingGesture.Detector.PointerData) {
-        updateSuggestionsAsync(MAX_SUGGESTION_COUNT, true) {
-            glideTypingClassifier.clear()
+        val liftedNs = System.nanoTime()
+        val path = pathOf(points)
+        reset()
+        if (path == null) return
+        scope.launch {
+            wordGuard.withLock {
+                val words = nlpManager.swipe(path, MAX_SUGGESTION_COUNT)
+                if (words.isEmpty()) {
+                    nlpManager.clearSuggestions()
+                } else {
+                    keyboardManager.commitGesture(words)
+                    TypingLab.onSwipeDone(System.nanoTime() - liftedNs)
+                }
+            }
         }
     }
 
     override fun onGlideCancelled() {
-        glideTypingClassifier.clear()
+        reset()
+        nlpManager.clearSuggestions()
     }
 
-    override fun onGlideAddPoint(point: GlideTypingGesture.Detector.Position) {
-        val normalized = GlideTypingGesture.Detector.Position(point.x, point.y)
-
-        this.glideTypingClassifier.addGesturePoint(normalized)
-
-        val time = System.currentTimeMillis()
-        if (prefs.glide.showPreview.get() && time - lastTime > prefs.glide.previewRefreshDelay.get()) {
-            updateSuggestionsAsync(1, false) {}
-            lastTime = time
-        }
+    private fun reset() {
+        points.clear()
+        previewJob?.cancel()
+        previewJob = null
+        lastPreviewTime = 0L
     }
 
-    /**
-     * Change the layout of the internal gesture classifier
-     */
-    fun setLayout(keys: List<TextKey>) {
-        if (keys.isNotEmpty()) {
-            glideTypingClassifier.setLayout(keys, subtypeManager.activeSubtype)
+    /** The points measured on the area of the letter keys, as [SwipePath] wants them. */
+    private fun pathOf(points: List<GlideTypingGesture.Detector.Position>): SwipePath? {
+        if (points.isEmpty()) return null
+        val keys = arrayOfNulls<TextKey>(LETTER_COUNT)
+        for (key in keyboard?.keys() ?: return null) {
+            val index = Character.toLowerCase(key.computedData.code) - 'a'.code
+            if (index in keys.indices) keys[index] = key
         }
-    }
-
-    /**
-     * Asks gesture classifier for suggestions and then passes that on to the smartbar.
-     * Also commits the most confident suggestion if [commit] is set. All happens on an async executor.
-     * NB: only fetches [MAX_SUGGESTION_COUNT] suggestions.
-     *
-     * @param callback Called when this function completes. Takes a boolean, which indicates if suggestions
-     * were successfully set.
-     */
-    private fun updateSuggestionsAsync(maxSuggestionsToShow: Int, commit: Boolean, callback: (Boolean) -> Unit) {
-        if (!glideTypingClassifier.ready) {
-            callback.invoke(false)
-            return
-        }
-
-        scope.launch(Dispatchers.Default) {
-            val suggestions = glideTypingClassifier.getSuggestions(MAX_SUGGESTION_COUNT, true)
-
-            withContext(Dispatchers.Main) {
-                val suggestionList = buildList {
-                    suggestions.subList(
-                        1.coerceAtMost(min(commit.compareTo(false), suggestions.size)),
-                        maxSuggestionsToShow.coerceAtMost(suggestions.size)
-                    ).map { keyboardManager.fixCase(it) }.forEach {
-                        add(WordSuggestionCandidate(it, confidence = 1.0))
-                    }
-                }
-
-                nlpManager.suggestDirectly(suggestionList)
-                if (commit && suggestions.isNotEmpty()) {
-                    keyboardManager.commitGesture(suggestions.first())
-                }
-                callback.invoke(true)
-            }
-        }
+        val letters = keys.filterNotNull()
+        val left = letters.minOfOrNull { it.touchBounds.left } ?: return null
+        val top = letters.minOf { it.touchBounds.top }
+        val width = letters.maxOf { it.touchBounds.right } - left
+        val height = letters.maxOf { it.touchBounds.bottom } - top
+        if (width <= 0f || height <= 0f) return null
+        val start = points.first().time
+        return SwipePath(
+            FloatArray(points.size) { (points[it].x - left) / width },
+            FloatArray(points.size) { (points[it].y - top) / height },
+            FloatArray(points.size) { (points[it].time - start).toFloat() },
+            // The middle of the key as it is seen; -1 for letters that this layout doesn't have.
+            FloatArray(LETTER_COUNT) { index -> keys[index]?.let { (it.visibleBounds.center.x - left) / width } ?: -1f },
+            FloatArray(LETTER_COUNT) { index -> keys[index]?.let { (it.visibleBounds.center.y - top) / height } ?: -1f },
+        )
     }
 }

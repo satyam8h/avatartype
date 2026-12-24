@@ -45,5 +45,16 @@ Lertvittayakumjorn, Shanqing Cai, Billy Dou, Cedric Ho and Shumin Zhai
 (https://github.com/google-research-datasets/tap-typing-with-touch-sensing-images),
 licensed under Creative Commons Attribution 4.0. The taps are not part of the app.
 
+Swipe typing is powered by "FUTO Swipe" technology. The app contains the FUTO Swipe
+encoder "honorable_sturgeon" (https://huggingface.co/futo-org/futo-swipe) by FUTO
+Holdings, Inc., licensed under the FUTO Model Weights License 1.0, which is in
+app/src/main/assets/ime/swipe/LICENSE-FUTO-Swipe.md. app/src/main/assets/ime/swipe/encoder.bin
+is derived from it and was modified: tools/swipe/convert.py rounded the weights to 16 bits
+and wrote them in another file format. The code that runs it is Avatartype's own.
+
+Swipe typing was tuned and is tested with swipes from the swipe.futo.org dataset
+(https://huggingface.co/datasets/futo-org/swipe.futo.org), Copyright (c) 2025 FUTO, licensed
+under the MIT License, which is in tools/swipe/data/LICENSE. The swipes are not part of the app.
+
 Third-party libraries bundled in the app, and their licenses, are listed in
 the app under Settings > About > Third-party licenses.

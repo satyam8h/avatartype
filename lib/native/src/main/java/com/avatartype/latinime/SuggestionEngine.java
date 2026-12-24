@@ -149,6 +149,23 @@ public final class SuggestionEngine {
     /** Next words less likely than this aren't worth showing. */
     static double sLeastLikelyShown = 0.004;
 
+    // How a swiped word is chosen; tuned with tools/swipe on swipes that aren't in its test. The path counts as it is.
+    /** Worth of one point of a word's strength in a dictionary (0 to 255). */
+    static double sSwipeStrength = 0.08;
+    /** For each letter. Without it short words win, because fewer letters have to fit. */
+    static double sSwipeLetter = 2.4;
+    /** Worth of the points for context and habit, for each {@link #sContextPoints}. */
+    static double sSwipeContext = 0.9;
+    /** Taken from words of the language that isn't being written, and from names. */
+    static double sSwipeHinglishInEnglish = 5;
+    static double sSwipeHinglishWhenUnknown = 1;
+    static double sSwipeEnglishInHinglish = 1;
+    static double sSwipeName = 2;
+    /** Taken from "FHD" and the like, unless the user has typed it before: the dictionary is full of them. */
+    static double sSwipeAbbreviation = 5;
+    /** Words that fit the path are looked at down to this place. */
+    private static final int SWIPE_MATCHES = 40;
+
     private enum Language { ENGLISH, HINGLISH, UNKNOWN }
 
     private final BinaryDictionary mDictionary;
@@ -183,6 +200,12 @@ public final class SuggestionEngine {
     private double mHinglishHabit = 0.5;
     private double mHinglishTyped = 0;
     private double mEnglishTyped = 0;
+
+    /** Null as long as swipe typing isn't set up. */
+    private SwipeDecoder mSwipeDecoder;
+    private boolean mIsSwipeLearnedOutdated = true;
+    /** Held while the dictionaries are read for swiping, so that they aren't closed in the meantime. */
+    private final Object mSwipePreparation = new Object();
 
     private final ProximityInfo mProximityInfo;
     private final Locale mLocale;
@@ -259,7 +282,13 @@ public final class SuggestionEngine {
         return BinaryDictionary.open(file.getAbsolutePath(), 0, file.length(), locale.toString());
     }
 
-    public synchronized void close() {
+    public void close() {
+        synchronized (mSwipePreparation) {
+            closeNow();
+        }
+    }
+
+    private synchronized void closeNow() {
         if (mClosed) {
             return;
         }
@@ -271,6 +300,10 @@ public final class SuggestionEngine {
             }
         }
         mProximityInfo.close();
+        if (mSwipeDecoder != null) {
+            mSwipeDecoder.close();
+            mSwipeDecoder = null;
+        }
     }
 
     /** Whether the word is in the dictionary, as typed or in lower case. */
@@ -457,12 +490,16 @@ public final class SuggestionEngine {
         if (mLearned == null || !mPersonal.isLearned(entry)) {
             return;
         }
-        final double times = mPersonal.timesTyped(TextWords.key(entry.form));
-        final int strength = (int) Math.min(200, 130 + 15 * Math.log(1 + times));
-        mLearned.addWord(entry.form, strength, false);
+        mIsSwipeLearnedOutdated = true;
+        mLearned.addWord(entry.form, learnedStrength(entry), false);
+    }
+
+    private int learnedStrength(final PersonalWords.Entry entry) {
+        return (int) Math.min(200, 130 + 15 * Math.log(1 + mPersonal.timesTyped(TextWords.key(entry.form))));
     }
 
     private void rebuildLearned() {
+        mIsSwipeLearnedOutdated = true;
         if (mLearned != null) {
             mLearned.close();
         }
@@ -814,6 +851,143 @@ public final class SuggestionEngine {
             final int maxResults, final boolean blockOffensive) {
         return query(word, textBeforeWord, maxResults, blockOffensive,
                 true /* useFullEditDistance */, null);
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Swiping
+    // ---------------------------------------------------------------------------------------
+
+    /**
+     * Gets ready for {@link #swipe}. Takes a moment, and only holds the engine up at the very end.
+     *
+     * @param model the network, as written by tools/swipe/convert.py
+     * @return whether swiping works now
+     */
+    public boolean prepareSwipe(final byte[] model) {
+        synchronized (mSwipePreparation) {
+            synchronized (this) {
+                if (mClosed || mSwipeDecoder != null) {
+                    return !mClosed;
+                }
+            }
+            final SwipeDecoder decoder = SwipeDecoder.create(model);
+            if (decoder == null) {
+                return false;
+            }
+            decoder.addDictionary(mDictionary, SWIPE_ENGLISH);
+            decoder.addDictionary(mHinglish, SWIPE_HINGLISH);
+            decoder.addDictionary(mNames, SWIPE_NAMES);
+            decoder.finish();
+            synchronized (this) {
+                mSwipeDecoder = decoder;
+            }
+            return true;
+        }
+    }
+
+    public synchronized boolean isSwipeReady() {
+        return mSwipeDecoder != null;
+    }
+
+    /**
+     * The words a swipe can mean, the likeliest first.
+     *
+     * @param textBefore the text in front of the swiped word
+     */
+    public synchronized List<String> swipe(final SwipePath path, final String textBefore, final int maxResults,
+            final boolean blockOffensive) {
+        final List<String> words = new ArrayList<>();
+        if (mClosed || mSwipeDecoder == null || path.x.length == 0) {
+            return words;
+        }
+        if (mIsSwipeLearnedOutdated) {
+            setSwipeLearned();
+        }
+        updateContext(textBefore);
+        final List<SwipeDecoder.Match> matches = mSwipeDecoder.decode(path, SWIPE_MATCHES);
+        final Map<SwipeDecoder.Match, Double> scores = new HashMap<>();
+        for (final SwipeDecoder.Match match : matches) {
+            final String key = TextWords.key(match.word);
+            final boolean isRare = isAbbreviation(match.word) && mPersonal.timesTyped(key) < 1;
+            scores.put(match, match.fit + sSwipeStrength * match.strength + sSwipeLetter * lettersIn(match.word)
+                    - swipePenalty(match.source) - (isRare ? sSwipeAbbreviation : 0)
+                    + sSwipeContext * contextAndHabitPoints(key) / sContextPoints);
+        }
+        matches.sort((a, b) -> {
+            final int order = Double.compare(scores.get(b), scores.get(a));
+            return order != 0 ? order : a.word.compareTo(b.word);
+        });
+        final Set<String> seen = new HashSet<>();
+        for (final SwipeDecoder.Match match : matches) {
+            if (words.size() >= maxResults) {
+                break;
+            }
+            final String key = TextWords.key(match.word);
+            if (match.source == SWIPE_HINGLISH && !mIsHinglishEnabled || mPersonal.isBlocked(key)
+                    || blockOffensive && isPossiblyOffensive(key) || !seen.add(key)) {
+                continue;
+            }
+            final PersonalWords.Entry entry = mPersonal.get(key);
+            words.add(entry != null && entry.formVotes > 1 ? entry.form : match.word);
+        }
+        return words;
+    }
+
+    // Numbers for the dictionaries, so that a found word says where it is from.
+    private static final int SWIPE_ENGLISH = 0;
+    private static final int SWIPE_HINGLISH = 1;
+    private static final int SWIPE_NAMES = 2;
+    private static final int SWIPE_LEARNED = 3;
+
+    private static int lettersIn(final String word) {
+        int count = 0;
+        for (int i = 0; i < word.length(); i++) {
+            if (Character.isLetter(word.charAt(i))) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    /** "TV", "TVs" and "TV's", but not "I'm"; also what has no vowel, like "km" and "hn". */
+    private static boolean isAbbreviation(final String word) {
+        if (word.length() > 1 && Character.isUpperCase(word.charAt(0)) && Character.isUpperCase(word.charAt(1))) {
+            return true;
+        }
+        for (int i = 0; i < word.length(); i++) {
+            // Letters with accents are vowels too, nearly always.
+            if ("aeiouyAEIOUY".indexOf(word.charAt(i)) >= 0 || word.charAt(i) >= 0x80) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private double swipePenalty(final int source) {
+        switch (source) {
+            case SWIPE_ENGLISH:
+                return mContextLanguage == Language.HINGLISH ? sSwipeEnglishInHinglish : 0;
+            case SWIPE_HINGLISH:
+                return mContextLanguage == Language.ENGLISH ? sSwipeHinglishInEnglish
+                        : mContextLanguage == Language.UNKNOWN ? sSwipeHinglishWhenUnknown * 2 * (1 - mHinglishHabit) : 0;
+            case SWIPE_NAMES:
+                return sSwipeName;
+            default:
+                return 0;
+        }
+    }
+
+    private void setSwipeLearned() {
+        final List<String> words = new ArrayList<>();
+        final List<Integer> strengths = new ArrayList<>();
+        for (final PersonalWords.Entry entry : mPersonal.words().values()) {
+            if (entry.isNew && mPersonal.isLearned(entry)) {
+                words.add(entry.form);
+                strengths.add(learnedStrength(entry));
+            }
+        }
+        mSwipeDecoder.setLearned(words, strengths, SWIPE_LEARNED);
+        mIsSwipeLearnedOutdated = false;
     }
 
     /** For tests: the language the engine assumes after this text. */
