@@ -184,7 +184,8 @@
     <string name="settings__keyboard_photo__preview" comment="Content description of the preview of the keyboard photo">Preview of the keyboard with your photo</string>
     <string name="settings__keyboard_photo__brightness" comment="Slider label">Brightness</string>
     <string name="settings__keyboard_photo__blur" comment="Slider label">Blur</string>
-    <string name="settings__keyboard_photo__keys" comment="Slider label: how solid the keys look on top of the photo">Key visibility</string>
+    <string name="settings__keyboard_photo__keys" comment="Slider label: how solid the keys look on top of the photo">Keys</string>
+    <string name="settings__keyboard_photo__advanced" comment="Small switch that shows more sliders">Advanced</string>
     <string name="pref__theme__photo__error" comment="Toast when the picked picture can't be used; the reason follows">Couldn\'t use that picture:</string>
     <string name="pref__theme__theme_accent_color__label" comment="Label of accent color preference in Theme">
         Accent color (Material You themes)

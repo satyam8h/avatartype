@@ -250,7 +250,8 @@ open_theme; pick_photo "Keyboard photo"; shot photo-adjust-new
 ui | grep 'text="Adjust photo"' > /dev/null && ok "the adjust screen opens after picking" || fail "no adjust screen after picking"
 [ -z "$(photo_sum)" ] && ok "nothing changes before Apply" || fail "the photo was used before Apply"
 sh_ input swipe 540 500 540 750 600; sleep 2; shot photo-adjust-dragged
-slide Brightness 90; slide Blur 40; slide "Key visibility" 70; shot photo-adjust-sliders
+ui | grep 'content-desc="Blur"' > /dev/null && fail "Blur shows without Advanced" || ok "only brightness at first"
+slide Brightness 90; tap_text "Advanced"; sleep 2; slide Blur 40; slide Keys 70; shot photo-adjust-sliders
 tap_text "Apply"; sleep 6; first=$(photo_sum)
 [ -n "$first" ] && ok "Apply saves the photo" || fail "Apply saved nothing"
 try_keyboard photo-keyboard-1
