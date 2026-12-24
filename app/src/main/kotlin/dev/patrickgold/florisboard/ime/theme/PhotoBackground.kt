@@ -8,9 +8,11 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
+import android.graphics.Matrix
 import android.graphics.Paint
-import android.graphics.Rect
+import android.graphics.RectF
 import android.net.Uri
 import android.os.Build
 import dev.patrickgold.florisboard.lib.devtools.flogError
@@ -28,23 +30,42 @@ import kotlin.math.roundToInt
 /**
  * The user's own picture as keyboard background (like Gboard's "My image" themes).
  *
- * The picture is scaled down and darkened once when picked, then laid over whatever theme is
- * active: the theme's colours are switched to light text on see-through keys so the picture shows.
+ * Three files are kept privately: a clean copy of the photo, what the user chose on the "Adjust photo"
+ * screen, and the finished picture. Position, brightness and blur are worked into the finished picture once,
+ * so they cost nothing while typing. It is laid over whatever theme is active: the theme's colours are
+ * switched to light text on see-through keys so the picture shows.
  */
 object PhotoBackground {
     private const val StoreDirName = "avatartype"
+    /** The finished picture. */
     private const val StoreFileName = "keyboard_photo.jpg"
+    /** The clean copy. Missing for photos picked before they could be adjusted. */
+    private const val OriginalFileName = "keyboard_photo_original.jpg"
+    /** A photo that was picked but not applied yet. */
+    private const val PickedFileName = "keyboard_photo_picked.jpg"
+    private const val AdjustmentFileName = "keyboard_photo.json"
     private const val ThemeAssetDir = "avatartype-photo"
-    private const val MaxSidePx = 1600
-    /** How much black is laid over the picture, so white key labels stay readable. */
-    private const val DimAlpha = 0.40f
+    private const val MaxOriginalSidePx = 2400
+    private const val MaxWidthPx = 1600
+
+    /**
+     * Width divided by height of the keyboard as it was last shown, for the preview. Starts with the usual shape.
+     */
+    @Volatile
+    var keyboardAspect: Float = 1.29f
+        private set
+
+    /** Called when the keyboard is laid out. Ignores the flat landscape shape: photos are fitted to portrait. */
+    fun onKeyboardShown(width: Int, height: Int) {
+        if (width <= 0 || height <= 0) return
+        val aspect = width.toFloat() / height
+        if (aspect in 0.8f..2f) keyboardAspect = aspect
+    }
 
     /** Colour variables used by the built-in themes, switched to work on top of a photo. */
     private val PhotoDefines = mapOf(
         "--background" to "#121212",
         "--background-variant" to "rgba(0, 0, 0, 0.35)",
-        "--surface" to "rgba(255, 255, 255, 0.16)",
-        "--surface-variant" to "rgba(255, 255, 255, 0.32)",
         "--popup-surface" to "#3a3a3a",
         "--focused-popup-surface" to "#616161",
         "--on-background" to "#ffffff",
@@ -56,41 +77,108 @@ object PhotoBackground {
         "--one-hand-foreground" to "#eeeeee",
     )
 
+    private fun white(alpha: Float) = "rgba(255, 255, 255, ${(alpha * 100).roundToInt() / 100f})"
+
     private val json = Json { ignoreUnknownKeys = true }
 
-    fun storedFile(context: Context): File = File(File(context.filesDir, StoreDirName), StoreFileName)
+    private fun file(context: Context, name: String): File = File(File(context.filesDir, StoreDirName), name)
 
-    fun delete(context: Context) {
-        storedFile(context).delete()
+    private fun storedFile(context: Context): File = file(context, StoreFileName)
+
+    /** Whether the photo in use can be adjusted again. */
+    fun canAdjust(context: Context): Boolean = file(context, OriginalFileName).isFile
+
+    fun savedAdjustment(context: Context): PhotoAdjustment = runCatching {
+        json.decodeFromString(PhotoAdjustment.serializer(), file(context, AdjustmentFileName).readText())
+    }.getOrDefault(PhotoAdjustment())
+
+    /** Deletes the photo and every copy of it. */
+    suspend fun delete(context: Context) = withContext(Dispatchers.IO) {
+        for (name in listOf(StoreFileName, OriginalFileName, PickedFileName, AdjustmentFileName)) {
+            file(context, name).delete()
+        }
+        deleteThemeCopies(context, except = null)
+    }
+
+    /** Every loaded theme has its own copy of the finished picture in the cache. */
+    private fun deleteThemeCopies(context: Context, except: String?) {
+        File(context.cacheDir, "loaded").listFiles()?.forEach { themeDir ->
+            File(themeDir, ThemeAssetDir).listFiles()?.forEach { if (it.name != except) it.delete() }
+        }
+    }
+
+    /** Keeps a clean copy of the picture at [uri] for the "Adjust photo" screen. The keyboard doesn't change yet. */
+    suspend fun pick(context: Context, uri: Uri): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val photo = decode(context, uri)
+            save(photo, 95, file(context, PickedFileName))
+        }
+    }
+
+    fun discardPicked(context: Context) {
+        file(context, PickedFileName).delete()
+    }
+
+    /** Loads the clean copy at about half size, which is plenty for the preview. */
+    suspend fun loadPreview(context: Context, picked: Boolean): Bitmap? = withContext(Dispatchers.IO) {
+        val file = file(context, if (picked) PickedFileName else OriginalFileName)
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        val large = max(bounds.outWidth, bounds.outHeight) > MaxOriginalSidePx / 2
+        BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = if (large) 2 else 1 })
     }
 
     /**
-     * Reads the picked picture, scales it down, darkens it and stores it privately.
+     * Makes the finished picture. The old one stays in use if anything goes wrong.
      *
+     * @param picked whether to use the newly picked photo or the one already in use.
      * @return the new version id to save in the `theme__photo_background` preference.
      */
-    suspend fun import(context: Context, uri: Uri): Result<String> = withContext(Dispatchers.IO) {
+    suspend fun apply(
+        context: Context,
+        picked: Boolean,
+        adjustment: PhotoAdjustment,
+        keyboardAspect: Float,
+    ): Result<String> = withContext(Dispatchers.IO) {
         runCatching {
-            val source = decode(context, uri)
-            val scale = minOf(1f, MaxSidePx.toFloat() / max(source.width, source.height))
-            val width = (source.width * scale).roundToInt().coerceAtLeast(1)
-            val height = (source.height * scale).roundToInt().coerceAtLeast(1)
+            val source = file(context, if (picked) PickedFileName else OriginalFileName)
+            val photo = checkNotNull(BitmapFactory.decodeFile(source.path)) { "The picture is gone" }
+            val crop = adjustment.crop(photo.width.toFloat() / photo.height, keyboardAspect)
+            val width = (crop.width * photo.width).roundToInt().coerceIn(1, MaxWidthPx)
+            val height = (width / keyboardAspect).roundToInt().coerceAtLeast(1)
+            val blurred = PhotoBlur.blur(photo, adjustment.blur)
             val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val visible = RectF(
+                crop.left * blurred.width,
+                crop.top * blurred.height,
+                (crop.left + crop.width) * blurred.width,
+                (crop.top + crop.height) * blurred.height,
+            )
+            val matrix = Matrix().apply {
+                setRectToRect(visible, RectF(0f, 0f, width.toFloat(), height.toFloat()), Matrix.ScaleToFit.FILL)
+            }
             Canvas(output).apply {
-                drawBitmap(source, null, Rect(0, 0, width, height), Paint(Paint.FILTER_BITMAP_FLAG))
-                drawColor(android.graphics.Color.argb((DimAlpha * 255).roundToInt(), 0, 0, 0))
+                drawBitmap(blurred, matrix, Paint(Paint.FILTER_BITMAP_FLAG))
+                val dim = 1f - adjustment.brightness.coerceIn(PhotoAdjustment.MinBrightness, 1f)
+                drawColor(android.graphics.Color.argb((dim * 255).roundToInt(), 0, 0, 0))
             }
-            source.recycle()
-            val target = storedFile(context)
-            target.parentFile?.mkdirs()
-            val tmp = File(target.parentFile, "$StoreFileName.tmp")
-            tmp.outputStream().use { out ->
-                check(output.compress(Bitmap.CompressFormat.JPEG, 90, out)) { "Could not save the picture" }
+            save(output, 90, storedFile(context))
+            if (picked) {
+                check(source.renameTo(file(context, OriginalFileName))) { "Could not save the picture" }
             }
-            output.recycle()
-            check(tmp.renameTo(target)) { "Could not save the picture" }
+            file(context, AdjustmentFileName)
+                .writeText(json.encodeToString(PhotoAdjustment.serializer(), adjustment))
             System.currentTimeMillis().toString()
         }
+    }
+
+    private fun save(picture: Bitmap, quality: Int, target: File) {
+        target.parentFile?.mkdirs()
+        val tmp = File(target.parentFile, "${target.name}.tmp")
+        tmp.outputStream().use { out ->
+            check(picture.compress(Bitmap.CompressFormat.JPEG, quality, out)) { "Could not save the picture" }
+        }
+        check(tmp.renameTo(target)) { "Could not save the picture" }
     }
 
     private fun decode(context: Context, uri: Uri): Bitmap {
@@ -98,12 +186,14 @@ object PhotoBackground {
             // ImageDecoder also applies the photo's rotation from its EXIF data.
             val source = ImageDecoder.createSource(context.contentResolver, uri)
             return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
-                val longest = max(info.size.width, info.size.height)
-                var sample = 1
-                while (longest / (sample * 2) >= MaxSidePx) {
-                    sample *= 2
+                val scale = MaxOriginalSidePx.toFloat() / max(info.size.width, info.size.height)
+                if (scale < 1f) {
+                    decoder.setTargetSize(
+                        (info.size.width * scale).roundToInt().coerceAtLeast(1),
+                        (info.size.height * scale).roundToInt().coerceAtLeast(1),
+                    )
                 }
-                decoder.setTargetSampleSize(sample)
+                decoder.setTargetColorSpace(ColorSpace.get(ColorSpace.Named.SRGB))
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }
         }
@@ -111,7 +201,7 @@ object PhotoBackground {
         context.contentResolver.openInputStream(uri).use { BitmapFactory.decodeStream(it, null, bounds) }
         check(bounds.outWidth > 0 && bounds.outHeight > 0) { "Not a picture" }
         var sample = 1
-        while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MaxSidePx) {
+        while (max(bounds.outWidth, bounds.outHeight) / sample > MaxOriginalSidePx) {
             sample *= 2
         }
         val options = BitmapFactory.Options().apply { inSampleSize = sample }
@@ -134,14 +224,18 @@ object PhotoBackground {
             if (!assetFile.isFile) {
                 assetFile.parentFile?.mkdirs()
                 photo.copyTo(assetFile, overwrite = true)
+                deleteThemeCopies(context, except = assetName)
             }
+            val keyAlpha = savedAdjustment(context).keyAlpha.coerceIn(0f, PhotoAdjustment.MaxKeyAlpha)
+            val keyColor = white(keyAlpha)
+            val colors = PhotoDefines + mapOf("--surface" to keyColor, "--surface-variant" to white(keyAlpha * 2))
             val root = json.parseToJsonElement(info.stylesheet.toJson().getOrThrow()).jsonObject.toMutableMap()
             fun rule(name: String): MutableMap<String, kotlinx.serialization.json.JsonElement> =
                 (root[name] as? JsonObject)?.toMutableMap() ?: mutableMapOf()
 
             (root["@defines"] as? JsonObject)?.let { defines ->
                 val updated = defines.toMutableMap()
-                for ((name, value) in PhotoDefines) {
+                for ((name, value) in colors) {
                     if (updated.containsKey(name)) updated[name] = JsonPrimitive(value)
                 }
                 root["@defines"] = JsonObject(updated)
@@ -154,7 +248,7 @@ object PhotoBackground {
             })
             // See-through keys with white labels, also for themes that don't use colour variables.
             root["key"] = JsonObject(rule("key").apply {
-                put("background", JsonPrimitive(PhotoDefines.getValue("--surface")))
+                put("background", JsonPrimitive(keyColor))
                 put("foreground", JsonPrimitive("#ffffff"))
                 put("shadow-elevation", JsonPrimitive("0dp"))
             })

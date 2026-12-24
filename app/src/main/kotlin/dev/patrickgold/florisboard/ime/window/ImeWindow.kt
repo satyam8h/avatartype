@@ -1,7 +1,8 @@
 /*
  * Copyright (C) 2025-2026 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): smooth resize preview (content scaled instead of re-laid-out during the gesture).
+ * Modified by Avatartype (2026): smooth resize preview (content scaled instead of re-laid-out during the gesture);
+ * keyboard shape remembered for the photo preview.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -68,6 +69,7 @@ import dev.patrickgold.florisboard.ime.media.MediaInputLayout
 import dev.patrickgold.florisboard.ime.sheet.BottomSheetWindow
 import dev.patrickgold.florisboard.ime.text.TextInputLayout
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
+import dev.patrickgold.florisboard.ime.theme.PhotoBackground
 import dev.patrickgold.florisboard.keyboardManager
 import kotlinx.coroutines.delay
 import org.florisboard.lib.compose.ProvideActualLayoutDirection
@@ -180,6 +182,7 @@ fun BoxScope.ImeWindow() {
                 val boundsPx = coords.boundsInRoot().roundToIntRect()
                 val newInsets = with(density) { ImeInsets.Window.of(boundsPx) }
                 windowController.updateWindowInsets(newInsets)
+                PhotoBackground.onKeyboardShown(coords.size.width, coords.size.height)
             },
         supportsBackgroundImage = true,
         allowClip = false,

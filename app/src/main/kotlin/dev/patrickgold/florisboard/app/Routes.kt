@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): Typing Lab screen.
+ * Modified by Avatartype (2026): Typing Lab screen; keyboard photo screen.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -75,6 +75,7 @@ import dev.patrickgold.florisboard.app.settings.localization.SelectLocaleScreen
 import dev.patrickgold.florisboard.app.settings.localization.SubtypeEditorScreen
 import dev.patrickgold.florisboard.app.settings.media.MediaScreen
 import dev.patrickgold.florisboard.app.settings.smartbar.SmartbarScreen
+import dev.patrickgold.florisboard.app.settings.theme.KeyboardPhotoScreen
 import dev.patrickgold.florisboard.app.settings.theme.ThemeManagerScreen
 import dev.patrickgold.florisboard.app.settings.theme.ThemeManagerScreenAction
 import dev.patrickgold.florisboard.app.settings.theme.ThemeScreen
@@ -139,6 +140,10 @@ object Routes {
         @Serializable
         @Deeplink("settings/theme/manage")
         data class ThemeManager(val action: ThemeManagerScreenAction)
+
+        @Serializable
+        @Deeplink("settings/theme/photo")
+        data class KeyboardPhoto(val isNew: Boolean)
 
         @Serializable
         @Deeplink("settings/keyboard")
@@ -305,6 +310,10 @@ object Routes {
             composableWithDeepLink(Settings.ThemeManager::class) { navBackStack ->
                 val payload = navBackStack.toRoute<Settings.ThemeManager>()
                 ThemeManagerScreen(payload.action)
+            }
+            composableWithDeepLink(Settings.KeyboardPhoto::class) { navBackStack ->
+                val payload = navBackStack.toRoute<Settings.KeyboardPhoto>()
+                KeyboardPhotoScreen(payload.isNew)
             }
 
             composableWithDeepLink(Settings.Keyboard::class) { KeyboardScreen() }

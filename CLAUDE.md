@@ -130,6 +130,12 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
   which emojis the phone can show: never do that work while composing.
 - Theme styles for drawn keys come from `SnyggStyleResolver`. The long-press popup is still made of composables.
 
+## Keyboard photo
+
+- `PhotoBackground` keeps a clean copy, the settings and the finished picture. Position, brightness and blur are worked into
+  the finished picture on "Apply", never while the keyboard draws. Every copy, also in the theme cache, goes on removal.
+- `KeyboardPhotoScreen` and the finished picture both use `PhotoAdjustment.crop` and `PhotoBlur`, so the preview is right.
+
 ## Owner
 
 - Works from an Android phone and tests by installing the dev-latest APK.

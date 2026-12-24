@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): "Keyboard photo" setting.
+ * Modified by Avatartype (2026): "Keyboard photo" and "Adjust keyboard photo" settings.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -26,11 +26,13 @@ import androidx.compose.material.icons.filled.HideImage
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.WbTwilight
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -139,8 +141,8 @@ fun ThemeScreen() = FlorisScreen {
         val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
             if (uri != null) {
                 scope.launch {
-                    PhotoBackground.import(context, uri).fold(
-                        onSuccess = { version -> prefs.theme.photoBackground.set(version) },
+                    PhotoBackground.pick(context, uri).fold(
+                        onSuccess = { navController.navigate(Routes.Settings.KeyboardPhoto(isNew = true)) },
                         onFailure = { cause ->
                             context.showLongToast("$photoErrorText ${cause.message ?: cause}")
                         },
@@ -161,6 +163,14 @@ fun ThemeScreen() = FlorisScreen {
             },
         )
         if (photoVersion.isNotBlank()) {
+            if (remember(photoVersion) { PhotoBackground.canAdjust(context) }) {
+                Preference(
+                    icon = Icons.Default.Tune,
+                    title = stringRes(R.string.pref__theme__photo__adjust),
+                    summary = stringRes(R.string.pref__theme__photo__adjust_summary),
+                    onClick = { navController.navigate(Routes.Settings.KeyboardPhoto(isNew = false)) },
+                )
+            }
             Preference(
                 icon = Icons.Default.HideImage,
                 title = stringRes(R.string.pref__theme__photo__remove),

@@ -73,6 +73,8 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
   - A model is only worth retrying with real Hinglish chat text that may be used (a permissive licence, or donated).
 - Fixed with 3A: about 50 common Hinglish words were unknown because English has the same letters as a rare name or
   abbreviation ("wo" and WO, "jana" and Jana).
+- Keyboard photo built, not yet confirmed on the owner's phone: picking a photo opens "Adjust photo" (drag, pinch, brightness,
+  blur, key visibility), it can be adjusted again later, removing it leaves no copy. Pinching wasn't tested on the emulator.
 - Before a release NOTICE must be shown in the app (the next-word data is CC BY 4.0 and needs a visible credit).
 - Next: Typing Lab results from the owner's phone, 0B build against 1A build. The gate decides if 1A is done.
 - Fixed with 1A: the Enter key kept the previous field's icon.
