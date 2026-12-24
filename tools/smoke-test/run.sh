@@ -84,9 +84,13 @@ looks() {
     # These keys have no long-press popup, so the bubble stays for as long as they are held.
     sh_ input motionevent DOWN 646 2050; sleep 2; shot "look-$1-bubble1"; sh_ input motionevent UP 646 2050; sleep 1
     sh_ input motionevent DOWN 54 1905; sleep 2; shot "look-$1-bubble2"; sh_ input motionevent UP 54 1905; sleep 1
+    # The top corners on the second symbol page: the bubble must not be cut off at the edges or by the toolbar.
+    sh_ input tap $SHIFT; sleep 3
+    sh_ input motionevent DOWN 54 1755; sleep 2; shot "look-$1-bubble-topleft"; sh_ input motionevent UP 54 1755; sleep 1
+    sh_ input motionevent DOWN 1026 1755; sleep 2; shot "look-$1-bubble-topright"; sh_ input motionevent UP 1026 1755; sleep 1
     sh_ input tap $SYMBOLS; sleep 3
     sh_ input motionevent DOWN $KEY_P; sleep 3; shot "look-$1-longpress"; sh_ input motionevent UP $KEY_P; sleep 2
-    for _ in 1 2 3 4; do sh_ input tap $BACKSPACE; done; sleep 2
+    for _ in 1 2 3 4 5 6; do sh_ input tap $BACKSPACE; done; sleep 2
 }
 
 # Processor time in milliseconds (10 ms steps) used so far by the app's main thread and by the whole app.

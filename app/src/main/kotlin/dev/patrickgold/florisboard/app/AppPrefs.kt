@@ -4,7 +4,7 @@
  * Modified by Avatartype (2026): word suggestions on by default; keyboard photo setting;
  * vibration is a crisp click by default;
  * settings for Hinglish, next words and learning, three suggestions by default;
- * autocorrect setting.
+ * autocorrect setting; distance of the key bubble.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -195,6 +195,11 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
 
     val devtools = Devtools()
     inner class Devtools {
+        /** Gap between a key and its bubble, in percent of the key's height. */
+        val bubbleDistance = int(
+            key = "devtools__bubble_distance",
+            default = 10,
+        )
         val enabled = boolean(
             key = "devtools__enabled",
             default = false,

@@ -123,11 +123,6 @@ class PopupUiController(
             key = key,
             label = key.label,
             bounds = boundsProvider(key),
-            shouldIndicateExtendedPopups = when (key) {
-                is TextKey -> key.computedPopups.getPopupKeys(keyHintConfiguration).isNotEmpty()
-                //is EmojiKey -> key.computedPopups.getPopupKeys(keyHintConfiguration).isNotEmpty()
-                else -> false
-            },
         )
     }
 
@@ -500,7 +495,6 @@ class PopupUiController(
         /** Kept from when the key went down: the key itself may already show a small letter again. */
         val label: String?,
         val bounds: FlorisRect,
-        val shouldIndicateExtendedPopups: Boolean,
     )
 
     /** Every instance is a fade of its own, so this must not be a data class. */

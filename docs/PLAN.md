@@ -14,6 +14,8 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
 - Stage 1B built, not yet confirmed on the owner's phone: bubble stays a moment and fades out; crisp click vibration by
   default; feedback on its own thread; emoji panel prepared in the background; colour schemes no longer recalculated
   whenever Shift changes. Not measured: how the phone's vibration motor feels, and how opening feels.
+- Key bubble moved, not yet confirmed on the owner's phone: it sits fully above the key (gap 10% of the key's height, set in
+  Devtools > Letter popup distance), is 1.35 key heights large, has no dots, and isn't cut off at the right edge.
 - Stage 2A built, not yet confirmed on the owner's phone: Hinglish, names and modern words are suggested together with
   English, without switching. **Gate passed on paper: 93.7%** of 300 unseen Hinglish words recognised (second draw; the
   first draw gave 88.7% before the spelling rules). The exam is about alarms, weather, music and messages, so the

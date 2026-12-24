@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): link to the Typing Lab.
+ * Modified by Avatartype (2026): link to the Typing Lab; distance of the key bubble.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -34,6 +34,8 @@ import dev.patrickgold.florisboard.ime.smartbar.quickaction.QuickActionArrangeme
 import dev.patrickgold.florisboard.lib.compose.FlorisConfirmDeleteDialog
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
 import dev.patrickgold.jetpref.datastore.model.observeAsState
+import dev.patrickgold.jetpref.datastore.ui.DialogSliderPreference
+import dev.patrickgold.jetpref.datastore.ui.ExperimentalJetPrefDatastoreUi
 import dev.patrickgold.jetpref.datastore.ui.Preference
 import dev.patrickgold.jetpref.datastore.ui.PreferenceGroup
 import dev.patrickgold.jetpref.datastore.ui.SwitchPreference
@@ -47,6 +49,7 @@ class DebugOnPurposeCrashException : Exception(
     "Success! The app crashed purposely to display this beautiful screen we all love :)"
 )
 
+@OptIn(ExperimentalJetPrefDatastoreUi::class)
 @Composable
 fun DevtoolsScreen() = FlorisScreen {
     title = stringRes(R.string.devtools__title)
@@ -74,6 +77,14 @@ fun DevtoolsScreen() = FlorisScreen {
             title = "Typing check",
             summary = "Compare Avatartype with another keyboard, and see what autocorrect has changed",
             onClick = { navController.navigate(Routes.Devtools.TypingCheck) },
+        )
+        DialogSliderPreference(
+            prefs.devtools.bubbleDistance,
+            title = "Letter popup distance",
+            valueLabel = { stringRes(R.string.unit__percent__symbol, "v" to it) },
+            min = 0,
+            max = 100,
+            stepIncrement = 5,
         )
 
         PreferenceGroup(title = stringRes(R.string.devtools__title)) {

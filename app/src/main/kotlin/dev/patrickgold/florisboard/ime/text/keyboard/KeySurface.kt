@@ -12,8 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -96,6 +94,8 @@ import kotlin.math.roundToInt
 /** Corner radius of the key bubble, rounded like an app icon. */
 private val BubbleShape = RoundedCornerShape(percent = 30)
 private val BubbleElevation = 3.dp
+/** Side of the key bubble in key heights. */
+private const val BubbleSize = 1.35f
 
 /** On a fast tap the finger is gone after a few frames. Without this the bubble would only flicker. */
 private const val BubbleHoldMillis = 40L
@@ -121,6 +121,7 @@ internal fun KeySurface(
 ) {
     val prefs by FlorisPreferenceStore
     val spaceBarMode by prefs.keyboard.spaceBarMode.observeAsState()
+    val bubbleDistance by prefs.devtools.bubbleDistance.observeAsState()
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     val graphicsContext = LocalGraphicsContext.current
@@ -144,7 +145,6 @@ internal fun KeySurface(
             }
         }
     }
-    val moreIcon = rememberVectorPainter(Icons.Default.MoreHoriz)
 
     Spacer(
         // A layer of its own, so that a key press doesn't draw the rest of the keyboard window again.
@@ -180,12 +180,12 @@ internal fun KeySurface(
                 val state = KeyboardLook(evaluator, spaceBarMode, layoutVersion)
                 popups.leavingBubble?.let { leaving ->
                     if (leaving.alpha > 0f) {
-                        painter.drawBubble(this, leaving.renderInfo, state, moreIcon, isLeaving = true, alpha = leaving.alpha)
+                        painter.drawBubble(this, leaving.renderInfo, state, bubbleDistance, isLeaving = true, alpha = leaving.alpha)
                     }
                 }
                 val bubble = popups.baseRenderInfo
                 if (bubble != null && popups.extRenderInfo == null) {
-                    painter.drawBubble(this, bubble, state, moreIcon, isLeaving = false, alpha = 1f)
+                    painter.drawBubble(this, bubble, state, bubbleDistance, isLeaving = false, alpha = 1f)
                 }
             },
     )
@@ -241,7 +241,7 @@ private class KeyPainter(
         var contentSize = IntSize.Zero
     }
 
-    private class BubbleStyle(val box: SnyggSinglePropertySet, val text: TextStyle, val moreColor: Color)
+    private class BubbleStyle(val box: SnyggSinglePropertySet, val text: TextStyle)
 
     private class BubbleSlot(val layer: GraphicsLayer) {
         var look: BubbleLook? = null
@@ -393,19 +393,20 @@ private class KeyPainter(
         scope: DrawScope,
         info: PopupUiController.BaseRenderInfo,
         keyboardLook: KeyboardLook,
-        moreIcon: Painter,
+        distance: Int,
         isLeaving: Boolean,
         alpha: Float,
     ) {
-        // Gboard-like: a bit larger than the key and centred slightly above it. `info.bounds` isn't used here, it
-        // belongs to the long-press popup.
+        // Above the key like Gboard's, because the thumb covers the key itself. For the top row it reaches over the
+        // toolbar and a little out of the keyboard. `info.bounds` isn't used here, it belongs to the long-press popup.
         val keyBounds = info.key.visibleBounds
-        val height = keyBounds.height * 1.45f
+        val height = keyBounds.height * BubbleSize
         val side = height.roundToInt()
         if (side <= 0) return
         val position = IntOffset(
-            x = (keyBounds.left + (keyBounds.width - height) / 2f).coerceAtLeast(0f).roundToInt(),
-            y = (keyBounds.top + keyBounds.height * 0.38f - height / 2f).roundToInt(),
+            x = (keyBounds.left + (keyBounds.width - height) / 2f)
+                .coerceIn(0f, (scope.size.width - height).coerceAtLeast(0f)).roundToInt(),
+            y = (keyBounds.top - keyBounds.height * distance / 100f - height).roundToInt(),
         )
         val look = BubbleLook(bubbleStyle(keyboardLook), info.label?.takeIf { it.isNotEmpty() }, side)
         val slot = (if (isLeaving) leavingBubble else bubble) ?: BubbleSlot(graphicsContext.createGraphicsLayer()).also {
@@ -432,12 +433,6 @@ private class KeyPainter(
         layer.topLeft = position
         layer.alpha = alpha
         scope.drawLayer(layer)
-
-        if (info.shouldIndicateExtendedPopups) {
-            val iconSide = with(density) { 16.dp.roundToPx() }
-            val iconOffset = IntOffset((side - iconSide) / 2, side - iconSide - with(density) { 2.dp.roundToPx() })
-            scope.drawIcon(moreIcon, position + iconOffset, iconSide, look.style.moreColor, alpha)
-        }
     }
 
     private fun bubbleStyle(look: KeyboardLook): BubbleStyle = bubbleStyles.getOrPut(look.mode to look.shiftState) {
@@ -453,7 +448,6 @@ private class KeyPainter(
                 color = box.foreground(default = Color.White),
                 fontSize = if (fontSize.isSp) (fontSize.value * 1.5f).sp else 32.sp,
             ),
-            moreColor = styles.resolve(FlorisImeUi.KeyPopupExtendedIndicator.elementName, attributes).foreground(),
         )
     }
 
