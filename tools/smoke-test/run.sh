@@ -258,6 +258,8 @@ slide Brightness 90; slide Blur 40; slide "Key visibility" 70; shot photo-adjust
 tap_text "Apply"; sleep 6; first=$(photo_sum)
 [ -n "$first" ] && ok "Apply saves the photo" || fail "Apply saved nothing"
 try_keyboard photo-keyboard-1
+sh_ input tap $SYMBOLS; sleep 3
+sh_ input motionevent DOWN 646 2050; sleep 2; shot photo-bubble; sh_ input motionevent UP 646 2050; sleep 1
 open_theme; tap_text "Adjust keyboard photo"; sleep 6; shot photo-adjust-again
 slide Brightness 10; tap_text "Cancel"; sleep 3
 [ "$(photo_sum)" = "$first" ] && ok "Cancel changes nothing" || fail "Cancel changed the photo"
