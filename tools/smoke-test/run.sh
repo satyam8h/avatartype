@@ -194,7 +194,12 @@ type_keys "<_"; expect "recieve " "a word that was taken back is left alone"
 type_keys "documemt."; expect "document." "corrected before a full stop"
 type_keys "_kya_kr_rha_h_"; expect "kya kr rha h " "short forms are left alone"
 type_keys "vrantiko_"; expect "vrantiko " "unknown name is left alone"
-type_keys "tomorow_"; type_keys "ok"; type_keys "<<<"; expect "tomorrow" "backspace later only deletes"
+type_keys "tomorow"; shot autocorrect-tomorow; type_keys "_"; text_after=$(field_text)
+type_keys "ok"; type_keys "<<<"; expect "tomorrow" "backspace later only deletes"
+if [[ "${text_after,,}" != *"tomorrow " ]]; then
+    echo "field right after space: '$text_after'"
+    adb logcat -d | grep -i "suggestion\|engine\|learned\|dictionar\|next.word\|exception" | grep -v "chatty" | tail -30
+fi
 # All keys at once, far quicker than suggestions arrive on this slow phone.
 type_keys "_please_send_the_documemt_"; expect "please send the document " "fast typing"
 type_keys "kal^raha_"; expect "kal raha " "a tap just above the space bar is a space"

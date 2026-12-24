@@ -70,6 +70,13 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
     what is learned from the owner's own typing, which is the only real Hinglish chat data there is. Less trimming of the
     current tables gives only +1 point for twice the size.
   - A model is only worth retrying with real Hinglish chat text that may be used (a permissive licence, or donated).
+- Stage 4C built: the next-word tables and what is learned from the owner's typing also look three words back
+  (`next_words.bin` version 3, 806 KB instead of 512 KB; files of version 2 still load). Next word in the top three on
+  unseen text: English 63.7% to 66.0% (first place 44.9% to 48.0%), Hinglish 39.8% to 40.8%, Hinglish chat unchanged
+  (20.4%). Own typing now counts less against the starter data, which keeps at least half the say once a context has
+  starter data: learning 3,000 English chat sentences of other people used to drop the top three from 65.0% to 56.1%,
+  now to 63.4%; learning 1,700 Hinglish sentences lifts it from 40.7% to 45.5% (was 43.3%). A habit still comes first
+  after typing it once or twice.
 - Fixed with 3A: about 50 common Hinglish words were unknown because English has the same letters as a rare name or
   abbreviation ("wo" and WO, "jana" and Jana).
 - Keyboard photo built, not yet confirmed on the owner's phone: picking a photo opens "Adjust photo" (drag, pinch, brightness,
@@ -253,9 +260,8 @@ No internet permission means large models must ship with the app, or come in som
 
 ## Next steps
 
-1. Owner: install dev-latest (2C, 3A, 3B). Type normally for a day, then run Typing check with Avatartype and with
+1. Owner: install dev-latest (2C to 5A). Type normally for a day, then run Typing check with Avatartype and with
    Gboard and send both results, plus the Typing Lab results. This decides the gates of 1A and 3B.
-2. Small wins found in 4A: 3-word context in the English tables (+6 points in the top 3), and 3-word context in what is
-   learned from the owner's typing (the only real Hinglish chat data).
-3. Then 5A (swipe typing with the FUTO Swipe weights and our own search code), 6A/6B (clipboard and code mode), 7A-7C
-   (Hinglish voice typing, Hindi script, release). 4B is dropped: there is no model to run.
+2. Done: 4C (three words back) and 5A (swipe typing). 4B is dropped: there is no model to run.
+3. Next: 6A (clipboard: 500+ clips, search, snippets, huge pastes). 5B (swipe tuning) waits for the owner's real swipes.
+   Then 6B (code mode), 7A-7C (Hinglish voice typing, Hindi script, release).

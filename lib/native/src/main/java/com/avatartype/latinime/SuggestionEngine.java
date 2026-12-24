@@ -143,9 +143,10 @@ public final class SuggestionEngine {
     static int sLikelyCompletion = 300_000;
     /** Points for a word that continues the typed letters instead of changing them. */
     static int sContinuesTyped = 130_000;
-    /** How many typed words the starter data is worth against the user's own habit after one and after two words. */
-    static double sPairWeight = 10;
-    static double sTripleWeight = 3;
+    /** How many typed words the starter data is worth against the user's own habit after one, two and three words. */
+    static double sPairWeight = 60;
+    static double sTripleWeight = 20;
+    static double sQuadWeight = 10;
     /** Next words less likely than this aren't worth showing. */
     static double sLeastLikelyShown = 0.004;
 
@@ -691,7 +692,7 @@ public final class SuggestionEngine {
                 likely.keySet().removeIf(mStarterPairs::isOnlyHinglish);
             }
         }
-        mPersonal.mixInto(likely, context, sPairWeight, sTripleWeight);
+        mPersonal.mixInto(likely, context, sPairWeight, sTripleWeight, sQuadWeight);
         for (final Map.Entry<String, String> spelling : mPreferredSpellings.entrySet()) {
             final Double p = likely.remove(spelling.getKey());
             if (p != null) {

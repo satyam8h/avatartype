@@ -24,7 +24,9 @@ import java.util.Map;
  */
 final class PersonalWords {
     static final int MAX_WORDS = 6_000;
-    static final int MAX_PAIRS = 25_000;
+    static final int MAX_PAIRS = 40_000;
+    /** The smallest share of the starter data in the next-word probabilities after a context. */
+    static double sKeptShare = 0.5;
     /** After this many typed words, an old count is worth half. */
     private static final double HALF_LIFE = 20_000;
     /** A new word is suggested once it was typed this often; one that looks like a slip needs more. */
@@ -143,6 +145,9 @@ final class PersonalWords {
             learnPair(word.previous, key);
             if (word.beforePrevious != null) {
                 learnPair(pairKey(word.beforePrevious, word.previous), key);
+                if (word.third != null) {
+                    learnPair(pairKey(word.third, pairKey(word.beforePrevious, word.previous)), key);
+                }
             }
         }
         return isFirst;
@@ -184,13 +189,17 @@ final class PersonalWords {
      * habit counts. [weight] is how many typed words the probabilities in [out] are worth.
      */
     void mixInto(final Map<String, Double> out, final TextWords.Context context, final double pairWeight,
-            final double tripleWeight) {
+            final double tripleWeight, final double quadWeight) {
         if (context.previous == null) {
             return;
         }
         mixInto(out, mFollowers.get(context.previous), pairWeight);
         if (context.beforePrevious != null) {
-            mixInto(out, mFollowers.get(pairKey(context.beforePrevious, context.previous)), tripleWeight);
+            final String two = pairKey(context.beforePrevious, context.previous);
+            mixInto(out, mFollowers.get(two), tripleWeight);
+            if (context.third != null) {
+                mixInto(out, mFollowers.get(pairKey(context.third, two)), quadWeight);
+            }
         }
     }
 
@@ -202,12 +211,14 @@ final class PersonalWords {
         for (final Count count : followers.values()) {
             total += now(count);
         }
-        final double share = weight / total;
+        // The starter data keeps a share even after a lot of typing: it was learned from far more text.
+        final double share = out.isEmpty() ? weight / total : Math.max(weight / total, sKeptShare);
+        final double learned = (1 - share) / (total - weight);
         out.replaceAll((word, p) -> p * share);
         for (final Map.Entry<String, Count> e : followers.entrySet()) {
             final Entry entry = mWords.get(e.getKey());
             if (entry != null && isLearned(entry)) {
-                out.merge(e.getKey(), now(e.getValue()) / total, Double::sum);
+                out.merge(e.getKey(), now(e.getValue()) * learned, Double::sum);
             }
         }
     }
@@ -223,7 +234,8 @@ final class PersonalWords {
         mWords.remove(key);
         final List<String> contexts = new ArrayList<>(mFollowers.keySet());
         for (final String context : contexts) {
-            if (context.equals(key) || context.startsWith(key + " ") || context.endsWith(" " + key)) {
+            if (context.equals(key) || context.startsWith(key + " ") || context.endsWith(" " + key)
+                    || context.contains(" " + key + " ")) {
                 mPairs -= mFollowers.remove(context).size();
                 continue;
             }

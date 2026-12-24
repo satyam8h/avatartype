@@ -103,6 +103,7 @@ class Counts:
         self.words = collections.Counter()
         self.pairs = collections.defaultdict(collections.Counter)
         self.triples = collections.defaultdict(collections.Counter)
+        self.quads = collections.defaultdict(collections.Counter)
 
     def add(self, words, weight, is_assistant=False):
         for i in range(1, len(words)):
@@ -115,6 +116,8 @@ class Counts:
             self.pairs[words[i - 1]][words[i]] += weight
             if i > 1:
                 self.triples[words[i - 2], words[i - 1]][words[i]] += weight
+            if i > 2:
+                self.quads[words[i - 3], words[i - 2], words[i - 1]][words[i]] += weight
 
 
 def shares(counter, extra):
@@ -130,7 +133,7 @@ def mix(main, other, main_share):
 
 
 def tables(counts, allowed, min_count, min_context, pair_top, triple_top, extra):
-    pairs, triples = {}, {}
+    pairs, triples, quads = {}, {}, {}
     for context, counter in counts.pairs.items():
         if sum(counter.values()) >= min_context:
             p = shares(counter, extra)
@@ -139,7 +142,18 @@ def tables(counts, allowed, min_count, min_context, pair_top, triple_top, extra)
         if sum(counter.values()) >= min_context * 1.5:
             p = shares(counter, extra)
             triples[context] = {w: p[w] for w, c in counter.most_common(triple_top * 3) if c >= min_count and w in allowed}
-    return pairs, triples
+    # Three words back: only contexts seen often, and only clear followers. Rarer ones are left to the triples.
+    for context, counter in counts.quads.items():
+        if sum(counter.values()) >= min_context * QUAD_CONTEXT:
+            p = shares(counter, extra)
+            quads[context] = {w: p[w] for w, c in counter.most_common(triple_top * 3)
+                              if c >= min_count * QUAD_COUNT and w in allowed}
+    return pairs, triples, quads
+
+
+QUAD_CONTEXT = float(os.environ.get("QUAD_CONTEXT", "2"))
+QUAD_COUNT = float(os.environ.get("QUAD_COUNT", "1"))
+QUAD_TOP = int(os.environ.get("QUAD_TOP", "6"))
 
 
 def top(table, n):
@@ -193,21 +207,23 @@ def main():
 
     allowed = {w for c in itertools.chain(english.pairs.values(), english_chat.pairs.values(), dataset.pairs.values(), chat.pairs.values()) for w in c
                if usable(w) and (len(w) > 1 or w in "iau")}
-    e2, e3 = tables(english, allowed, 4, 12, 24, 10, 5)
-    d2, d3 = tables(dataset, allowed, 4, 12, 20, 6, 10)
-    c2, c3 = tables(chat, allowed, 0.01, 0.05, 40, 20, 0.5)
-    p2, p3 = tables(english_chat, allowed, 0.01, 0.05, 40, 20, 0.5)
+    e2, e3, e4 = tables(english, allowed, 4, 12, 24, 10, 5)
+    d2, d3, d4 = tables(dataset, allowed, 4, 12, 20, 6, 10)
+    c2, c3, c4 = tables(chat, allowed, 0.01, 0.05, 40, 20, 0.5)
+    p2, p3, p4 = tables(english_chat, allowed, 0.01, 0.05, 40, 20, 0.5)
     e2 = {c: mix(p2.get(c), e2.get(c), PHRASES_IN_ENGLISH) for c in set(p2) | set(e2)}
     e3 = {c: mix(p3.get(c), e3.get(c), PHRASES_IN_ENGLISH) for c in set(p3) | set(e3)}
     # A sentence in a chat rarely starts like an order to a voice assistant.
     h2 = {c: mix(c2.get(c), d2.get(c), 0.9 if c == START else 0.7) for c in set(c2) | set(d2)}
     h3 = {c: mix(c3.get(c), d3.get(c), 0.7) for c in set(c3) | set(d3)}
-    result = [(top(e2, 24), top(e3, 8)), (top(h2, 30), top(h3, 10))]
+    e4 = {c: mix(p4.get(c), e4.get(c), PHRASES_IN_ENGLISH) for c in set(p4) | set(e4)}
+    h4 = {c: mix(c4.get(c), d4.get(c), 0.7) for c in set(c4) | set(d4)}
+    result = [(top(e2, 24), top(e3, 8), top(e4, QUAD_TOP)), (top(h2, 30), top(h3, 10), top(h4, QUAD_TOP))]
 
     # Keep the words that are used most.
     use = collections.Counter()
-    for (pairs, triples), counts in zip(result, [(english,), (dataset, chat)]):
-        for table in (pairs, triples):
+    for tables_of_language in result:
+        for table in tables_of_language:
             for context, followers in table.items():
                 for w, p in followers:
                     use[w] += p
@@ -224,7 +240,7 @@ def main():
             return word[0].upper() + word[1:]
         return word
 
-    out = bytearray(b"AVNW" + struct.pack(">BH", 2, len(words)))
+    out = bytearray(b"AVNW" + struct.pack(">BH", 3, len(words)))
     for word in words:
         only_hinglish = word in suggested and word not in english_words and word not in form_of_name
         text = display(word).encode()
@@ -243,19 +259,22 @@ def main():
     out += struct.pack(">H", len(aliases))
     for text, target in aliases:
         out += struct.pack(">B", len(text)) + text.encode() + struct.pack(">H", target)
-    for pairs, triples in result:
-        for table in (pairs, triples):
+    # Version 3: per language pairs, triples (key: two word numbers in 4 bytes) and quads (three in 8 bytes).
+    for tables_of_language in result:
+        for size, table in zip((4, 4, 8), tables_of_language):
             rows = []
             for context, followers in table.items():
                 context = context if isinstance(context, tuple) else (START, context)
                 if all(w in number for w in context):
-                    key = number[context[0]] * 65536 + number[context[1]]
+                    key = 0
+                    for w in context:
+                        key = key * 65536 + number[w]
                     row = [(number[w], quantise(p)) for w, p in followers if w in number]
                     if row:
                         rows.append((key, row))
             rows.sort()
             out += struct.pack(">II", len(rows), sum(len(r) for _, r in rows))
-            out += b"".join(struct.pack(">I", key) for key, _ in rows)
+            out += b"".join(struct.pack(">I" if size == 4 else ">Q", key) for key, _ in rows)
             out += b"".join(struct.pack(">B", len(row)) for _, row in rows)
             out += b"".join(struct.pack(">H", w) for _, row in rows for w, _ in row)
             out += b"".join(struct.pack(">B", q) for _, row in rows for _, q in row)
