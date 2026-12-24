@@ -80,7 +80,7 @@ private fun List<Swipe>.summary(): String =
 
 private fun List<Swipe>.asText(): String = buildString {
     appendLine("# Swipe check. ${summary()}")
-    appendLine("# keys ${first().path.keysAsText()}")
+    appendLine("# keys ${this@asText.first().path.keysAsText()}")
     this@asText.forEach { appendLine(it.asLine()) }
 }
 
