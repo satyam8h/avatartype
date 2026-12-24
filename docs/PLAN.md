@@ -94,6 +94,8 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
   - One swipe takes about 5 ms on a computer. On the phone: see "Swipe finished to word typed" in the Typing Lab.
   - Model: 1.3 MB, run by our own code, no extra library. Getting ready takes about a second on a computer when the keyboard
     starts; until then a swipe types nothing. `data.json` (word list without a known source) is gone.
+  - The emulator test sometimes fails on "tomorow" or on fast typing, with and without 5A (also on 4C): space waits at most 80 ms
+    for the engine, and the emulator's engine now and then takes 90 to 215 ms. Repeat the test before looking for a bug.
   - For 5B: real swipes by the owner, English and Hinglish; swiping "I" and "a"; swiping with two thumbs; speed of getting ready.
 - Before a release NOTICE must be shown in the app (the next-word data is CC BY 4.0 and needs a visible credit).
 - Next: Typing Lab results from the owner's phone, 0B build against 1A build. The gate decides if 1A is done.
