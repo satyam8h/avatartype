@@ -30,7 +30,7 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
   Apache-2.0 and fine. FUTO Keyboard's license does not allow reuse.
 - One exception, approved by the owner on 23 Dec 2026: the **FUTO Swipe model weights** (their own
   license, separate from the keyboard app). They need a visible "FUTO Swipe" credit in Settings.
-  FUTO's swipe-library code is GPL, so write our own search code.
+  FUTO's swipe-library code is GPL, so ours is written from scratch.
 
 ## Privacy promise
 
@@ -104,6 +104,18 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
 - `CorrectionList` holds single words and is off by default. Never fill it in private fields or without the switch.
 - No corrections in single-line fields that don't ask for them, inside addresses, or for words typed with a capital in
   the middle of a sentence.
+
+## Swipe typing
+
+- `libnative/swipe`: `encoder.cpp` runs FUTO's network, `word_search.cpp` finds words of the dictionaries that fit. Own code; never
+  look at or copy FUTO's swipe library (GPL). It is part of `libavatartype_latinime.so`, because it reads the engine's dictionaries.
+- `SuggestionEngine.swipe` weighs path, frequency, context and habit. Its weights were tuned on the dev part of FUTO's swipes;
+  never tune on the test part. `tools/swipe/run.sh` checks 784 real swipes in CI.
+- `encoder.bin` is made by `tools/swipe/convert.py`. The licence needs: the "Powered by FUTO Swipe" line in the settings, the
+  licence text in the app, and the note in NOTICE that the weights were modified. Never remove them while the model is in the app.
+- A path is measured on the area of the three letter rows (`GlideTypingManager.pathOf`), the way the network was trained.
+- After a swiped word the bar shows the other words that fit (`LatinLanguageProvider.lastSwipe`), and it is never autocorrected.
+- Sums in `encoder.cpp` are compiled with `-ffast-math`: no infinities or NaN may appear, see `sigmoid`.
 
 ## Suggestion bar
 

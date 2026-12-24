@@ -17,7 +17,7 @@ if [ "$(cmake --version | sed -n '1s/[^0-9]*\([0-9]*\).*/\1/p')" -lt 4 ]; then
     sed -i 's/^cmake_minimum_required(VERSION 4[^)]*)/cmake_minimum_required(VERSION 3.22)/' "$SRC/CMakeLists.txt"
 fi
 LOG="$OUT/build.log"
-if ! { cmake -S "$SRC" -B "$OUT/build" -DCMAKE_BUILD_TYPE=Release -Wno-dev \
+if ! { cmake -S "$SRC" -B "$OUT/build" -DCMAKE_BUILD_TYPE=Release -DSWIPE_DIR="$ROOT/libnative/swipe" -Wno-dev \
         -DCMAKE_CXX_FLAGS="-I$JAVA_HOME/include -I$OS_INCLUDE -w" \
     && cmake --build "$OUT/build" -j; } > "$LOG" 2>&1; then
     tail -40 "$LOG"

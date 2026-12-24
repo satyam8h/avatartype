@@ -51,6 +51,7 @@ jobs:
             || { echo "::error::Run tools/hinglish/build.py and commit the dictionaries"; exit 1; }
           bash tools/latinime-hosttest/run.sh
           bash tools/scoreboard/run.sh
+          bash tools/swipe/run.sh
 
       - name: Set up Gradle (with build cache)
         uses: gradle/actions/setup-gradle@v4

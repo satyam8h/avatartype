@@ -27,6 +27,7 @@ package dev.patrickgold.florisboard.ime.nlp.latin
 import android.content.Context
 import androidx.core.os.UserManagerCompat
 import com.avatartype.latinime.SuggestionEngine
+import com.avatartype.latinime.SwipePath
 import com.avatartype.latinime.TapHabit
 import com.avatartype.latinime.Taps
 import dev.patrickgold.florisboard.BuildConfig
@@ -57,12 +58,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.builtins.MapSerializer
-import kotlinx.serialization.builtins.serializer
-import kotlinx.serialization.json.Json
 import org.florisboard.lib.android.readText
 import org.florisboard.lib.android.showShortToast
-import org.florisboard.lib.kotlin.guardedByLock
 import java.io.File
 import java.io.IOException
 import java.util.Locale
@@ -85,6 +82,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         private const val ShortFormsDict = "short_forms.dict"
         private const val NextWords = "next_words.bin"
         private const val DictDirName = "latinime"
+        private const val SwipeModel = "ime/swipe/encoder.bin"
 
         // Longest time the space bar may wait for a correction that isn't ready yet.
         private const val MaxAutocorrectWaitMs = 80L
@@ -102,10 +100,6 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     private val appContext by context.appContext()
     private val editorInstance by context.editorInstance()
 
-    // Word list used by glide typing (unchanged from FlorisBoard).
-    private val wordData = guardedByLock { mutableMapOf<String, Int>() }
-    private val wordDataSerializer = MapSerializer(String.serializer(), Int.serializer())
-
     private val engineGuard = Mutex()
     @Volatile
     private var engine: SuggestionEngine? = null
@@ -122,6 +116,10 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     private val rejectedWords = ConcurrentHashMap.newKeySet<String>()
     private var engineLoadFailed = false
 
+    /** The words found for the latest swipe; the first one was typed. */
+    @Volatile
+    private var lastSwipe: List<String> = emptyList()
+
     private val saveScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val saveGuard = Mutex()
     private val isSavePlanned = AtomicBoolean(false)
@@ -136,15 +134,10 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
 
     override suspend fun preload(subtype: Subtype) {
         withContext(Dispatchers.IO) {
-            wordData.withLock { wordData ->
-                if (wordData.isEmpty()) {
-                    // Here we use readText() because the test dictionary is a json dictionary
-                    val rawData = appContext.assets.readText("ime/dict/data.json")
-                    val jsonData = Json.decodeFromString(wordDataSerializer, rawData)
-                    wordData.putAll(jsonData)
-                }
+            val engine = getEngine(subtype)
+            if (engine != null && prefs.glide.enabled.get()) {
+                prepareSwipe(engine)
             }
-            getEngine(subtype)
         }
     }
 
@@ -270,6 +263,17 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
                 return emptyList()
             }
         }
+        val swiped = lastSwipe
+        if (composing.isNotEmpty() && composing == swiped.firstOrNull()) {
+            // What else the swipe could have meant is more useful than words that start with this one.
+            return swiped.mapIndexed { index, word ->
+                WordSuggestionCandidate(
+                    text = word,
+                    confidence = (swiped.size - index).toDouble() / swiped.size,
+                    sourceProvider = this@LatinLanguageProvider,
+                )
+            }
+        }
         val engine = getEngine(subtype) ?: return emptyList()
         engine.setHinglishEnabled(prefs.suggestion.hinglishEnabled.get())
         engine.setCapitalizing(prefs.correction.autoCapitalization.get())
@@ -335,6 +339,8 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     fun autocorrect(subtype: Subtype, content: EditorContent): String? {
         val word = content.composingText
         if (word.isBlank() || subtype.primaryLocale.language != EngineLanguage) return null
+        // A swiped word is from the dictionary, and wrong ones are changed in the bar.
+        if (word == lastSwipe.firstOrNull()) return null
         val textBefore = textBeforeWord(content)
         if (!isAutocorrectWanted(content, textBefore) || word.lowercase() in rejectedWords) return null
         val rawTaps = editorInstance.taps.of(word)
@@ -353,6 +359,36 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         val answer = runBlocking { withTimeoutOrNull(MaxAutocorrectWaitMs) { pending.await() } } ?: return null
         learnTaps(word, answer, rawTaps)
         return answer.autocorrection
+    }
+
+    /** Whether there is a dictionary to swipe words from. */
+    fun canSwipe(subtype: Subtype): Boolean = subtype.primaryLocale.language == EngineLanguage
+
+    private fun prepareSwipe(engine: SuggestionEngine) {
+        if (engine.isSwipeReady) return
+        try {
+            val isReady = engine.prepareSwipe(appContext.assets.open(SwipeModel).use { it.readBytes() })
+            if (!isReady) flogError { "The swipe model can't be used" }
+        } catch (e: Throwable) {
+            flogError { "Failed to prepare swipe typing: $e" }
+        }
+    }
+
+    /** The words [path] can mean at the cursor, the likeliest first. Empty while the engine is still loading. */
+    suspend fun swipe(subtype: Subtype, path: SwipePath, maxCount: Int): List<String> {
+        if (!canSwipe(subtype)) return emptyList()
+        val engine = engine ?: return emptyList()
+        engine.setHinglishEnabled(prefs.suggestion.hinglishEnabled.get())
+        val before = editorInstance.activeContent.textBeforeSelection
+        // The swiped word gets a space in front of it, see EditorInstance.commitGesture.
+        val textBefore = if (before.isEmpty() || before.last().isWhitespace()) before else "$before "
+        return withContext(Dispatchers.Default) {
+            engine.swipe(path, textBefore, maxCount, prefs.suggestion.blockPossiblyOffensive.get())
+        }
+    }
+
+    fun onSwiped(words: List<String>) {
+        lastSwipe = words
     }
 
     /** The letter the user most likely aimed at with this tap. Called on the main thread for every tap near a border. */
@@ -447,11 +483,12 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     }
 
     override suspend fun getListOfWords(subtype: Subtype): List<String> {
-        return wordData.withLock { it.keys.toList() }
+        // Swipe typing takes the words from the engine.
+        return emptyList()
     }
 
     override suspend fun getFrequencyForWord(subtype: Subtype, word: String): Double {
-        return wordData.withLock { it.getOrDefault(word, 0) / 255.0 }
+        return 0.0
     }
 
     override suspend fun destroy() {

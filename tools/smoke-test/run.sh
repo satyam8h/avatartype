@@ -8,7 +8,8 @@
 #   4. next words are suggested; a new word is learned, saved and can be removed again
 #   5. clear mistakes are corrected on space, short forms and names are not, backspace takes a correction back
 #   6. a database from a newer build is kept aside instead of deleted
-#   7. a keyboard photo can be picked, adjusted, cancelled, adjusted again and removed without leaving copies
+#   7. words can be swiped, one after the other and after typed ones
+#   8. a keyboard photo can be picked, adjusted, cancelled, adjusted again and removed without leaving copies
 # Usage: run.sh OLD_APK NEW_APK OUT_DIR
 set -uo pipefail
 OLD=$1; NEW=$2; OUT=$3; mkdir -p "$OUT"
@@ -205,6 +206,34 @@ type_keys "kal^raha_"; expect "kal raha " "a tap just above the space bar is a s
 [ "$(sh_ settings get secure default_input_method)" = "$IME" ] || fail "autocorrect was tested with another keyboard"
 no_crash "autocorrect"
 
+echo "== Swipe typing"
+swipe() { python3 "$HERE/swipe.py" "$@" | adb shell > /dev/null; sleep 3; }
+swiped() { local text; text=$(field_text); [ "$text" = "$1" ] && ok "$2" || fail "$2: the field has '$text' instead of '$1'"; }
+open_keyboard; swipe morning; shot swipe-word
+swiped "morning" "a swiped word is typed"
+sh_ input tap $SHIFT; sleep 1; swipe thanks
+swiped "morning Thanks" "the next one gets a space, and a capital after shift"
+swipe friend hold; shot swipe-trail; sh_ input motionevent UP 324 1905; sleep 3
+swiped "morning Thanks friend" "a third one"
+sh_ input tap $BACKSPACE; sleep 3
+swiped "morning Thanks " "backspace takes the whole swiped word back"
+# From the keys alone "hello" and "help" are nearly the same, so the other one has to be in the bar.
+swipe hello; first=$(field_text); type_keys "%2"; second=$(field_text); shot swipe-other-word
+[[ "$first $second" =~ (hello.*help|help.*hello) ]] && ok "another word can be picked" || fail "picking another word: first '$first', then '$second'"
+open_keyboard; swipe kaise; swipe hain; shot swipe-hinglish
+swiped "kaise hain" "Hinglish words"
+sh_ am force-stop $PKG; sleep 2
+sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/settings/typing -p $PKG > /dev/null; sleep 10
+use_our_keyboard; tap_text "Try out your setup"; wait_for "mInputShown=true" dumpsys input_method; sleep 8
+# Not "recieve": the test above has taught the keyboard to leave that alone.
+type_keys "tomorow"; swipe phone; shot swipe-after-typing; expect "tomorrow phone" "the typed word is corrected when the next one is swiped"
+sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/settings/gestures -p $PKG > /dev/null; sleep 10; shot swipe-settings
+ui | grep "Powered by FUTO Swipe" > /dev/null && ok "the credit is in the settings" || fail "no FUTO Swipe credit in the settings"
+tap_text "Powered by FUTO Swipe"; sleep 5; shot swipe-license
+ui | grep "FUTO Model Weights License" > /dev/null && ok "its license can be read" || fail "the license of the swipe model isn't shown"
+adb logcat -d | grep -iE "swipe model|prepare swipe" | tail -3
+no_crash "swipe typing"
+
 echo "== Settings screen"
 sh_ am start -n $PKG/dev.patrickgold.florisboard.SettingsLauncherAlias > /dev/null; sleep 6; shot new-settings
 no_crash "settings"
@@ -259,7 +288,8 @@ open_theme; pick_photo "Keyboard photo"; shot photo-adjust-new
 ui | grep 'text="Adjust photo"' > /dev/null && ok "the adjust screen opens after picking" || fail "no adjust screen after picking"
 [ -z "$(photo_sum)" ] && ok "nothing changes before Apply" || fail "the photo was used before Apply"
 sh_ input swipe 540 500 540 750 600; sleep 2; shot photo-adjust-dragged
-slide Brightness 90; slide Blur 40; slide "Key visibility" 70; shot photo-adjust-sliders
+ui | grep 'content-desc="Blur"' > /dev/null && fail "Blur shows without Advanced" || ok "only brightness at first"
+slide Brightness 90; tap_text "Advanced"; sleep 2; slide Blur 40; slide Keys 70; shot photo-adjust-sliders
 tap_text "Apply"; sleep 6; first=$(photo_sum)
 [ -n "$first" ] && ok "Apply saves the photo" || fail "Apply saved nothing"
 try_keyboard photo-keyboard-1

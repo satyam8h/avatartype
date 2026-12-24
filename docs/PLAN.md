@@ -62,8 +62,7 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
 
   \* measured on an earlier, slightly different sample of the same test parts.
 
-  - FUTO's English model is under the FUTO Source First License (non-commercial only) and can't be used. Hugging Face and
-    FUTO's servers are also blocked for the workspace.
+  - FUTO's English language model is under the FUTO Source First License (non-commercial only) and can't be used.
   - The neural model doesn't beat a plain n-gram with this little data. Hinglish chat stays bad with every model: the only
     free Hinglish data is voice-assistant commands, and the tables weight those down on purpose. The gain on "Hinglish
     commands" is that domain, not chat; on chat the difference is within chance.
@@ -81,7 +80,30 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
 - Fixed with 3A: about 50 common Hinglish words were unknown because English has the same letters as a rare name or
   abbreviation ("wo" and WO, "jana" and Jana).
 - Keyboard photo built, not yet confirmed on the owner's phone: picking a photo opens "Adjust photo" (drag, pinch, brightness,
-  blur, key visibility), it can be adjusted again later, removing it leaves no copy. Pinching wasn't tested on the emulator.
+  blur, key visibility), it can be adjusted again later, removing it leaves no copy.
+  One brightness slider at first, blur and keys behind "Advanced"; a new photo starts as bright as the letters allow. Pinching wasn't tested on the emulator.
+- **Stage 5A built, not yet confirmed on the owner's phone: swipe typing.** It was switched off before (FlorisBoard hid it as
+  unfinished). Path reading by the FUTO Swipe encoder, everything else is ours (`libnative/swipe`, `SuggestionEngine.swipe`).
+  Words come from the same dictionaries as the suggestions, plus what was learned; the words before the swipe count too.
+  **Gate passed on paper** (right word first / among four; gate 85 / 95):
+
+  | | New | FlorisBoard's old way* |
+  | --- | ---: | ---: |
+  | 9,750 real English swipes, not used for tuning (FUTO's collection) | 90.0 / 95.1 | 72.1 / 83.8 |
+  | 2,064 artificial swipes, everyday Hinglish sentences | 84.3 / 95.6 | 33.9 / 45.7 |
+
+  \* `StatisticalGlideTypingClassifier`, ported to the desktop for this; measured without its app, so only roughly right.
+
+  - **Hinglish swipes are artificial:** nobody has published real ones. Their sloppiness was set so that artificial English
+    swipes score about like real ones (88.4 / 93.8 against 89.7 / 94.7). The language penalties were chosen on the same Hinglish
+    sentences, so real numbers may be lower. Most Hinglish misses are another spelling (aaj or aj), which is learned with use.
+  - The English swipes are Wikipedia sentences: 3.7% of the words are in no dictionary, mostly names.
+  - One swipe takes about 5 ms on a computer. On the phone: see "Swipe finished to word typed" in the Typing Lab.
+  - Model: 1.3 MB, run by our own code, no extra library. Getting ready takes about a second on a computer when the keyboard
+    starts; until then a swipe types nothing. `data.json` (word list without a known source) is gone.
+  - The emulator test sometimes fails on "tomorow" or on fast typing, with and without 5A (also on 4C): space waits at most 80 ms
+    for the engine, and the emulator's engine now and then takes 90 to 215 ms. Repeat the test before looking for a bug.
+  - For 5B: real swipes by the owner, English and Hinglish; swiping "I" and "a"; swiping with two thumbs; speed of getting ready.
 - Before a release NOTICE must be shown in the app (the next-word data is CC BY 4.0 and needs a visible credit).
 - Next: Typing Lab results from the owner's phone, 0B build against 1A build. The gate decides if 1A is done.
 - Fixed with 1A: the Enter key kept the previous field's icon.
@@ -103,8 +125,8 @@ Each phase ends when its gate passes on the owner's phone (Snapdragon 695, 120 H
 | 3B 🔨 | Tuning from real typing | Typing check: no more wrong words than Gboard |
 | 4A ❌ | Test the FUTO context model; train a small Hinglish model | Clearly beats Phase 3 and adds under 20 ms, else not shipped |
 | 4B | Run it on the phone | |
-| 5A | FUTO swipe encoder with our own search code | Right word first in 85% of 200 swipes, top four in 95% |
-| 5B | Swipe tuning; visible "FUTO Swipe" credit in Settings | |
+| 5A 🔨 | FUTO swipe encoder with our own search code; visible "FUTO Swipe" credit in Settings | Right word first in 85% of 200 swipes, top four in 95% |
+| 5B | Swipe tuning | |
 | 6A | Clipboard: 500+ clips, search, snippets, huge pastes | 500,000-character paste arrives complete |
 | 6B | Code mode | |
 | 7A | Offline Hinglish voice typing | 10 people use it for a week |
@@ -136,7 +158,7 @@ Avatartype is FlorisBoard v0.6.0-alpha02 (January 2026), rebranded. That is the 
 
 **Already there**
 - 76 letter layouts, including Hindi, plus symbol and number layouts
-- Swipe (glide) typing, basic, English word list only
+- Swipe (glide) typing, basic, English word list only, switched off
 - Clipboard history for text and images, with pinning
 - Floating and resizable keyboard, one-handed (compact) mode
 - Themes and a theme editor, emoji panel
@@ -158,7 +180,6 @@ Avatartype is FlorisBoard v0.6.0-alpha02 (January 2026), rebranded. That is the 
 - The keyboard's own Copy button reads the selected text through the keyboard-to-app connection instead of asking the app to copy it.
 - After a swiped word, the "phantom space" logic can put a space in front of pasted text, which is bad for code.
 - The manifest points Android 12+ backup rules (`dataExtractionRules`) at a file written in the old backup-rules format. Needs checking.
-- The swipe-typing word list (`assets/ime/dict/data.json`, about 50,000 English words) has no documented source. Replace it before release.
 
 ## Phase 0: take over the code ✅ done (6 Dec 2026)
 

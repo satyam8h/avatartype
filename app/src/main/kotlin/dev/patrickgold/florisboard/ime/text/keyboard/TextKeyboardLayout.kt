@@ -3,7 +3,8 @@
  *
  * Modified by Avatartype (2026): timing hooks for the Typing Lab;
  * touches are handled directly instead of through a queue; keys and bubble are drawn by KeySurface;
- * remembers where the finger hit a letter; key borders follow the user's thumbs, space reaches a bit higher.
+ * remembers where the finger hit a letter; key borders follow the user's thumbs, space reaches a bit higher;
+ * swipe trail on a layer of its own.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -26,6 +27,7 @@ import android.content.Context
 import android.view.MotionEvent
 import android.view.animation.AccelerateInterpolator
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -41,11 +43,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInteropFilter
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
@@ -75,18 +79,17 @@ import dev.patrickgold.florisboard.ime.text.key.KeyVariation
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
 import dev.patrickgold.florisboard.ime.window.LocalWindowController
 import dev.patrickgold.florisboard.keyboardManager
-import dev.patrickgold.florisboard.nlpManager
 import dev.patrickgold.florisboard.lib.FlorisRect
 import dev.patrickgold.florisboard.lib.Pointer
 import dev.patrickgold.florisboard.lib.PointerMap
 import dev.patrickgold.florisboard.lib.devtools.LogTopic
 import dev.patrickgold.florisboard.lib.devtools.flogDebug
+import dev.patrickgold.florisboard.nlpManager
 import dev.patrickgold.jetpref.datastore.model.observeAsState
 import org.florisboard.lib.android.isOrientationLandscape
 import org.florisboard.lib.compose.DisposableLifecycleEffect
 import org.florisboard.lib.snygg.ui.rememberSnyggThemeQuery
 import kotlin.math.abs
-import kotlin.math.sqrt
 
 @SuppressLint("UnusedBoxWithConstraintsScope")
 @OptIn(ExperimentalComposeUiApi::class)
@@ -102,7 +105,7 @@ fun TextKeyboardLayout(
 
     val keyboard = evaluator.keyboard as TextKeyboard
     val glideEnabledInternal by prefs.glide.enabled.observeAsState()
-    val glideEnabled = glideEnabledInternal && evaluator.editorInfo.isRichInputEditor &&
+    val glideEnabled = glideEnabledInternal && context.nlpManager().value.canSwipe() && evaluator.editorInfo.isRichInputEditor &&
         evaluator.state.keyVariation != KeyVariation.PASSWORD
     val glideShowTrail by prefs.glide.showTrail.observeAsState()
     val glideTrailStyle = rememberSnyggThemeQuery(FlorisImeUi.GlideTrail.elementName)
@@ -111,8 +114,7 @@ fun TextKeyboardLayout(
     val controller = remember { TextKeyboardLayoutController(context) }.also {
         it.keyboard = keyboard
         if (glideEnabled && keyboard.mode == KeyboardMode.CHARACTERS) {
-            val keys = keyboard.keys().asSequence().toList()
-            glideTypingManager.setLayout(keys)
+            glideTypingManager.setKeyboard(keyboard)
         }
     }
 
@@ -165,31 +167,6 @@ fun TextKeyboardLayout(
                 }
                 return@pointerInteropFilter false
             }
-            .drawWithContent {
-                drawContent()
-                if (glideEnabled && glideShowTrail) {
-                    val targetDist = 3.0f
-                    val radius = 20.0f
-
-                    val radiusReductionFactor = 0.99f
-                    if (controller.fadingGlideRadius > 0) {
-                        controller.drawGlideTrail(
-                            this,
-                            controller.fadingGlide,
-                            targetDist,
-                            controller.fadingGlideRadius,
-                            radiusReductionFactor,
-                            glideTrailColor,
-                        )
-                    }
-                    if (controller.isGliding && controller.glideDataForDrawing.isNotEmpty()) {
-                        controller.drawGlideTrail(
-                            this, controller.glideDataForDrawing, targetDist, radius,
-                            radiusReductionFactor, glideTrailColor,
-                        )
-                    }
-                }
-            },
     ) {
         // FIXME (when rewriting TextKeyboardLayout): constrains.maxWidth is not stable!
         val keyboardWidth = constraints.maxWidth.toFloat()
@@ -286,9 +263,29 @@ fun TextKeyboardLayout(
             onDispose { popupUiController.hide() }
         }
 
+        if (glideEnabled && glideShowTrail) {
+            // On a layer of its own, so that the keys aren't drawn again for every point of the trail.
+            Spacer(
+                modifier = Modifier
+                    .matchParentSize()
+                    .graphicsLayer()
+                    .drawBehind {
+                        if (controller.fadingGlideRadius > 0f) {
+                            controller.drawGlideTrail(this, controller.fadingGlide, controller.fadingGlideRadius, glideTrailColor)
+                        }
+                        if (controller.isGliding) {
+                            controller.drawGlideTrail(this, controller.glideDataForDrawing, TrailRadius, glideTrailColor)
+                        }
+                    },
+            )
+        }
+
         popupUiController.RenderPopups()
     }
 }
+
+/** Half the width of the swipe trail under the finger, in pixels. */
+private const val TrailRadius = 20.0f
 
 @Suppress("unused_parameter")
 /** Distance between two keys compared to the size of a key, because of the gaps. */
@@ -328,7 +325,7 @@ private class TextKeyboardLayoutController(
     lateinit var keyboard: TextKeyboard
     var size = Size.Zero
 
-    val isGlideEnabled: Boolean get() = prefs.glide.enabled.get() && editorInstance.activeInfo.isRichInputEditor &&
+    val isGlideEnabled: Boolean get() = prefs.glide.enabled.get() && nlpManager.canSwipe() && editorInstance.activeInfo.isRichInputEditor &&
         keyboardManager.activeState.keyVariation != KeyVariation.PASSWORD
 
     fun onTouchEventInternal(event: MotionEvent) {
@@ -880,7 +877,11 @@ private class TextKeyboardLayoutController(
 
     override fun onGlideAddPoint(point: GlideTypingGesture.Detector.Position) {
         if (isGlideEnabled) {
-            glideDataForDrawing.add(point to System.currentTimeMillis())
+            val now = System.currentTimeMillis()
+            // The tail has faded already.
+            val oldCount = glideDataForDrawing.indexOfFirst { now - it.second <= prefs.glide.trailDuration.get() }
+            if (oldCount > 1) glideDataForDrawing.removeRange(0, oldCount)
+            glideDataForDrawing.add(point to now)
         }
     }
 
@@ -889,56 +890,43 @@ private class TextKeyboardLayoutController(
     }
 
     override fun onGlideCancelled() {
+        isGliding = false
         if (prefs.glide.showTrail.get()) {
             fadingGlide.clear()
             fadingGlide.addAll(glideDataForDrawing)
 
-            val animator = ValueAnimator.ofFloat(20.0f, 0.0f)
+            val animator = ValueAnimator.ofFloat(TrailRadius, 0.0f)
             animator.interpolator = AccelerateInterpolator()
             animator.duration = prefs.glide.trailDuration.get().toLong()
             animator.addUpdateListener {
                 fadingGlideRadius = it.animatedValue as Float
             }
             animator.start()
-
-            glideDataForDrawing.clear()
-            isGliding = false
         }
+        glideDataForDrawing.clear()
     }
 
+    /** Draws the newest part of the path as a line that gets thinner towards its end. */
     fun drawGlideTrail(
-        drawScope: ContentDrawScope,
-        gestureData: MutableList<Pair<GlideTypingGesture.Detector.Position, Long>>,
-        targetDist: Float,
+        drawScope: DrawScope,
+        gestureData: List<Pair<GlideTypingGesture.Detector.Position, Long>>,
         initialRadius: Float,
-        radiusReductionFactor: Float,
         color: Color,
     ) {
-        var radius = initialRadius
-        var drawnPoints = 0
-        var prevX = gestureData.lastOrNull()?.first?.x ?: 0.0f
-        var prevY = gestureData.lastOrNull()?.first?.y ?: 0.0f
-        val time = System.currentTimeMillis()
-
-        outer@ for (i in gestureData.size - 1 downTo 1) {
-            if (time - gestureData[i - 1].second > prefs.glide.trailDuration.get()) break
-
-            val dx = prevX - gestureData[i - 1].first.x
-            val dy = prevY - gestureData[i - 1].first.y
-            val dist = sqrt(dx * dx + dy * dy)
-
-            val numPoints = (dist / targetDist).toInt()
-            for (j in 0 until numPoints) {
-                radius *= radiusReductionFactor
-                val intermediateX =
-                    gestureData[i].first.x * (1 - j.toFloat() / numPoints) + gestureData[i - 1].first.x * (j.toFloat() / numPoints)
-                val intermediateY =
-                    gestureData[i].first.y * (1 - j.toFloat() / numPoints) + gestureData[i - 1].first.y * (j.toFloat() / numPoints)
-                drawScope.drawCircle(color, radius, center = Offset(intermediateX, intermediateY))
-                drawnPoints += 1
-                prevX = intermediateX
-                prevY = intermediateY
-            }
+        val now = System.currentTimeMillis()
+        val duration = prefs.glide.trailDuration.get().coerceAtLeast(1)
+        for (i in gestureData.size - 1 downTo 1) {
+            val (from, time) = gestureData[i - 1]
+            val to = gestureData[i].first
+            val age = (now - time).toFloat() / duration
+            if (age > 1f) break
+            drawScope.drawLine(
+                color = color,
+                start = Offset(from.x, from.y),
+                end = Offset(to.x, to.y),
+                strokeWidth = 2 * initialRadius * (1f - age),
+                cap = StrokeCap.Round,
+            )
         }
     }
 

@@ -184,7 +184,8 @@
     <string name="settings__keyboard_photo__preview" comment="Content description of the preview of the keyboard photo">Preview of the keyboard with your photo</string>
     <string name="settings__keyboard_photo__brightness" comment="Slider label">Brightness</string>
     <string name="settings__keyboard_photo__blur" comment="Slider label">Blur</string>
-    <string name="settings__keyboard_photo__keys" comment="Slider label: how solid the keys look on top of the photo">Key visibility</string>
+    <string name="settings__keyboard_photo__keys" comment="Slider label: how solid the keys look on top of the photo">Keys</string>
+    <string name="settings__keyboard_photo__advanced" comment="Small switch that shows more sliders">Advanced</string>
     <string name="pref__theme__photo__error" comment="Toast when the picked picture can't be used; the reason follows">Couldn\'t use that picture:</string>
     <string name="pref__theme__theme_accent_color__label" comment="Label of accent color preference in Theme">
         Accent color (Material You themes)
@@ -566,17 +567,21 @@
     <string name="settings__udm__dialog__locale_label" comment="Label for the language code in the user dictionary add/edit dialog">Language code (optional)</string>
     <string name="settings__udm__dialog__locale_error_invalid" comment="Error label for the language code in the user dictionary add/edit dialog">This language code does not conform to the expected syntax. The code must either be a language only (like en), a language and country (like en_US) or a language, country, and script (like en_US-script).</string>
 
-    <string name="settings__gestures__title" comment="Title of Gestures screen">Gestures &amp; Glide typing</string>
-    <string name="pref__glide__title" comment="Preference group title">Glide typing</string>
-    <string name="pref__glide__enabled__label" comment="Preference title">Enable glide typing</string>
+    <string name="settings__gestures__title" comment="Title of Gestures screen">Gestures &amp; swipe typing</string>
+    <string name="pref__glide__title" comment="Preference group title">Swipe typing</string>
+    <string name="pref__glide__enabled__label" comment="Preference title">Swipe typing</string>
     <string name="pref__glide__enabled__summary" comment="Preference summary">Type in a word by sliding your finger through its letters</string>
-    <string name="pref__glide__show_trail__label" comment="Preference title">Show glide trail</string>
+    <string name="pref__glide__show_trail__label" comment="Preference title">Show the trail</string>
     <string name="pref__glide__show_trail__summary" comment="Preference summary">Will disappear after each word</string>
-    <string name="pref__glide_trail_fade_duration">Glide trail fade time</string>
+    <string name="pref__glide_trail_fade_duration">Length of the trail</string>
     <string name="pref__glide_preview_refresh_delay">Preview refresh delay</string>
-    <string name="pref__glide__show_preview">Show preview while glide typing</string>
+    <string name="pref__glide__show_preview">Show the word while swiping</string>
     <string name="pref__glide__immediate_backspace_deletes_word__label">Always delete word</string>
-    <string name="pref__glide__immediate_backspace_deletes_word__summary">Pressing delete right after a glide deletes the whole word</string>
+    <string name="pref__glide__immediate_backspace_deletes_word__summary">Pressing delete right after a swipe deletes the whole word</string>
+    <string name="pref__glide__show_preview__summary" comment="Preference summary">Needs word suggestions to be on</string>
+    <string name="pref__glide__credit__title" comment="Preference title. The license of the model requires this notice">Powered by FUTO Swipe</string>
+    <string name="pref__glide__credit__summary" comment="Preference summary">FUTO\'s swipe model, converted for Avatartype. Tap to read its license.</string>
+    <string name="settings__swipe_license__title" comment="Title of the screen with the license of the swipe model">FUTO Swipe license</string>
     <string name="pref__gestures__general_title" comment="Preference group title">General gestures</string>
     <string name="pref__gestures__space_bar_title" comment="Preference group title">Space bar gestures</string>
     <string name="pref__gestures__other_title" comment="Preference group title">Other gestures / Gesture thresholds</string>

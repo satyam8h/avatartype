@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): Typing Lab screen; keyboard photo screen.
+ * Modified by Avatartype (2026): Typing Lab screen; keyboard photo screen; swipe license screen.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -56,6 +56,7 @@ import dev.patrickgold.florisboard.app.ext.ExtensionViewScreen
 import dev.patrickgold.florisboard.app.settings.HomeScreen
 import dev.patrickgold.florisboard.app.settings.about.AboutScreen
 import dev.patrickgold.florisboard.app.settings.about.ProjectLicenseScreen
+import dev.patrickgold.florisboard.app.settings.about.SwipeLicenseScreen
 import dev.patrickgold.florisboard.app.settings.about.ThirdPartyLicensesScreen
 import dev.patrickgold.florisboard.app.settings.advanced.BackupScreen
 import dev.patrickgold.florisboard.app.settings.advanced.OtherScreen
@@ -206,6 +207,10 @@ object Routes {
         object ProjectLicense
 
         @Serializable
+        @Deeplink("settings/gestures/swipe-license")
+        object SwipeLicense
+
+        @Serializable
         @Deeplink("settings/about/third-party-licenses")
         object ThirdPartyLicenses
     }
@@ -342,6 +347,7 @@ object Routes {
 
             composableWithDeepLink(Settings.About::class) { AboutScreen() }
             composableWithDeepLink(Settings.ProjectLicense::class) { ProjectLicenseScreen() }
+            composableWithDeepLink(Settings.SwipeLicense::class) { SwipeLicenseScreen() }
             composableWithDeepLink(Settings.ThirdPartyLicenses::class) { ThirdPartyLicensesScreen() }
 
             composableWithDeepLink(Devtools.Home::class) { DevtoolsScreen() }

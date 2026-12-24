@@ -12,6 +12,8 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Modified by Avatartype (2026): points carry their time; a second finger never starts or disturbs a swipe.
  */
 
 package dev.patrickgold.florisboard.ime.text.gestures
@@ -55,32 +57,32 @@ class GlideTypingGesture {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN,
                 MotionEvent.ACTION_POINTER_DOWN -> {
-                    if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-                        resetState()
+                    if (event.actionMasked == MotionEvent.ACTION_POINTER_DOWN) {
+                        // A second finger: ignored during a swipe. Otherwise somebody types with two thumbs, and the
+                        // first one lifting off sideways must not turn into a word.
+                        if (pointerData.isActuallyGesture == null) pointerData.isActuallyGesture = false
+                        return pointerData.isActuallyGesture == true
                     }
-                    if (pointerId != -1) {
-                        // if we already have another pointer, we don't care
-                        return false
-                    }
+                    resetState()
                     val pointerIndex = event.actionIndex
                     pointerId = event.getPointerId(pointerIndex)
                     pointerData.apply {
-                        positions.add(Position(event.getX(pointerIndex), event.getY(pointerIndex)))
+                        positions.add(Position(event.getX(pointerIndex), event.getY(pointerIndex), event.eventTime))
                         startTime = System.currentTimeMillis()
                     }
                     return false
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    if (pointerId != event.getPointerId(event.actionIndex)) {
-                        // not our pointer.
-                        return false
-                    }
-
                     val pointerIndex = event.findPointerIndex(pointerId)
+                    if (pointerIndex < 0) return false
                     for (i in 0..event.historySize) {
                         val pos = when (i) {
-                            event.historySize -> Position(event.getX(pointerIndex), event.getY(pointerIndex))
-                            else -> Position(event.getHistoricalX(pointerIndex, i), event.getHistoricalY(pointerIndex, i))
+                            event.historySize -> Position(event.getX(pointerIndex), event.getY(pointerIndex), event.eventTime)
+                            else -> Position(
+                                event.getHistoricalX(pointerIndex, i),
+                                event.getHistoricalY(pointerIndex, i),
+                                event.getHistoricalEventTime(i),
+                            )
                         }
                         pointerData.positions.add(pos)
                         if (pointerData.isActuallyGesture == null) {
@@ -113,7 +115,7 @@ class GlideTypingGesture {
                 MotionEvent.ACTION_POINTER_UP -> {
                     if (pointerId != event.getPointerId(event.actionIndex)) {
                         // not our pointer.
-                        return false
+                        return pointerData.isActuallyGesture == true
                     }
                     if (pointerData.isActuallyGesture == true) {
                         listeners.forEach { listener -> listener.onGlideComplete(pointerData) }
@@ -155,7 +157,8 @@ class GlideTypingGesture {
             var isActuallyGesture: Boolean? = null,
         )
 
-        data class Position(val x: Float, val y: Float) {
+        /** [time] is when the finger was there, in the milliseconds of [MotionEvent.getEventTime]. */
+        data class Position(val x: Float, val y: Float, val time: Long) {
             fun dist(p2: Position): Float {
                 return sqrt((p2.x - x).pow(2) + (p2.y - y).pow(2))
             }

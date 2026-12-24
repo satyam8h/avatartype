@@ -12,11 +12,15 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Modified by Avatartype (2026): also shows the license of the swipe model.
  */
 
 package dev.patrickgold.florisboard.app.settings.about
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +30,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.lib.compose.FlorisScreen
@@ -36,8 +41,17 @@ import org.florisboard.lib.compose.florisVerticalScroll
 import org.florisboard.lib.compose.stringRes
 
 @Composable
-fun ProjectLicenseScreen() = FlorisScreen {
-    title = stringRes(R.string.about__project_license__title)
+fun ProjectLicenseScreen() =
+    LicenseTextScreen(R.string.about__project_license__title, "license/project_license.txt", isWrapped = false)
+
+/** The license of the model that reads swipes. */
+@Composable
+fun SwipeLicenseScreen() =
+    LicenseTextScreen(R.string.settings__swipe_license__title, "ime/swipe/LICENSE-FUTO-Swipe.md", isWrapped = true)
+
+@Composable
+private fun LicenseTextScreen(@StringRes titleId: Int, assetPath: String, isWrapped: Boolean) = FlorisScreen {
+    title = stringRes(titleId)
     scrollable = false
 
     val context = LocalContext.current
@@ -51,18 +65,18 @@ fun ProjectLicenseScreen() = FlorisScreen {
                 modifier = Modifier
                     .fillMaxSize()
                     .florisVerticalScroll()
-                    .florisHorizontalScroll(),
+                    .then(if (isWrapped) Modifier.padding(horizontal = 16.dp) else Modifier.florisHorizontalScroll()),
             ) {
-                val licenseText = FlorisRef.assets("license/project_license.txt").loadTextAsset(
+                val licenseText = FlorisRef.assets(assetPath).loadTextAsset(
                     context
                 ).getOrElse {
                     stringRes(R.string.about__project_license__error_license_text_failed, "error_message" to (it.message ?: ""))
                 }
                 Text(
                     text = licenseText,
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 10.sp,
-                    softWrap = false,
+                    fontFamily = if (isWrapped) null else FontFamily.Monospace,
+                    fontSize = if (isWrapped) 14.sp else 10.sp,
+                    softWrap = isWrapped,
                 )
             }
         }

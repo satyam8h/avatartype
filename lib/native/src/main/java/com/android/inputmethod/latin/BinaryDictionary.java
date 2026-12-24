@@ -232,6 +232,11 @@ public final class BinaryDictionary {
         return mNativeDict != 0;
     }
 
+    /** The native dictionary, for other native code. 0 when closed. */
+    public synchronized long getNativeDictionary() {
+        return mNativeDict;
+    }
+
     public String getLocale() {
         return mLocale;
     }
