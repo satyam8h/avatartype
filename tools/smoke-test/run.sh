@@ -204,17 +204,23 @@ no_crash "autocorrect"
 echo "== Swipe typing"
 swipe() { python3 "$HERE/swipe.py" "$@" | adb shell > /dev/null; sleep 3; }
 swiped() { local text; text=$(field_text); [ "$text" = "$1" ] && ok "$2" || fail "$2: the field has '$text' instead of '$1'"; }
-open_keyboard; swipe hello; shot swipe-word
-swiped "Hello" "a swiped word is typed, with a capital at the start"
-swipe thanks; shot swipe-second
-swiped "Hello thanks" "the next one gets a space"
+open_keyboard; swipe morning; shot swipe-word
+swiped "morning" "a swiped word is typed"
+sh_ input tap $SHIFT; sleep 1; swipe thanks
+swiped "morning Thanks" "the next one gets a space, and a capital after shift"
 swipe friend hold; shot swipe-trail; sh_ input motionevent UP 324 1905; sleep 3
-swiped "Hello thanks friend" "a third one"
+swiped "morning Thanks friend" "a third one"
 sh_ input tap $BACKSPACE; sleep 3
-swiped "Hello thanks" "backspace takes the whole swiped word back"
-open_keyboard; type_keys "teh"; swipe phone; shot swipe-after-typing
-text=$(field_text); [[ "$text" = *" phone" ]] && ok "swiping after typing gives '$text'" || fail "swiping after typing gives '$text'"
-open_keyboard; swipe kaise; swipe hain; shot swipe-hinglish; echo "swiped kaise hain: $(field_text)"
+swiped "morning Thanks " "backspace takes the whole swiped word back"
+# From the keys alone "hello" and "help" are nearly the same, so the other one has to be in the bar.
+swipe hello; first=$(field_text); type_keys "%2"; second=$(field_text); shot swipe-other-word
+[[ "$first $second" =~ (hello.*help|help.*hello) ]] && ok "another word can be picked" || fail "picking another word: first '$first', then '$second'"
+open_keyboard; swipe kaise; swipe hain; shot swipe-hinglish
+swiped "kaise hain" "Hinglish words"
+sh_ am force-stop $PKG; sleep 2
+sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/settings/typing -p $PKG > /dev/null; sleep 10
+use_our_keyboard; tap_text "Try out your setup"; wait_for "mInputShown=true" dumpsys input_method; sleep 8
+type_keys "recieve"; swipe phone; shot swipe-after-typing; expect "receive phone" "the typed word is corrected when the next one is swiped"
 sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/settings/gestures -p $PKG > /dev/null; sleep 10; shot swipe-settings
 ui | grep "Powered by FUTO Swipe" > /dev/null && ok "the credit is in the settings" || fail "no FUTO Swipe credit in the settings"
 tap_text "Powered by FUTO Swipe"; sleep 5; shot swipe-license
