@@ -220,7 +220,8 @@ swiped "kaise hain" "Hinglish words"
 sh_ am force-stop $PKG; sleep 2
 sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/settings/typing -p $PKG > /dev/null; sleep 10
 use_our_keyboard; tap_text "Try out your setup"; wait_for "mInputShown=true" dumpsys input_method; sleep 8
-type_keys "recieve"; swipe phone; shot swipe-after-typing; expect "receive phone" "the typed word is corrected when the next one is swiped"
+# Not "recieve": the test above has taught the keyboard to leave that alone.
+type_keys "tomorow"; swipe phone; shot swipe-after-typing; expect "tomorrow phone" "the typed word is corrected when the next one is swiped"
 sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/settings/gestures -p $PKG > /dev/null; sleep 10; shot swipe-settings
 ui | grep "Powered by FUTO Swipe" > /dev/null && ok "the credit is in the settings" || fail "no FUTO Swipe credit in the settings"
 tap_text "Powered by FUTO Swipe"; sleep 5; shot swipe-license
