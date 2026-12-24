@@ -62,6 +62,12 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
 
 - Clipboard databases must never be deleted by an update. No `fallbackToDestructiveMigration`.
   `DatabaseKeeper` moves a database this build can't read to `no_backup/kept-databases`.
+- Text clips over 20,000 characters are kept in `no_backup/clip-texts` (`ClipTextStorage`); the row keeps the start,
+  `text_file` and `text_length`. Use `ClipboardItem.fullText` wherever the whole text is needed (paste, system
+  clipboard, backup), never `text`. Files no row uses are deleted by `ClipboardManager.deleteUnusedTextFiles`.
+- Pastes over 8,000 characters go in pieces and wait for the app every 64,000 (`EditorInstance.commitPastedText`), or
+  Android drops the rest without an error. The gate is checked in the emulator test with the paste check
+  (`PasteCheckActivity`, its own process, which starts nothing of the keyboard).
 - When the database changes: raise the version, add a migration, add the old version to the
   readable set, commit the schema JSON. `tools/check-db-schemas.py` checks this in CI.
 

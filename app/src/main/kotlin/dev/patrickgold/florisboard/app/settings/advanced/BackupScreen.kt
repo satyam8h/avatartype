@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): long text clips are saved with their full text.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -200,7 +202,11 @@ fun BackupScreen() = FlorisScreen {
             clipboardFilesDir.mkdir()
             if (backupFilesSelector.clipboardTextItems) {
                 clipboardFilesDir.subFile(Backup.CLIPBOARD_TEXT_ITEMS_JSON_NAME)
-                    .writeJson(clipboardHistory.filter { it.type == ItemType.TEXT })
+                    .writeJson(clipboardHistory.filter { it.type == ItemType.TEXT }.map { item ->
+                        // A long clip's text is in a file of its own; the backup gets the whole text.
+                        val full = item.fullText(context)
+                        if (item.textFile == null) item else item.copy(text = full ?: item.text, textFile = null, textLength = -1)
+                    })
             }
             if (backupFilesSelector.clipboardImageItems) {
                 clipboardFilesDir.subFile(Backup.CLIPBOARD_IMAGES_JSON_NAME)

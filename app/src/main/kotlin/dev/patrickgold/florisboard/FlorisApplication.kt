@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): the paste check process starts nothing of the keyboard.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -85,6 +87,9 @@ class FlorisApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Avatartype: the paste check runs in a process of its own and needs none of this. Above all it must not clear
+        // the cache or open the settings and clip storage a second time.
+        if (dev.patrickgold.florisboard.app.devtools.PasteCheckActivity.isOwnProcess()) return
         FlorisApplicationReference = WeakReference(this)
         try {
             Flog.install(

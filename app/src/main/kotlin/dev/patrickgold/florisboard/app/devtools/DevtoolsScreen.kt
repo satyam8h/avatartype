@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): link to the Typing Lab; distance of the key bubble.
+ * Modified by Avatartype (2026): link to the Typing Lab; distance of the key bubble; link to the paste check.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -72,6 +72,16 @@ fun DevtoolsScreen() = FlorisScreen {
             title = "Typing Lab",
             summary = "Measure how fast the keyboard reacts on this phone",
             onClick = { navController.navigate(Routes.Devtools.TypingLab) },
+        )
+        Preference(
+            title = "Paste check",
+            summary = "Paste a long clip into a field of another process and see whether all of it arrived",
+            onClick = {
+                context.startActivity(
+                    android.content.Intent(context, PasteCheckActivity::class.java)
+                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            },
         )
         Preference(
             title = "Typing check",

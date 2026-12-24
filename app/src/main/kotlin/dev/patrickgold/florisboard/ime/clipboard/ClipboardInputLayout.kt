@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): each text clip shows its size.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -359,6 +361,14 @@ fun ClipboardInputLayout(
                             .run { if (contentScrollInsteadOfClip) this.florisVerticalScroll() else this },
                         text = item.displayText(),
                     )
+                    clipSizeText(item)?.let { size ->
+                        SnyggText(
+                            elementName = FlorisImeUi.ClipboardItemDescription.elementName,
+                            attributes = attributes,
+                            modifier = Modifier.fillMaxWidth(),
+                            text = size,
+                        )
+                    }
                 }
             }
         }
@@ -686,6 +696,26 @@ fun ClipboardInputLayout(
             }
         }
     }
+}
+
+/** Avatartype: "312 words · 40 lines", or "48,213 characters" for a clip kept in a file; null for short clips. */
+@Composable
+private fun clipSizeText(item: ClipboardItem): String? {
+    if (item.type != ItemType.TEXT || item.isSensitive) return null
+    if (item.textFile != null) {
+        return stringRes(R.string.clipboard__clip_size_characters, "characters" to "%,d".format(item.textLength))
+    }
+    val text = item.text ?: return null
+    if (text.length < 100 && '\n' !in text) return null
+    val (words, lines) = remember(text) {
+        var words = 0
+        var inWord = false
+        for (c in text) {
+            if (c.isWhitespace()) inWord = false else if (!inWord) { inWord = true; words++ }
+        }
+        words to text.trimEnd('\n').count { it == '\n' } + 1
+    }
+    return stringRes(R.string.clipboard__clip_size_words, "words" to "%,d".format(words), "lines" to "%,d".format(lines))
 }
 
 @Composable

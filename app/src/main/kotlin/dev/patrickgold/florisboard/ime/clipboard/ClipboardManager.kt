@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): long text clips are kept in a file (ClipTextStorage), and their files are deleted with them.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -23,6 +25,7 @@ import dev.patrickgold.florisboard.appContext
 import dev.patrickgold.florisboard.editorInstance
 import dev.patrickgold.florisboard.ime.clipboard.provider.ClipboardHistoryDao
 import dev.patrickgold.florisboard.ime.clipboard.provider.ClipboardHistoryDatabase
+import dev.patrickgold.florisboard.ime.clipboard.provider.ClipTextStorage
 import dev.patrickgold.florisboard.ime.clipboard.provider.ClipboardItem
 import dev.patrickgold.florisboard.ime.clipboard.provider.ItemType
 import java.io.Closeable
@@ -119,6 +122,7 @@ class ClipboardManager(
             while (isActive) {
                 delay(INTERVAL)
                 enforceExpiryDate(currentHistory)
+                deleteUnusedTextFiles()
             }
         }
     }
@@ -141,6 +145,27 @@ class ClipboardManager(
         val clipHistory = ClipboardHistory(itemsSorted)
         enforceHistoryLimit(clipHistory)
         historyFlow.value = clipHistory
+        ioScope.launch { deleteUnusedTextFiles() }
+    }
+
+    /** Avatartype: files of long clips that no clip in the database uses any more. */
+    private fun deleteUnusedTextFiles() {
+        val dao = clipHistoryDao ?: return
+        val used = tryOrNull { dao.getTextFiles().toSet() } ?: return
+        ClipTextStorage.deleteUnused(appContext, used)
+    }
+
+    /** Avatartype: a long text goes into a file; the database keeps its start. */
+    private fun storable(item: ClipboardItem): ClipboardItem {
+        val text = item.text
+        if (item.type != ItemType.TEXT || item.textFile != null || text == null || text.length <= ClipTextStorage.FILE_LIMIT) {
+            return item
+        }
+        var end = ClipTextStorage.PREVIEW_LENGTH
+        if (Character.isHighSurrogate(text[end - 1])) end--
+        // If the file can't be written (storage full), the database gets the whole text, as before.
+        val file = tryOrNull { ClipTextStorage.write(appContext, text) } ?: return item
+        return item.copy(text = text.substring(0, end), textFile = file, textLength = text.length)
     }
 
     /**
@@ -234,7 +259,8 @@ class ClipboardManager(
     private fun insertOrMoveBeginning(newItem: ClipboardItem) {
         if (prefs.clipboard.historyEnabled.get()) {
             val historyElement = currentHistory.all.firstOrNull { item ->
-                item.type == ItemType.TEXT && item.text == newItem.text && item.isSensitive == newItem.isSensitive
+                item.type == ItemType.TEXT && item.isSensitive == newItem.isSensitive &&
+                    item.hasText(appContext, newItem.fullText(appContext))
             }
             if (historyElement != null) {
                 moveToTheBeginning(
@@ -285,14 +311,20 @@ class ClipboardManager(
 
     private fun moveToTheBeginning(oldItem: ClipboardItem, newItem: ClipboardItem) {
         ioScope.launch {
+            // The old row keeps its file: the text is the same, so nothing has to be written again.
+            val moved = if (oldItem.textFile != null) {
+                newItem.copy(text = oldItem.text, textFile = oldItem.textFile, textLength = oldItem.textLength)
+            } else {
+                storable(newItem)
+            }
             clipHistoryDao?.delete(oldItem.id)
-            clipHistoryDao?.insert(newItem)
+            clipHistoryDao?.insert(moved.copy(id = 0))
         }
     }
 
     fun insertClip(item: ClipboardItem) {
         ioScope.launch {
-            val id = clipHistoryDao?.insert(item)
+            val id = clipHistoryDao?.insert(storable(item))
             item.id = id ?: 0
         }
     }
@@ -301,6 +333,7 @@ class ClipboardManager(
         ioScope.launch {
             for (item in items) {
                 item.close(appContext)
+                ClipTextStorage.delete(appContext, item.textFile)
             }
             clipHistoryDao?.delete(items)
         }
@@ -313,6 +346,7 @@ class ClipboardManager(
         ioScope.launch {
             for (item in currentHistory.all) {
                 item.close(appContext)
+                if (!item.isPinned) ClipTextStorage.delete(appContext, item.textFile)
             }
             clipHistoryDao?.deleteAllUnpinned()
         }
@@ -325,6 +359,7 @@ class ClipboardManager(
         ioScope.launch {
             for (item in currentHistory.all) {
                 item.close(appContext)
+                ClipTextStorage.delete(appContext, item.textFile)
             }
             clipHistoryDao?.deleteAll()
         }
@@ -351,8 +386,10 @@ class ClipboardManager(
         ioScope.launch {
             if (onlyIfUnpinned) {
                 clipHistoryDao?.deleteIfUnpinned(item.id)
+                if (!item.isPinned) ClipTextStorage.delete(appContext, item.textFile)
             } else {
                 clipHistoryDao?.delete(item.id)
+                ClipTextStorage.delete(appContext, item.textFile)
             }
             tryOrNull {
                 val uri = item.uri

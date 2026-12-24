@@ -3,7 +3,8 @@
  *
  * Modified by Avatartype (2026): no suggestions in fields that ask for none (TYPE_TEXT_FLAG_NO_SUGGESTIONS);
  * words the user has typed are passed on for learning;
- * autocorrection with undo.
+ * autocorrection with undo;
+ * long pastes are sent in pieces, never with a space in front; Copy and Cut ask the app itself first.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -29,6 +30,7 @@ import androidx.core.view.inputmethod.InputContentInfoCompat
 import com.avatartype.latinime.Taps
 import com.avatartype.latinime.TypedText
 import dev.patrickgold.florisboard.FlorisImeService
+import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.appContext
 import dev.patrickgold.florisboard.clipboardManager
@@ -412,9 +414,14 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         val mimeTypes = item.mimeTypes
         return when (item.type) {
             ItemType.TEXT -> {
+                val text = item.fullText(appContext)
+                if (text == null) {
+                    appContext.showShortToastSync(R.string.clipboard__clip_text_missing)
+                    return false
+                }
                 isPasting = true
                 try {
-                    commitText(item.text.toString()).also {
+                    commitPastedText(text).also {
                         updateLastCommitPosition()
                     }
                 } finally {
@@ -441,6 +448,48 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
                 keyboardManager.activeState.imeUiMode = ImeUiMode.TEXT
             }
         }
+    }
+
+    /**
+     * Avatartype: inserts pasted text as it is, without a space in front. A long text goes in pieces: one call to the app
+     * may carry at most about 1 MB, and calls that wait to be handled share half a megabyte. So after every few pieces
+     * this waits until the app has caught up, or the rest would be lost without any error.
+     */
+    private fun commitPastedText(text: String): Boolean {
+        autoSpace.setInactive()
+        phantomSpace.setInactive()
+        if (text.length <= PasteChunkLength) {
+            return super.commitText(text).also { reportText(typedLength = 0) }
+        }
+        val ic = currentInputConnection() ?: return false
+        ic.beginBatchEdit()
+        try {
+            ic.finishComposingText()
+            var start = 0
+            var sinceWait = 0
+            while (start < text.length) {
+                var end = minOf(start + PasteChunkLength, text.length)
+                if (end < text.length && Character.isHighSurrogate(text[end - 1])) end--
+                if (!ic.commitText(text.substring(start, end), 1)) {
+                    appContext.showShortToastSync(R.string.clipboard__paste_stopped, "count" to "%,d".format(start))
+                    return false
+                }
+                sinceWait += end - start
+                start = end
+                if (sinceWait >= PasteWaitAfter && start < text.length) {
+                    // A call that returns a value is handled after all the pieces sent before it.
+                    for (i in 0 until PasteWaitTries) {
+                        if (ic.getTextBeforeCursor(1, 0) != null) break
+                    }
+                    sinceWait = 0
+                }
+            }
+        } finally {
+            ic.endBatchEdit()
+        }
+        reportText(typedLength = 0)
+        appContext.showShortToastSync(R.string.clipboard__pasted_characters, "count" to "%,d".format(text.length))
+        return true
     }
 
     /**
@@ -535,6 +584,9 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     fun performClipboardCut(): Boolean {
         autoSpace.setInactive()
         phantomSpace.setInactive()
+        // Avatartype: the app copies the selection itself, so its size is never limited by the keyboard. The history
+        // picks it up from the system clipboard.
+        if (askAppTo(android.R.id.cut)) return true
         val text = activeContent.selectedText.ifBlank { currentInputConnection()?.getSelectedText(0) }
         if (text != null) {
             clipboardManager.addNewPlaintext(text.toString())
@@ -553,6 +605,10 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     fun performClipboardCopy(): Boolean {
         autoSpace.setInactive()
         phantomSpace.setInactive()
+        if (askAppTo(android.R.id.copy)) {
+            val activeSelection = activeContent.selection
+            return setSelection(activeSelection.end, activeSelection.end)
+        }
         val text = activeContent.selectedText.ifBlank { currentInputConnection()?.getSelectedText(0) }
         if (text != null) {
             clipboardManager.addNewPlaintext(text.toString())
@@ -561,6 +617,16 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         }
         val activeSelection = activeContent.selection
         return setSelection(activeSelection.end, activeSelection.end)
+    }
+
+    /** Avatartype: asks the app to copy or cut its selection. False if there is none or the app can't. */
+    private fun askAppTo(action: Int): Boolean {
+        if (activeInfo.isRawInputEditor || !activeContent.selection.isSelectionMode) return false
+        // With its own clipboard that ignores the system one, the keyboard must take the text itself.
+        if (prefs.clipboard.useInternalClipboard.get() && !prefs.clipboard.syncToFloris.get().shouldSyncSet) return false
+        val ic = currentInputConnection() ?: return false
+        ic.finishComposingText()
+        return ic.performContextMenuAction(action)
     }
 
     /**
@@ -780,3 +846,9 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         }
     }
 }
+
+/** Avatartype: characters per piece of a long paste (16 KB per call). */
+private const val PasteChunkLength = 8_000
+/** Avatartype: after this many characters (128 KB), wait for the app before sending more. */
+private const val PasteWaitAfter = 64_000
+private const val PasteWaitTries = 5

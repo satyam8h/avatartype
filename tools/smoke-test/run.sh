@@ -10,6 +10,7 @@
 #   6. a database from a newer build is kept aside instead of deleted
 #   7. words can be swiped, one after the other and after typed ones
 #   8. a keyboard photo can be picked, adjusted, cancelled, adjusted again and removed without leaving copies
+#   9. a clip of 500,000 characters is pasted complete into a field of another process
 # Usage: run.sh OLD_APK NEW_APK OUT_DIR
 set -uo pipefail
 OLD=$1; NEW=$2; OUT=$3; mkdir -p "$OUT"
@@ -316,6 +317,36 @@ sh_ input swipe 900 1900 150 1900 200; sleep 3; shot emoji-swiped
 sh_ input tap 200 1900; sleep 2
 text=$(field_text); [[ -n "$text" && "$text" != "Search settings" ]] && ok "emoji typed: $text" || fail "no emoji typed, field has '$text'"
 no_crash "emoji panel"
+
+echo "== Long clips (stage 6A)"
+# A clip of 500,000 characters, kept in a file, pasted into a field of another process: everything has to arrive.
+CLIPS=/data/data/$PKG/no_backup/clip-texts
+want=$(python3 "$HERE/big_text.py" 500000 "$OUT/big.txt")
+sh_ am force-stop $PKG
+adb push "$OUT/big.txt" /data/local/tmp/big.txt > /dev/null
+sh_ "mkdir -p $CLIPS && cp /data/local/tmp/big.txt $CLIPS/smoke-big.txt && rm /data/local/tmp/big.txt"
+sh_ "chown -R \$(stat -c %u:%g /data/data/$PKG) /data/data/$PKG/no_backup; restorecon -R /data/data/$PKG/no_backup" > /dev/null 2>&1
+sql $DB "DELETE FROM clipboard_history;"
+sql $DB "INSERT INTO clipboard_history(type,text,creationTimestampMs,isPinned,mimeTypes,text_file,text_length) VALUES(1,'000000 big clip for the paste test',$(date +%s)000,1,'text/plain','smoke-big.txt',500000);"
+own
+sh_ am start -n $PKG/dev.patrickgold.florisboard.app.devtools.PasteCheckActivity > /dev/null
+wait_for "mInputShown=true" dumpsys input_method; sleep 8
+[ "$(sh_ "ps -A -o NAME" | grep -c "$PKG:pastecheck")" = 1 ] && ok "paste check runs in a process of its own" \
+    || fail "paste check is not in its own process"
+sh_ input tap 764 1620; sleep 4; shot clip-panel
+sh_ input tap 270 1900
+status=""
+for _ in $(seq 40); do
+    sleep 3
+    status=$(ui | grep -o 'text="Characters: [^"]*"' | head -1)
+    [[ "$status" == *"500000"* ]] && break
+done
+echo "paste check shows: $status"; shot clip-pasted
+[[ "$status" == *"Characters: 500000 · Checksum: $want"* ]] && ok "500,000 characters pasted complete and unchanged" \
+    || fail "long paste: expected 500000 characters and checksum $want, $status"
+[ "$(sql $DB "SELECT text_file FROM clipboard_history WHERE text_length=500000;")" = smoke-big.txt ] && ok "long clip still kept in its file" \
+    || fail "long clip lost its file"
+no_crash "long clips"
 
 echo "== Clip from database version 3"
 sh_ am force-stop $PKG; sh_ "rm -f $DB*"

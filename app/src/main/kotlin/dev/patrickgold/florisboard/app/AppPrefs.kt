@@ -4,7 +4,8 @@
  * Modified by Avatartype (2026): word suggestions on by default; keyboard photo setting;
  * vibration is a crisp click by default;
  * settings for Hinglish, next words and learning, three suggestions by default;
- * autocorrect setting; distance of the key bubble.
+ * autocorrect setting; distance of the key bubble;
+ * clipboard history on by default with 500 clips, sensitive clips deleted after 60 seconds.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -104,7 +105,7 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         )
         val historyEnabled = boolean(
             key = "clipboard__history_enabled",
-            default = false,
+            default = true,
         )
         val historyNumGridColumnsPortrait = int(
             key = "clipboard__history_num_grid_columns_portrait",
@@ -133,11 +134,11 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         )
         val historyAutoCleanSensitiveEnabled = boolean(
             key = "clipboard__history_auto_clean_sensitive_enabled",
-            default = false,
+            default = true,
         )
         val historyAutoCleanSensitiveAfter = int(
             key = "clipboard__history_auto_clean_sensitive_after",
-            default = 20,
+            default = 60,
         )
         val historySizeLimitEnabled = boolean(
             key = "clipboard__history_size_limit_enabled",
@@ -145,7 +146,7 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         )
         val historySizeLimit = int(
             key = "clipboard__history_size_limit",
-            default = 20,
+            default = 500,
         )
         val historyHideOnPaste = boolean(
             key = "clipboard__history_hide_on_paste",

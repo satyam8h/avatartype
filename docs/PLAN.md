@@ -70,6 +70,19 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
     what is learned from the owner's own typing, which is the only real Hinglish chat data there is. Less trimming of the
     current tables gives only +1 point for twice the size.
   - A model is only worth retrying with real Hinglish chat text that may be used (a permissive licence, or donated).
+- **Stage 6A built, not yet confirmed on the owner's phone: clipboard.** Gate: a 500,000-character clip pasted into a field of
+  another process arrives complete (emulator test with the paste check, Settings > Other > Devtools > Paste check).
+  - Text clips over 20,000 characters are kept in a file; the database (version 5) keeps the start and the length. So no
+    clip can be too big for the database, and the history in memory stays small.
+  - Long pastes go in pieces of 8,000 characters and wait for the app every 64,000, with "Pasted N characters".
+    No space is ever put in front of pasted text.
+  - Copy and Cut on the keyboard ask the app to copy, so the keyboard never limits the size of a copy.
+  - History is on by default, keeps 500 clips; sensitive clips (passwords) are deleted after 60 seconds. Each text clip
+    shows its size.
+  - **Not done in 6A: search and snippets.** Search needs typing into the keyboard's own search box, which the keyboard
+    can't do yet; snippets need a way to name a clip. Both moved to 6B.
+  - **Limit outside our control:** Android moves a copied text between apps in one message of at most about 1 MB. A copy
+    much bigger than 500,000 characters can fail in the app that copies, before Avatartype sees it (Gboard too).
 - Stage 4C built: the next-word tables and what is learned from the owner's typing also look three words back
   (`next_words.bin` version 3, 806 KB instead of 512 KB; files of version 2 still load). Next word in the top three on
   unseen text: English 63.7% to 66.0% (first place 44.9% to 48.0%), Hinglish 39.8% to 40.8%, Hinglish chat unchanged
@@ -127,8 +140,8 @@ Each phase ends when its gate passes on the owner's phone (Snapdragon 695, 120 H
 | 4B | Run it on the phone | |
 | 5A 🔨 | FUTO swipe encoder with our own search code; visible "FUTO Swipe" credit in Settings | Right word first in 85% of 200 swipes, top four in 95% |
 | 5B | Swipe tuning | |
-| 6A | Clipboard: 500+ clips, search, snippets, huge pastes | 500,000-character paste arrives complete |
-| 6B | Code mode | |
+| 6A 🔨 | Clipboard: 500 clips, long clips in files, huge pastes | 500,000-character paste arrives complete |
+| 6B | Clipboard search and snippets; code mode | |
 | 7A | Offline Hinglish voice typing | 10 people use it for a week |
 | 7B | Hindi script conversion | |
 | 7C | Release preparation | |
@@ -260,5 +273,5 @@ No internet permission means large models must ship with the app, or come in som
 1. Owner: install dev-latest (2C to 5A). Type normally for a day, then run Typing check with Avatartype and with
    Gboard and send both results, plus the Typing Lab results. This decides the gates of 1A and 3B.
 2. Done: 4C (three words back) and 5A (swipe typing). 4B is dropped: there is no model to run.
-3. Next: 6A (clipboard: 500+ clips, search, snippets, huge pastes). 5B (swipe tuning) waits for the owner's real swipes.
+3. Next: 6B (clipboard search and snippets, code mode); 6A is built. 5B (swipe tuning) waits for the owner's real swipes.
    Then 6B (code mode), 7A-7C (Hinglish voice typing, Hindi script, release).

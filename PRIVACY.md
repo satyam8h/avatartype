@@ -14,7 +14,8 @@ Avatartype does not have internet access. What you type stays on your phone.
   so it cannot send anything you type over the network. (Check for every release: the
   merged manifest of the release APK must not contain `android.permission.INTERNET`.)
 - **What is stored on your phone:** your settings, themes, your personal dictionary and,
-  if you turn it on, your clipboard history. All of it is kept in the app's private storage.
+  your clipboard history (on by default, up to 500 clips; you can turn it off). All of it is kept in the app's private
+  storage. Clips longer than 20,000 characters are kept in a file of their own there, which is deleted with the clip.
 - **Learning:** Avatartype remembers new words and how often you use a word after another one, so
   that its suggestions fit you. It keeps counts, never your sentences. It doesn't learn in password
   and number fields, in fields that ask for no learning, in incognito mode or from pasted text. What it
@@ -27,8 +28,8 @@ Avatartype does not have internet access. What you type stays on your phone.
   settings, themes and personal dictionary to your Google account. Clipboard history is not
   part of that backup. (To verify on Android 12 and newer before release.)
 - **Sensitive clips:** clips that Android marks as sensitive, such as passwords copied from
-  a password manager on Android 13 and newer, are hidden in the clipboard view. You can have
-  them deleted automatically under Settings > Clipboard.
+  a password manager on Android 13 and newer, are hidden in the clipboard view and deleted
+  after 60 seconds. You can change that under Settings > Clipboard.
 - **Crash reports** are never sent automatically. If the app crashes, it shows a report
   that you can copy and share yourself if you want to.
 

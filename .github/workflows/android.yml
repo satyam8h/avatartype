@@ -62,6 +62,11 @@ jobs:
       - name: Build optimised dev APK
         run: ./gradlew assembleDev -x lintVitalDev -Pkotlin.compiler.execution.strategy=in-process
 
+      # Room writes the schema of the clipboard databases while building. If it differs from the committed one, the
+      # committed copy is out of date: print the difference so it can be fixed.
+      - name: Room schemas as built
+        run: git diff --exit-code app/schemas || echo "::warning::A Room schema differs from the committed one (see above)"
+
       - name: Collect APK
         id: apk
         run: |

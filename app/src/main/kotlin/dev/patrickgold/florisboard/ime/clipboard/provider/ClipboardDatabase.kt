@@ -3,7 +3,8 @@
  *
  * Modified by Avatartype (2026): backported upstream fix florisboard#3303
  * (cap clipboard display text at 5000 chars so very long clips no longer crash the view);
- * databases are never wiped when no migration exists, they are kept aside instead (DatabaseKeeper).
+ * databases are never wiped when no migration exists, they are kept aside instead (DatabaseKeeper);
+ * long text clips are kept in a file (version 5: text_file, text_length).
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -67,8 +68,8 @@ private const val CLIPBOARD_FILES_TABLE = "clipboard_files"
 
 // Avatartype: when you raise a version, add a migration AND the old version to the readable set.
 // tools/check-db-schemas.py fails the CI build otherwise.
-private const val CLIPBOARD_HISTORY_VERSION = 4
-private val CLIPBOARD_HISTORY_READABLE_VERSIONS = setOf(2, 3, 4)
+private const val CLIPBOARD_HISTORY_VERSION = 5
+private val CLIPBOARD_HISTORY_READABLE_VERSIONS = setOf(2, 3, 4, 5)
 private const val CLIPBOARD_FILES_VERSION = 2
 private val CLIPBOARD_FILES_READABLE_VERSIONS = setOf(2)
 
@@ -109,6 +110,14 @@ data class ClipboardItem @OptIn(ExperimentalSerializationApi::class) constructor
     @EncodeDefault
     @ColumnInfo(name= "is_remote_device", defaultValue = "0")
     val isRemoteDevice: Boolean = false,
+    /** Avatartype: for a long text clip, the file with the full text (see [ClipTextStorage]); [text] is then its start. */
+    @EncodeDefault
+    @ColumnInfo(name = "text_file", defaultValue = "NULL")
+    val textFile: String? = null,
+    /** Avatartype: the length of the full text of a clip kept in a file, else -1. */
+    @EncodeDefault
+    @ColumnInfo(name = "text_length", defaultValue = "-1")
+    val textLength: Int = -1,
 ) {
     companion object {
         /**
@@ -212,10 +221,25 @@ data class ClipboardItem @OptIn(ExperimentalSerializationApi::class) constructor
         }
     }
 
+    /** Avatartype: the length of the whole text, also for a clip kept in a file. */
+    val fullLength: Int
+        get() = if (textFile != null) textLength else text?.length ?: 0
+
+    /** Avatartype: the whole text, read from its file for a long clip. Null if the file is gone. */
+    fun fullText(context: Context): String? = if (textFile != null) ClipTextStorage.read(context, textFile) else text
+
+    /** Avatartype: whether this clip holds exactly [other], without reading a file unless the start and length fit. */
+    fun hasText(context: Context, other: CharSequence?): Boolean {
+        if (type != ItemType.TEXT || other == null) return false
+        if (textFile == null) return text?.contentEquals(other) == true
+        if (other.length != textLength || text == null || !other.startsWith(text)) return false
+        return fullText(context)?.contentEquals(other) == true
+    }
+
     infix fun isEqualTo(other: ClipData?): Boolean {
         if (other == null) return false
         return when (type) {
-            ItemType.TEXT -> text == other.getItemAt(0).text
+            ItemType.TEXT -> textFile == null && text == other.getItemAt(0).text
             ItemType.IMAGE, ItemType.VIDEO -> uri == other.getItemAt(0).uri
         }
     }
@@ -226,7 +250,7 @@ data class ClipboardItem @OptIn(ExperimentalSerializationApi::class) constructor
     fun toClipData(context: Context): ClipData {
         return when (type) {
             ItemType.TEXT -> {
-                ClipData.newPlainText(FLORIS_CLIP_LABEL, text)
+                ClipData.newPlainText(FLORIS_CLIP_LABEL, fullText(context) ?: text)
             }
             ItemType.IMAGE, ItemType.VIDEO -> {
                 ClipData.newUri(context.contentResolver, FLORIS_CLIP_LABEL, uri)
@@ -300,6 +324,10 @@ interface ClipboardHistoryDao {
     @Query("SELECT * FROM $CLIPBOARD_HISTORY_TABLE")
     fun getAllAsFlow(): Flow<List<ClipboardItem>>
 
+    /** Avatartype: the files of long clips that are in use. */
+    @Query("SELECT text_file FROM $CLIPBOARD_HISTORY_TABLE WHERE text_file IS NOT NULL")
+    fun getTextFiles(): List<String>
+
     @Insert
     fun insert(item: ClipboardItem): Long
 
@@ -334,6 +362,7 @@ interface ClipboardHistoryDao {
     autoMigrations = [
         AutoMigration(from = 2, to = 4),
         AutoMigration(from = 3, to = 4, spec = ClipboardHistoryDatabase.MIGRATE_3_TO_4::class),
+        AutoMigration(from = 4, to = 5),
     ],
 )
 @TypeConverters(Converters::class)
