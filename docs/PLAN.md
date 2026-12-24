@@ -48,6 +48,25 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
   - Also: a typing check with fixed sentences for any keyboard and an optional list of corrections.
   - **Not covered by the dataset:** real Hinglish sentences typed by thumb (taps were real, sentences were composed), and
     the owner's own thumbs and phone. The owner's typing check against Gboard remains the final word on 3B.
+- **Stage 4A tested, gate not passed, nothing shipped** (`tools/context-model/run.sh`). Next word in the top three, on
+  sentences never trained on:
+
+  | | English chat (synthetic) | Hinglish commands | Hinglish chat (143 messages) |
+  | --- | ---: | ---: | ---: |
+  | The app today (word pairs and triples) | 63.7% | 38.9% | 13.1% |
+  | 4-word n-gram on the same data | 70.1% | 55.3% | 15.7% |
+  | Small neural model (6 words back, 2 million numbers, 2 rounds) | 63.6% | 52.4% | 13.8% |
+  | Neural model mixed with the n-gram | 70.4% | 56.5% | 16.1% |
+
+  - FUTO's English model is under the FUTO Source First License (non-commercial only) and can't be used. Hugging Face and
+    FUTO's servers are also blocked for the workspace.
+  - The neural model doesn't beat a plain n-gram with this little data. Hinglish chat stays bad with every model: the only
+    free Hinglish data is voice-assistant commands, and the tables weight those down on purpose. The gain on "Hinglish
+    commands" is that domain, not chat. 128 more test messages would be needed to see a 3-point gain on chat for sure.
+  - Worth doing later: 3-word context in the tables for English (+6 points, under 1 ms, a few MB), and 3-word context in
+    what is learned from the owner's own typing, which is the only real Hinglish chat data there is. Less trimming of the
+    current tables gives only +1 point for twice the size.
+  - A model is only worth retrying with real Hinglish chat text that may be used (a permissive licence, or donated).
 - Fixed with 3A: about 50 common Hinglish words were unknown because English has the same letters as a rare name or
   abbreviation ("wo" and WO, "jana" and Jana).
 - Before a release NOTICE must be shown in the app (the next-word data is CC BY 4.0 and needs a visible credit).
@@ -69,7 +88,7 @@ Each phase ends when its gate passes on the owner's phone (Snapdragon 695, 120 H
 | 2C 🔨 | Suggestion bar behaviour | |
 | 3A 🔨 | Real tap positions, autocorrect on space, undo with backspace | Under 1 wrong correction per 100 correct words, English and Hinglish |
 | 3B 🔨 | Tuning from real typing | Typing check: no more wrong words than Gboard |
-| 4A | Test the FUTO context model; train a small Hinglish model | Clearly beats Phase 3 and adds under 20 ms, else not shipped |
+| 4A ❌ | Test the FUTO context model; train a small Hinglish model | Clearly beats Phase 3 and adds under 20 ms, else not shipped |
 | 4B | Run it on the phone | |
 | 5A | FUTO swipe encoder with our own search code | Right word first in 85% of 200 swipes, top four in 95% |
 | 5B | Swipe tuning; visible "FUTO Swipe" credit in Settings | |
