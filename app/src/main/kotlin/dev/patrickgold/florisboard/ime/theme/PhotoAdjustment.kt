@@ -7,6 +7,7 @@ package dev.patrickgold.florisboard.ime.theme
 import android.graphics.Bitmap
 import kotlinx.serialization.Serializable
 import kotlin.math.max
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
@@ -70,6 +71,43 @@ data class PhotoAdjustment(
         const val MaxZoom = 5f
         const val MinBrightness = 0.2f
         const val MaxKeyAlpha = 0.5f
+
+        /** Contrast wanted between the white letters and a key. Large letters need at least 3 (WCAG). */
+        private const val WantedContrast = 3.5f
+
+        /**
+         * The settings a newly picked photo starts with: as bright as the letters allow.
+         * Looks at the part that is visible at first, and there at the brighter spots.
+         */
+        fun startFor(photo: Bitmap, keyboardAspect: Float): PhotoAdjustment {
+            val start = PhotoAdjustment()
+            val crop = start.crop(photo.width.toFloat() / photo.height, keyboardAspect)
+            val lights = FloatArray(SampleSide * SampleSide) { i ->
+                val x = crop.left + crop.width * (i % SampleSide + 0.5f) / SampleSide
+                val y = crop.top + crop.height * (i / SampleSide + 0.5f) / SampleSide
+                light(photo.getPixel(
+                    (x * photo.width).toInt().coerceIn(0, photo.width - 1),
+                    (y * photo.height).toInt().coerceIn(0, photo.height - 1),
+                ))
+            }
+            lights.sort()
+            val bright = toScreen(lights[lights.size * 9 / 10])
+            val lightest = toScreen(1.05f / WantedContrast - 0.05f)
+            // A key shows: keyAlpha * white + (1 - keyAlpha) * brightness * photo.
+            val brightness = (lightest - start.keyAlpha) / ((1 - start.keyAlpha) * bright.coerceAtLeast(0.01f))
+            return start.copy(brightness = brightness.coerceIn(MinBrightness, 1f))
+        }
+
+        private const val SampleSide = 40
+
+        /** How much light a pixel gives (relative luminance, 0 to 1). */
+        private fun light(pixel: Int): Float =
+            0.2126f * toLight(pixel shr 16 and 0xff) + 0.7152f * toLight(pixel shr 8 and 0xff) +
+                0.0722f * toLight(pixel and 0xff)
+
+        private fun toLight(channel: Int): Float = (channel / 255f).pow(2.2f)
+
+        private fun toScreen(light: Float): Float = light.pow(1 / 2.2f)
     }
 }
 
