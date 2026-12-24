@@ -1,5 +1,5 @@
 # Avatartype CI: builds an installable, optimised dev APK on every push to main.
-# Pushes to stage/** branches build the same APK and test it on an emulator, but publish nothing.
+# Pushes to stage/** branches build the same APK and test it on an emulator (only for risky changes), but publish nothing.
 # Replaces FlorisBoard's upstream CI workflow (same toolchain steps, plus APK publishing).
 name: Build dev APK
 
@@ -25,9 +25,34 @@ jobs:
     if: ${{ !(startsWith(github.ref, 'refs/heads/stage/') && contains(github.event.head_commit.message, '[reuse-apk]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      emulator: ${{ steps.risk.outputs.emulator }}
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # The emulator test takes about 40 minutes of the account's monthly Actions minutes. It runs only when this
+      # push changes something it can catch: touch and key handling, the editor, clipboard, suggestions, swipe, the
+      # native engine, databases, the manifest, the build or the test itself. "[emulator]" in the commit message
+      # forces it, "[no-emulator]" skips it.
+      - name: Decide whether the emulator test is needed
+        id: risk
+        env:
+          BEFORE: ${{ github.event.before }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          if [[ "$MESSAGE" == *"[no-emulator]"* ]]; then echo "emulator=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [[ "$MESSAGE" == *"[emulator]"* ]]; then echo "emulator=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [[ -n "$BEFORE" && ! "$BEFORE" =~ ^0+$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            base="$BEFORE"
+          else
+            base=$(git merge-base origin/main HEAD)
+          fi
+          git diff --name-only "$base" HEAD | tee changed.txt
+          pattern='ime/(clipboard|editor|keyboard|text|nlp|lab|input|popup)/|FlorisImeService|FlorisApplication|AndroidManifest|lib/native/|libnative/|app/schemas/|build\.gradle|gradle/|\.pro$|tools/smoke-test/|\.github/workflows/|assets/ime/'
+          if grep -Eq "$pattern" changed.txt; then echo "emulator=true" >> "$GITHUB_OUTPUT"; else echo "emulator=false" >> "$GITHUB_OUTPUT"; fi
 
       - uses: gradle/actions/wrapper-validation@v4
 
@@ -153,7 +178,7 @@ jobs:
   # disk space than the build leaves free.
   smoke-test:
     needs: build
-    if: ${{ !cancelled() && needs.build.result != 'failure' && startsWith(github.ref, 'refs/heads/stage/') }}
+    if: ${{ !cancelled() && needs.build.result != 'failure' && startsWith(github.ref, 'refs/heads/stage/') && needs.build.outputs.emulator != 'false' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
 

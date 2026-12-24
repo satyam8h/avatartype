@@ -50,6 +50,9 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
 - For risky changes push to a `stage/<name>` branch first. CI then also runs
   `tools/smoke-test/run.sh` on an emulator (install over dev-latest, type, clips survive) and prints
   screenshots into the log as base64. `[reuse-apk]` in the commit message repeats only the test.
+  The emulator test costs about 40 Actions minutes and runs only when the push changes risky paths (keys, editor,
+  clipboard, suggestions, native engine, schemas, manifest, build, the test); `[emulator]` forces it, `[no-emulator]`
+  skips it. The account's monthly Actions minutes are limited: on 25 Dec 2026 they ran out and builds stopped.
   Workflow artifacts don't work (account storage is full), so the APK travels in a draft release,
   `stage-test-<branch>`. Delete it when the stage is done.
 - Toolchain (from upstream): JDK 17, Gradle wrapper, NDK 26.1, CMake 4.0.2, Rust for
