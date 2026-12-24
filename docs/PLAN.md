@@ -51,18 +51,20 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
 - **Stage 4A tested, gate not passed, nothing shipped** (`tools/context-model/run.sh`). Next word in the top three, on
   sentences never trained on:
 
-  | | English chat (synthetic) | Hinglish commands | Hinglish chat (143 messages) |
+  | | English chat (synthetic) | Hinglish commands | Hinglish chat (scoreboard chat list, 746 words) |
   | --- | ---: | ---: | ---: |
-  | The app today (word pairs and triples) | 63.7% | 38.9% | 13.1% |
-  | 4-word n-gram on the same data | 70.1% | 55.3% | 15.7% |
-  | Small neural model (6 words back, 2 million numbers, 2 rounds) | 63.6% | 52.4% | 13.8% |
-  | Neural model mixed with the n-gram | 70.4% | 56.5% | 16.1% |
+  | The app today (word pairs and triples) | 63.7% | 39.8% | 20.4% |
+  | 4-word n-gram on the same data | 70.1% | 56.3% | 21.7% |
+  | Small neural model (6 words back, 2 million numbers, 2 rounds)* | 63.6% | 52.4% | n-gram −1.9 |
+  | Neural model mixed with the n-gram* | 70.4% | 56.5% | n-gram +1.8 |
+
+  \* measured on an earlier, slightly different sample of the same test parts.
 
   - FUTO's English model is under the FUTO Source First License (non-commercial only) and can't be used. Hugging Face and
     FUTO's servers are also blocked for the workspace.
   - The neural model doesn't beat a plain n-gram with this little data. Hinglish chat stays bad with every model: the only
     free Hinglish data is voice-assistant commands, and the tables weight those down on purpose. The gain on "Hinglish
-    commands" is that domain, not chat. 128 more test messages would be needed to see a 3-point gain on chat for sure.
+    commands" is that domain, not chat; on chat the difference is within chance.
   - Worth doing later: 3-word context in the tables for English (+6 points, under 1 ms, a few MB), and 3-word context in
     what is learned from the owner's own typing, which is the only real Hinglish chat data there is. Less trimming of the
     current tables gives only +1 point for twice the size.
