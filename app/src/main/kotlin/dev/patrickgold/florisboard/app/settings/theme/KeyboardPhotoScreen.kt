@@ -27,9 +27,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardReturn
 import androidx.compose.material.icons.automirrored.outlined.Backspace
-import androidx.compose.material.icons.filled.BrightnessHigh
-import androidx.compose.material.icons.filled.BrightnessLow
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.SentimentSatisfiedAlt
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -295,7 +294,7 @@ private fun AdjustRow(
                 color = color,
             )
         } else {
-            Icon(Icons.Default.BrightnessLow, contentDescription = null, Modifier.size(20.dp), tint = color)
+            Icon(Icons.Default.LightMode, contentDescription = null, Modifier.size(16.dp), tint = color)
         }
         ThinSlider(
             modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
@@ -305,7 +304,7 @@ private fun AdjustRow(
             onChange = onChange,
         )
         if (!isLabelVisible) {
-            Icon(Icons.Default.BrightnessHigh, contentDescription = null, Modifier.size(22.dp), tint = color)
+            Icon(Icons.Default.LightMode, contentDescription = null, Modifier.size(24.dp), tint = color)
         }
     }
 }
