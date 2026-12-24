@@ -8,6 +8,7 @@
 #   4. next words are suggested; a new word is learned, saved and can be removed again
 #   5. clear mistakes are corrected on space, short forms and names are not, backspace takes a correction back
 #   6. a database from a newer build is kept aside instead of deleted
+#   7. a keyboard photo can be picked, adjusted, cancelled, adjusted again and removed without leaving copies
 # Usage: run.sh OLD_APK NEW_APK OUT_DIR
 set -uo pipefail
 OLD=$1; NEW=$2; OUT=$3; mkdir -p "$OUT"
@@ -221,6 +222,52 @@ sleep 4; shot check-result
 ui | grep "words wrong" > /dev/null && ok "typing check shows a result" || fail "typing check has no result"
 [ -n "$(sh_ "ls /data/data/$PKG/no_backup/learned/taps.txt")" ] && ok "tap habit saved" || fail "tap habit was not saved"
 no_crash "typing check"
+
+echo "== Keyboard photo"
+PHOTOS=/data/data/$PKG/files/avatartype
+photo_sum() { sh_ "md5sum $PHOTOS/keyboard_photo.jpg 2>/dev/null" | cut -d' ' -f1; }
+open_theme() {
+    sh_ am force-stop $PKG; sleep 2
+    sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/settings/theme -p $PKG > /dev/null; sleep 10
+}
+# Taps a slider at a percentage of its length. The sliders are named after their label.
+slide() {
+    local b; b=$(ui | grep -o "<node[^>]*content-desc=\"$1\"[^>]*>" | head -1 | sed 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/')
+    [ -n "$b" ] || { fail "no slider '$1'"; return 1; }
+    local at=$2; set -- $b; sh_ input tap $(($1 + ($3 - $1) * at / 100)) $((($2 + $4) / 2)) > /dev/null; sleep 2
+}
+try_keyboard() { use_our_keyboard; tap_text "Try out your setup"; wait_for "mInputShown=true" dumpsys input_method; sleep 6; shot "$1"; }
+pick_photo() {
+    tap_text "$1"; sleep 10; shot photo-picker
+    local b; b=$(ui | grep -o '<node[^>]*content-desc="Photo taken[^>]*>' | head -1 | sed 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/')
+    [ -n "$b" ] || { fail "no photo in the picker"; return 1; }
+    set -- $b; sh_ input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)) > /dev/null; sleep 8
+}
+python3 "$HERE/photo.py" "$OUT/test-photo.png"
+adb push "$OUT/test-photo.png" /sdcard/Pictures/test-photo.png > /dev/null; rm "$OUT/test-photo.png"
+sh_ content call --uri content://media --method scan_volume --arg external_primary > /dev/null; sleep 5
+open_theme; pick_photo "Keyboard photo"; shot photo-adjust-new
+ui | grep 'text="Adjust photo"' > /dev/null && ok "the adjust screen opens after picking" || fail "no adjust screen after picking"
+[ -z "$(photo_sum)" ] && ok "nothing changes before Apply" || fail "the photo was used before Apply"
+sh_ input swipe 540 500 540 750 600; sleep 2; shot photo-adjust-dragged
+slide Brightness 90; slide Blur 40; slide "Key visibility" 70; shot photo-adjust-sliders
+tap_text "Apply"; sleep 6; first=$(photo_sum)
+[ -n "$first" ] && ok "Apply saves the photo" || fail "Apply saved nothing"
+try_keyboard photo-keyboard-1
+open_theme; tap_text "Adjust keyboard photo"; sleep 6; shot photo-adjust-again
+slide Brightness 10; tap_text "Cancel"; sleep 3
+[ "$(photo_sum)" = "$first" ] && ok "Cancel changes nothing" || fail "Cancel changed the photo"
+tap_text "Adjust keyboard photo"; sleep 6; tap_text "Reset"; sleep 2; tap_text "Apply"; sleep 6
+[ -n "$(photo_sum)" ] && [ "$(photo_sum)" != "$first" ] && ok "the photo can be adjusted again" || fail "the second Apply changed nothing"
+try_keyboard photo-keyboard-2
+[ "$(sh_ "ls /data/data/$PKG/cache/loaded/*/avatartype-photo/* | sed 's/.*background-//' | sort -u | wc -l")" = 1 ] \
+    && ok "only the photo in use is kept" || fail "old copies of the photo are left"
+open_theme; pick_photo "Keyboard photo"; sh_ input keyevent 4; sleep 3
+[ -z "$(sh_ "ls $PHOTOS | grep picked")" ] && ok "going back forgets the picked photo" || fail "the picked photo was kept"
+tap_text "Remove keyboard photo"; sleep 4
+[ -z "$(sh_ "ls $PHOTOS /data/data/$PKG/cache/loaded/*/avatartype-photo | grep 'jpg\|json'")" ] \
+    && ok "removing leaves no copy" || fail "copies of the photo are left after removing"
+no_crash "keyboard photo"
 
 echo "== Emoji panel"
 open_keyboard; sh_ input tap 333 2198; sleep 1; shot emoji-1s; sleep 4; shot emoji-panel

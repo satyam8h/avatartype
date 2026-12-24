@@ -177,6 +177,14 @@
     <string name="pref__theme__photo__summary_none" comment="Preference summary when no photo is set">Use one of your pictures as the keyboard background</string>
     <string name="pref__theme__photo__summary_set" comment="Preference summary when a photo is set">Photo is on. Tap to pick a different one</string>
     <string name="pref__theme__photo__remove" comment="Preference title: remove keyboard photo">Remove keyboard photo</string>
+    <string name="pref__theme__photo__adjust" comment="Preference title: change position, brightness, blur of the keyboard photo">Adjust keyboard photo</string>
+    <string name="pref__theme__photo__adjust_summary" comment="Preference summary for adjusting the keyboard photo">Position, brightness, blur and keys</string>
+    <string name="settings__keyboard_photo__title" comment="Title of the screen for adjusting the keyboard photo">Adjust photo</string>
+    <string name="settings__keyboard_photo__hint" comment="Hint below the preview of the keyboard photo">Drag to move, pinch to zoom</string>
+    <string name="settings__keyboard_photo__preview" comment="Content description of the preview of the keyboard photo">Preview of the keyboard with your photo</string>
+    <string name="settings__keyboard_photo__brightness" comment="Slider label">Brightness</string>
+    <string name="settings__keyboard_photo__blur" comment="Slider label">Blur</string>
+    <string name="settings__keyboard_photo__keys" comment="Slider label: how solid the keys look on top of the photo">Key visibility</string>
     <string name="pref__theme__photo__error" comment="Toast when the picked picture can't be used; the reason follows">Couldn\'t use that picture:</string>
     <string name="pref__theme__theme_accent_color__label" comment="Label of accent color preference in Theme">
         Accent color (Material You themes)
