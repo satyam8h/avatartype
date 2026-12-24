@@ -59,6 +59,11 @@ jobs:
       # Private-repo runners have less RAM than public ones, so the Kotlin compiler runs
       # inside the Gradle process instead of starting a second large JVM.
       # lintVital is skipped here: it adds minutes and belongs to a real store release.
+      # A schema committed with a placeholder identity hash (all zeros) is written by Room during the build; the step
+      # "Room schemas as built" then prints it, to be committed.
+      - name: Let Room write placeholder schemas
+        run: grep -l '"identityHash": "00000000000000000000000000000000"' app/schemas/*/*.json | xargs -r rm -v
+
       - name: Build optimised dev APK
         run: ./gradlew assembleDev -x lintVitalDev -Pkotlin.compiler.execution.strategy=in-process
 

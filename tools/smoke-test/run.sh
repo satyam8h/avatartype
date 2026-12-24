@@ -329,8 +329,11 @@ sh_ "chown -R \$(stat -c %u:%g /data/data/$PKG) /data/data/$PKG/no_backup; resto
 sql $DB "DELETE FROM clipboard_history;"
 sql $DB "INSERT INTO clipboard_history(type,text,creationTimestampMs,isPinned,mimeTypes,text_file,text_length) VALUES(1,'000000 big clip for the paste test',$(date +%s)000,1,'text/plain','smoke-big.txt',500000);"
 own
+# Stopping the app makes Android fall back to Gboard: switch back before the field opens.
+wait_for "$IME" ime list -a -s; use_our_keyboard
 sh_ am start -n $PKG/dev.patrickgold.florisboard.app.devtools.PasteCheckActivity > /dev/null
 wait_for "mInputShown=true" dumpsys input_method; sleep 8
+[ "$(sh_ settings get secure default_input_method)" = "$IME" ] || fail "long clips: the test ran with another keyboard"
 [ "$(sh_ "ps -A -o NAME" | grep -c "$PKG:pastecheck")" = 1 ] && ok "paste check runs in a process of its own" \
     || fail "paste check is not in its own process"
 sh_ input tap 764 1620; sleep 4; shot clip-panel
