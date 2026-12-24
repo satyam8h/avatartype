@@ -105,8 +105,11 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
 - **Stage 5B, first part built:** getting ready for swipes takes about a fifth of the time (750 to 155 ms on a computer: the
   dictionary is walked through once instead of searched for every word). Devtools > Swipe check shows 64 words to swipe, half
   Hinglish, and saves the finger paths to a file that `tools/swipe/SwipeTest` reads.
-  **Waiting for:** the owner's file. Then tune the language penalties and the weight of context with it (they were chosen on
-  artificial Hinglish), keeping half of his swipes aside as the test. Also open: taps read as swipes with two thumbs.
+  **The owner's first check (25 Dec 2026, 64 words, one session):** right word first 95.3%, among four 98.4%. Misses: "subah"
+  (path skips the a, read as "subh"), "she" (path only s to a), "bring" (read as "being": our mistake). 14 changes of the
+  strength, letter, context and language settings were tried on his swipes, the dev swipes and artificial Hinglish: none beat the
+  current ones on his swipes, differences elsewhere were tiny. **Nothing changed.** He swiped carefully (1.4 s per word), so
+  fast swipes are untested. Open: a check at chat speed, taps read as swipes with two thumbs. His file is not in the repo.
 - Before a release NOTICE must be shown in the app (the next-word data is CC BY 4.0 and needs a visible credit).
 - Next: Typing Lab results from the owner's phone, 0B build against 1A build. The gate decides if 1A is done.
 - Fixed with 1A: the Enter key kept the previous field's icon.
@@ -263,5 +266,5 @@ No internet permission means large models must ship with the app, or come in som
 1. Owner: install dev-latest (2C to 5A). Type normally for a day, then run Typing check with Avatartype and with
    Gboard and send both results, plus the Typing Lab results. This decides the gates of 1A and 3B.
 2. Done: 4C (three words back) and 5A (swipe typing). 4B is dropped: there is no model to run.
-3. Next: 6A (clipboard: 500+ clips, search, snippets, huge pastes). 5B (swipe tuning) waits for the owner's real swipes.
+3. Next: 6A (clipboard: 500+ clips, search, snippets, huge pastes). 5B: the owner's first swipes needed no change; a check at chat speed is open.
    Then 6B (code mode), 7A-7C (Hinglish voice typing, Hindi script, release).
