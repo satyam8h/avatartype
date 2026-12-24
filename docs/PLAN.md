@@ -112,11 +112,17 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
     sentences, so real numbers may be lower. Most Hinglish misses are another spelling (aaj or aj), which is learned with use.
   - The English swipes are Wikipedia sentences: 3.7% of the words are in no dictionary, mostly names.
   - One swipe takes about 5 ms on a computer. On the phone: see "Swipe finished to word typed" in the Typing Lab.
-  - Model: 1.3 MB, run by our own code, no extra library. Getting ready takes about a second on a computer when the keyboard
-    starts; until then a swipe types nothing. `data.json` (word list without a known source) is gone.
+  - Model: 1.3 MB, run by our own code, no extra library. Until it is ready after the keyboard starts, a swipe types nothing (time: see 5B). `data.json` (word list without a known source) is gone.
   - The emulator test sometimes fails on "tomorow" or on fast typing, with and without 5A (also on 4C): space waits at most 80 ms
     for the engine, and the emulator's engine now and then takes 90 to 215 ms. Repeat the test before looking for a bug.
-  - For 5B: real swipes by the owner, English and Hinglish; swiping "I" and "a"; swiping with two thumbs; speed of getting ready.
+- **Stage 5B, first part built:** getting ready for swipes takes about a fifth of the time (750 to 155 ms on a computer: the
+  dictionary is walked through once instead of searched for every word). Devtools > Swipe check shows 64 words to swipe, half
+  Hinglish, and saves the finger paths to a file that `tools/swipe/SwipeTest` reads.
+  **The owner's first check (25 Dec 2026, 64 words, one session):** right word first 95.3%, among four 98.4%. Misses: "subah"
+  (path skips the a, read as "subh"), "she" (path only s to a), "bring" (read as "being": our mistake). 14 changes of the
+  strength, letter, context and language settings were tried on his swipes, the dev swipes and artificial Hinglish: none beat the
+  current ones on his swipes, differences elsewhere were tiny. **Nothing changed.** He swiped carefully (1.4 s per word), so
+  fast swipes are untested. Open: a check at chat speed, taps read as swipes with two thumbs. His file is not in the repo.
 - Before a release NOTICE must be shown in the app (the next-word data is CC BY 4.0 and needs a visible credit).
 - Next: Typing Lab results from the owner's phone, 0B build against 1A build. The gate decides if 1A is done.
 - Fixed with 1A: the Enter key kept the previous field's icon.
@@ -139,7 +145,7 @@ Each phase ends when its gate passes on the owner's phone (Snapdragon 695, 120 H
 | 4A ❌ | Test the FUTO context model; train a small Hinglish model | Clearly beats Phase 3 and adds under 20 ms, else not shipped |
 | 4B | Run it on the phone | |
 | 5A 🔨 | FUTO swipe encoder with our own search code; visible "FUTO Swipe" credit in Settings | Right word first in 85% of 200 swipes, top four in 95% |
-| 5B | Swipe tuning | |
+| 5B 🔨 | Swipe tuning with the owner's swipes; quicker start | |
 | 6A 🔨 | Clipboard: 500 clips, long clips in files, huge pastes | 500,000-character paste arrives complete |
 | 6B | Clipboard search and snippets; code mode | |
 | 7A | Offline Hinglish voice typing | 10 people use it for a week |
@@ -273,5 +279,6 @@ No internet permission means large models must ship with the app, or come in som
 1. Owner: install dev-latest (2C to 5A). Type normally for a day, then run Typing check with Avatartype and with
    Gboard and send both results, plus the Typing Lab results. This decides the gates of 1A and 3B.
 2. Done: 4C (three words back) and 5A (swipe typing). 4B is dropped: there is no model to run.
-3. Next: 6B (clipboard search and snippets, code mode); 6A is built. 5B (swipe tuning) waits for the owner's real swipes.
+3. Next: 6B (clipboard search and snippets, code mode); 6A is built. 5B: the owner's first swipes needed no change; a check at
+   chat speed is open.
    Then 6B (code mode), 7A-7C (Hinglish voice typing, Hindi script, release).

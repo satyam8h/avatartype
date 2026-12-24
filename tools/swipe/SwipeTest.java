@@ -33,6 +33,20 @@ public final class SwipeTest {
         return engine;
     }
 
+    /** Set by a "# keys" line, as files of the app's swipe check have it. Otherwise the usual QWERTY layout. */
+    private static float[][] sKeys;
+
+    private static void readKeys(final String line) {
+        final String[] parts = line.substring("# keys ".length()).split(" ");
+        sKeys = new float[2][parts.length];
+        for (int i = 0; i < parts.length; i++) {
+            final String[] values = parts[i].split(",");
+            // -1 was "no such key".
+            sKeys[0][i] = Integer.parseInt(values[0]) / 1000f;
+            sKeys[1][i] = Integer.parseInt(values[1]) / 1000f;
+        }
+    }
+
     static SwipePath path(final String points) {
         final String[] parts = points.split(" ");
         final float[] x = new float[parts.length];
@@ -44,7 +58,7 @@ public final class SwipeTest {
             y[i] = Integer.parseInt(values[1]) / 1000f;
             t[i] = Integer.parseInt(values[2]);
         }
-        return SwipePath.onQwerty(x, y, t);
+        return sKeys != null ? new SwipePath(x, y, t, sKeys[0], sKeys[1]) : SwipePath.onQwerty(x, y, t);
     }
 
     static String lettersOf(final String word) {
@@ -75,6 +89,12 @@ public final class SwipeTest {
         int unknown = 0;
         long time = 0;
         for (final String line : Files.readAllLines(new File(args[1]).toPath())) {
+            if (line.startsWith("# keys ")) {
+                readKeys(line);
+            }
+            if (line.isEmpty() || line.startsWith("#")) {
+                continue;
+            }
             final String[] fields = line.split("\t");
             final SwipePath path = path(fields[2]);
             final long start = System.nanoTime();

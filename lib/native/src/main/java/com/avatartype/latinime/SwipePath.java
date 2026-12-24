@@ -30,6 +30,33 @@ public final class SwipePath {
         this.keysY = keysY;
     }
 
+    /**
+     * The path as "x,y,time ..." in thousandths of the letter area and milliseconds, for tools/swipe. Leaves out points
+     * that follow within 14 ms: the network looks at 60 a second anyway.
+     */
+    public String asText() {
+        final StringBuilder text = new StringBuilder();
+        float last = Float.NEGATIVE_INFINITY;
+        for (int i = 0; i < x.length; i++) {
+            if (times[i] - last < 14 && i != x.length - 1) {
+                continue;
+            }
+            last = times[i];
+            text.append(text.length() == 0 ? "" : " ").append(Math.round(x[i] * 1000)).append(',')
+                    .append(Math.round(y[i] * 1000)).append(',').append(Math.round(times[i]));
+        }
+        return text.toString();
+    }
+
+    /** The middle of the keys a to z as "x,y ...", in thousandths. */
+    public String keysAsText() {
+        final StringBuilder text = new StringBuilder();
+        for (int i = 0; i < keysX.length; i++) {
+            text.append(i == 0 ? "" : " ").append(Math.round(keysX[i] * 1000)).append(',').append(Math.round(keysY[i] * 1000));
+        }
+        return text.toString();
+    }
+
     /** The usual QWERTY layout, for tests. */
     static SwipePath onQwerty(final float[] x, final float[] y, final float[] times) {
         final float[] keysX = new float[26];

@@ -10,8 +10,12 @@
 #include <string>
 #include <vector>
 
-#include "dictionary/property/word_property.h"
+#include "dictionary/interface/dictionary_structure_with_buffer_policy.h"
+#include "dictionary/property/word_attributes.h"
 #include "encoder.h"
+#include "suggest/core/dicnode/dic_node.h"
+#include "suggest/core/dicnode/dic_node_utils.h"
+#include "suggest/core/dicnode/dic_node_vector.h"
 #include "suggest/core/dictionary/dictionary.h"
 #include "utils/char_utils.h"
 #include "utils/int_array_view.h"
@@ -54,6 +58,27 @@ void addWord(WordTree *tree, const int *codePoints, const int count, const int s
     if (letters.size() >= 2) tree->add(letters, word, strength, source);
 }
 
+/**
+ * Adds all words of a dictionary by walking through it once. Asking for one word after the other
+ * (getNextWordAndNextToken) starts at the first letter again for each of them, which takes many times longer.
+ */
+void addWordsBelow(WordTree *tree, const latinime::DictionaryStructureWithBufferPolicy *policy, latinime::DicNode *node,
+        const int source) {
+    if (node->isLeavingNode() && node->getWordId() != NOT_A_WORD_ID) {
+        const int *codePoints = node->getOutputWordBuf();
+        const auto word = policy->getWordAttributesInContext(latinime::WordIdArrayView(), node->getWordId(), nullptr);
+        if (codePoints[0] != CODE_POINT_BEGINNING_OF_SENTENCE && !word.isNotAWord() && !word.isBlacklisted()) {
+            addWord(tree, codePoints, node->getNodeCodePointCount(), word.getProbability(), source);
+        }
+    }
+    latinime::DicNodeVector children(4);
+    latinime::DicNodeUtils::getAllChildDicNodes(node, policy, &children);
+    const int count = children.getSizeAndLock();
+    for (int i = 0; i < count; ++i) {
+        addWordsBelow(tree, policy, children[i], source);
+    }
+}
+
 }  // namespace
 
 extern "C" {
@@ -72,19 +97,10 @@ JNIEXPORT void JNICALL Java_com_avatartype_latinime_SwipeDecoder_closeNative(JNI
 
 JNIEXPORT void JNICALL Java_com_avatartype_latinime_SwipeDecoder_addDictionaryNative(JNIEnv *, jclass, jlong handle,
         jlong dictionaryHandle, jint source) {
-    auto *dictionary = reinterpret_cast<latinime::Dictionary *>(dictionaryHandle);
-    int codePoints[MAX_WORD_LENGTH];
-    int count = 0;
-    int token = 0;
-    do {
-        token = dictionary->getNextWordAndNextToken(token, codePoints, &count);
-        if (count <= 0 || codePoints[0] == CODE_POINT_BEGINNING_OF_SENTENCE) continue;
-        const latinime::WordProperty property =
-                dictionary->getWordProperty(latinime::CodePointArrayView(codePoints, count));
-        const latinime::UnigramProperty &word = property.getUnigramProperty();
-        if (word.isNotAWord() || word.isBlacklisted()) continue;
-        addWord(&decoderOf(handle)->words, codePoints, count, word.getProbability(), source);
-    } while (token != 0);
+    const auto *policy = reinterpret_cast<latinime::Dictionary *>(dictionaryHandle)->getDictionaryStructurePolicy();
+    latinime::DicNode root;
+    root.initAsRoot(policy->getRootPosition(), latinime::WordIdArrayView());
+    addWordsBelow(&decoderOf(handle)->words, policy, &root, source);
 }
 
 JNIEXPORT jint JNICALL Java_com_avatartype_latinime_SwipeDecoder_finishNative(JNIEnv *, jclass, jlong handle) {

@@ -21,6 +21,7 @@ package dev.patrickgold.florisboard.ime.text.gestures
 import android.content.Context
 import com.avatartype.latinime.SwipePath
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
+import dev.patrickgold.florisboard.ime.lab.SwipeCheck
 import dev.patrickgold.florisboard.ime.lab.TypingLab
 import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKey
@@ -91,6 +92,7 @@ class GlideTypingManager(context: Context) : GlideTypingGesture.Listener {
                     keyboardManager.commitGesture(words)
                     TypingLab.onSwipeDone(System.nanoTime() - liftedNs)
                 }
+                SwipeCheck.onSwiped(path, words)
             }
         }
     }
