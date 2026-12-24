@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): code mode setting.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -49,6 +51,11 @@ fun KeyboardScreen() = FlorisScreen {
             prefs.keyboard.numberRow,
             title = stringRes(R.string.pref__keyboard__number_row__label),
             summary = stringRes(R.string.pref__keyboard__number_row__summary),
+        )
+        SwitchPreference(
+            prefs.keyboard.codeMode,
+            title = stringRes(R.string.pref__keyboard__code_mode__label),
+            summary = stringRes(R.string.pref__keyboard__code_mode__summary),
         )
         ListPreference(
             listPref = prefs.keyboard.hintedNumberRowMode,

@@ -5,7 +5,7 @@
  * vibration is a crisp click by default;
  * settings for Hinglish, next words and learning, three suggestions by default;
  * autocorrect setting; distance of the key bubble;
- * clipboard history on by default with 500 clips, sensitive clips deleted after 60 seconds.
+ * clipboard history on by default with 500 clips, sensitive clips deleted after 60 seconds; code mode.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -503,6 +503,11 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
         val numberRow = boolean(
             key = "keyboard__number_row",
             default = false,
+        )
+        /** Avatartype: code row and no automatic changes to the text in code editors and terminals. */
+        val codeMode = boolean(
+            key = "keyboard__code_mode",
+            default = true,
         )
         val hintedNumberRowEnabled = boolean(
             key = "keyboard__hinted_number_row_enabled",

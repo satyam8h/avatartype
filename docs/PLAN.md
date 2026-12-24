@@ -70,6 +70,11 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
     what is learned from the owner's own typing, which is the only real Hinglish chat data there is. Less trimming of the
     current tables gives only +1 point for twice the size.
   - A model is only worth retrying with real Hinglish chat text that may be used (a permissive licence, or donated).
+- **Stage 6B started, not built yet (GitHub Actions minutes ran out on 25 Dec):** code mode on branch `stage/6b-code-mode`.
+  In code editors and terminals (`CodeApps`: Termux, Acode, Pydroid, AndroidIDE and others) the number row becomes a code
+  row (Tab ( ) { } [ ] ; = " / with more in their popups), and there are no automatic capitals, corrections or spaces after
+  punctuation. Setting: Keyboard > "Code mode in code apps", on by default. Still to do in 6B: clipboard search and
+  snippets, arrow keys in code mode, optional closing brackets. Needs the emulator test before it goes to main.
 - **Stage 6A built, not yet confirmed on the owner's phone: clipboard.** Gate: a 500,000-character clip pasted into a field of
   another process arrives complete (emulator test with the paste check, Settings > Other > Devtools > Paste check).
   - Text clips over 20,000 characters are kept in a file; the database (version 5) keeps the start and the length. So no

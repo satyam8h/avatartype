@@ -584,6 +584,12 @@
         "label": "Clipboard Cursor Row",
         "authors": [ "patrickgold" ],
         "direction": "ltr"
+      },
+      {
+        "id": "code_row",
+        "label": "Code Row",
+        "authors": [ "avatartype" ],
+        "direction": "ltr"
       }
     ],
     "numeric": [

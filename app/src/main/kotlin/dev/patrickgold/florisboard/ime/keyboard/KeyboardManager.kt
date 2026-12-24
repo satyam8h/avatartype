@@ -4,7 +4,8 @@
  * Modified by Avatartype (2026): keys are updated for every new text field;
  * incognito mode stops learning at once;
  * autocorrection on space and punctuation, backspace takes it back;
- * swiped words come with alternatives.
+ * swiped words come with alternatives;
+ * code mode: code row and no automatic capitals in code editors.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -145,6 +146,12 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
                     keyboardCache.clear(KeyboardMode.CHARACTERS)
                 }
             }
+            // Avatartype: code editors get the code row instead of the number row.
+            editorInstance.codeModeFlow.collectLatestIn(scope) {
+                updateActiveEvaluators {
+                    keyboardCache.clear(KeyboardMode.CHARACTERS)
+                }
+            }
             prefs.keyboard.hintedNumberRowEnabled.asFlow().collectLatestIn(scope) {
                 updateActiveEvaluators()
             }
@@ -231,6 +238,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     fun reevaluateInputShiftState() {
         if (activeState.inputShiftState != InputShiftState.CAPS_LOCK && !inputEventDispatcher.isPressed(KeyCode.SHIFT)) {
             val shift = prefs.correction.autoCapitalization.get()
+                && !editorInstance.isCodeMode
                 && subtypeManager.activeSubtype.primaryLocale.supportsCapitalization
                 && editorInstance.activeCursorCapsMode != InputAttributes.CapsMode.NONE
             activeState.inputShiftState = when {

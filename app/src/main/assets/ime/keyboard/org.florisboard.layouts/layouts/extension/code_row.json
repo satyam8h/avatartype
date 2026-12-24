@@ -1,0 +1,157 @@
+[
+  [
+    {
+      "code": 9,
+      "label": "⇥",
+      "type": "numeric"
+    },
+    {
+      "code": 40,
+      "label": "(",
+      "type": "numeric",
+      "popup": {
+        "main": {
+          "code": 60,
+          "label": "<"
+        }
+      }
+    },
+    {
+      "code": 41,
+      "label": ")",
+      "type": "numeric",
+      "popup": {
+        "main": {
+          "code": 62,
+          "label": ">"
+        }
+      }
+    },
+    {
+      "code": 123,
+      "label": "{",
+      "type": "numeric"
+    },
+    {
+      "code": 125,
+      "label": "}",
+      "type": "numeric"
+    },
+    {
+      "code": 91,
+      "label": "[",
+      "type": "numeric"
+    },
+    {
+      "code": 93,
+      "label": "]",
+      "type": "numeric"
+    },
+    {
+      "code": 59,
+      "label": ";",
+      "type": "numeric",
+      "popup": {
+        "main": {
+          "code": 58,
+          "label": ":"
+        }
+      }
+    },
+    {
+      "code": 61,
+      "label": "=",
+      "type": "numeric",
+      "popup": {
+        "main": {
+          "code": 43,
+          "label": "+"
+        },
+        "relevant": [
+          {
+            "code": 45,
+            "label": "-"
+          },
+          {
+            "code": 95,
+            "label": "_"
+          },
+          {
+            "code": 42,
+            "label": "*"
+          },
+          {
+            "code": 37,
+            "label": "%"
+          }
+        ]
+      }
+    },
+    {
+      "code": 34,
+      "label": "\"",
+      "type": "numeric",
+      "popup": {
+        "main": {
+          "code": 39,
+          "label": "'"
+        },
+        "relevant": [
+          {
+            "code": 96,
+            "label": "`"
+          }
+        ]
+      }
+    },
+    {
+      "code": 47,
+      "label": "/",
+      "type": "numeric",
+      "popup": {
+        "main": {
+          "code": 92,
+          "label": "\\"
+        },
+        "relevant": [
+          {
+            "code": 124,
+            "label": "|"
+          },
+          {
+            "code": 38,
+            "label": "&"
+          },
+          {
+            "code": 33,
+            "label": "!"
+          },
+          {
+            "code": 63,
+            "label": "?"
+          },
+          {
+            "code": 35,
+            "label": "#"
+          },
+          {
+            "code": 36,
+            "label": "$"
+          },
+          {
+            "code": 64,
+            "label": "@"
+          },
+          {
+            "code": 126,
+            "label": "~"
+          },
+          {
+            "code": 94,
+            "label": "^"
+          }
+        ]
+      }
+    }
+  ]
+]

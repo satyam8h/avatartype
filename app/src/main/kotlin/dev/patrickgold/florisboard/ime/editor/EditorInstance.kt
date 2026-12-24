@@ -4,7 +4,8 @@
  * Modified by Avatartype (2026): no suggestions in fields that ask for none (TYPE_TEXT_FLAG_NO_SUGGESTIONS);
  * words the user has typed are passed on for learning;
  * autocorrection with undo;
- * long pastes are sent in pieces, never with a space in front; Copy and Cut ask the app itself first.
+ * long pastes are sent in pieces, never with a space in front; Copy and Cut ask the app itself first;
+ * code mode in code editors (CodeApps).
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -50,6 +51,7 @@ import dev.patrickgold.florisboard.lib.ext.ExtensionComponentName
 import dev.patrickgold.florisboard.nlpManager
 import dev.patrickgold.florisboard.subtypeManager
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.florisboard.lib.android.showShortToastSync
 
@@ -86,6 +88,11 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     @Volatile
     var isAutocorrectAllowed = false
         private set
+
+    /** Avatartype: the field belongs to a code editor or terminal, see [CodeApps]. */
+    val codeModeFlow = MutableStateFlow(false)
+    val isCodeMode: Boolean
+        get() = codeModeFlow.value
 
     /** A correction that has just been made. */
     data class Autocorrection(val typedWord: String, val correction: String)
@@ -199,8 +206,9 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
                 !activeInfo.isRawInputEditor
         typedText.onFieldOpened(isLearningAllowed)
         val attributes = activeInfo.inputAttributes
+        codeModeFlow.value = prefs.keyboard.codeMode.get() && CodeApps.isCodeApp(activeInfo.packageName)
         // A single line that doesn't ask for corrections is a name, a search or something like that.
-        isAutocorrectAllowed = activeState.isComposingEnabled && activeState.keyVariation == KeyVariation.NORMAL &&
+        isAutocorrectAllowed = !isCodeMode && activeState.isComposingEnabled && activeState.keyVariation == KeyVariation.NORMAL &&
             !activeInfo.isRawInputEditor &&
             (attributes.flagTextAutoCorrect || attributes.flagTextMultiLine || attributes.flagTextImeMultiLine)
         taps.clear()
@@ -263,7 +271,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     }
 
     private fun shouldInsertAutoSpaceBefore(text: String): Boolean {
-        if (!prefs.correction.autoSpacePunctuation.get() || text.isEmpty()) return false
+        if (!prefs.correction.autoSpacePunctuation.get() || isCodeMode || text.isEmpty()) return false
         if (activeInfo.isRawInputEditor) return false
         if (activeState.keyVariation != KeyVariation.NORMAL) return false
 
@@ -274,7 +282,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     }
 
     private fun shouldInsertAutoSpaceAfter(text: String): Boolean {
-        if (!prefs.correction.autoSpacePunctuation.get() || text.isEmpty()) return false
+        if (!prefs.correction.autoSpacePunctuation.get() || isCodeMode || text.isEmpty()) return false
         if (activeInfo.isRawInputEditor) return false
         if (activeState.keyVariation != KeyVariation.NORMAL) return false
 

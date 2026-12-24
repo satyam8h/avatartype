@@ -504,6 +504,8 @@
     <string name="pref__suggestion__forget_learned__label" comment="Preference title">Forget learned words</string>
     <string name="pref__suggestion__forget_learned__summary" comment="Preference summary">{count} words remembered. To remove a single word, hold it in the suggestions</string>
     <string name="pref__suggestion__forget_learned__question" comment="Question in a dialog">Delete everything the keyboard has learned from your typing? This can\'t be undone.</string>
+    <string name="pref__keyboard__code_mode__label" comment="Preference title">Code mode in code apps</string>
+    <string name="pref__keyboard__code_mode__summary" comment="Preference summary">In code editors and terminals such as Termux and Acode: a row with ( ) { } [ ] and more, no capitals, autocorrect or spaces added by themselves</string>
     <string name="clipboard__pasted_characters" comment="Short message after a long paste">Pasted {count} characters</string>
     <string name="clipboard__paste_stopped" comment="Short message when the app stopped taking a long paste">The app stopped taking the paste after {count} characters</string>
     <string name="clipboard__clip_text_missing" comment="Short message when the file of a long clip is gone">The text of this clip is gone</string>
