@@ -225,6 +225,9 @@ No internet permission means large models must ship with the app, or come in som
 
 ## Next steps
 
-1. Owner: run the Typing Lab on the 0B build, then on the 1B build (it contains 1A), and send both results. Type a few real Hinglish chats and note words that
-   get a wrong first suggestion.
-2. Next session: write both above. If 95% of taps show on the next frame, phase 1 is done. Compare the typing check of Avatartype and Gboard.
+1. Owner: install dev-latest (2C, 3A, 3B). Type normally for a day, then run Typing check with Avatartype and with
+   Gboard and send both results, plus the Typing Lab results. This decides the gates of 1A and 3B.
+2. Small wins found in 4A: 3-word context in the English tables (+6 points in the top 3), and 3-word context in what is
+   learned from the owner's typing (the only real Hinglish chat data).
+3. Then 5A (swipe typing with the FUTO Swipe weights and our own search code), 6A/6B (clipboard and code mode), 7A-7C
+   (Hinglish voice typing, Hindi script, release). 4B is dropped: there is no model to run.
