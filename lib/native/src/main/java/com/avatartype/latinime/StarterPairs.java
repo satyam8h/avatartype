@@ -23,17 +23,20 @@ final class StarterPairs {
 
     /** The words that follow one context, best first. */
     private final class Table {
+        /** 4 bytes: two word numbers; 8 bytes: three. */
+        final int keySize;
         final int count;
         final int keys;
         final int[] first;
         final int followers;
         final int strengths;
 
-        Table() {
+        Table(final int keySize) {
+            this.keySize = keySize;
             count = mData.getInt();
             final int total = mData.getInt();
             keys = mData.position();
-            final int sizes = keys + 4 * count;
+            final int sizes = keys + keySize * count;
             first = new int[count + 1];
             for (int i = 0; i < count; i++) {
                 first[i + 1] = first[i] + (mData.get(sizes + i) & 0xFF);
@@ -46,13 +49,13 @@ final class StarterPairs {
             mData.position(strengths + total);
         }
 
-        void addTo(final Map<String, Double> out, final int beforePrevious, final int previous, final double share) {
-            final int key = beforePrevious << 16 | previous;
+        void addTo(final Map<String, Double> out, final long key, final double share) {
             int low = 0;
             int high = count - 1;
             while (low <= high) {
                 final int middle = (low + high) >>> 1;
-                final int found = mData.getInt(keys + 4 * middle);
+                final long found = keySize == 4 ? mData.getInt(keys + 4 * middle) & 0xFFFFFFFFL
+                        : mData.getLong(keys + 8 * middle);
                 if (found == key) {
                     for (int i = first[middle]; i < first[middle + 1]; i++) {
                         final double p = probabilityAt(strengths + i);
@@ -68,9 +71,9 @@ final class StarterPairs {
             }
         }
 
-        boolean has(final int beforePrevious, final int previous) {
+        boolean has(final long key) {
             final Map<String, Double> found = new HashMap<>();
-            addTo(found, beforePrevious, previous, 1);
+            addTo(found, key, 1);
             return !found.isEmpty();
         }
     }
@@ -85,12 +88,16 @@ final class StarterPairs {
     private final Map<String, Integer> mNumbers = new HashMap<>();
     /** Other spellings of a Hinglish word: "nhi" -> number of "nahi". */
     private final Map<String, Integer> mOtherSpellings = new HashMap<>();
-    /** [language][0 = after one word, 1 = after two words] */
-    private final Table[][] mTables = new Table[2][2];
+    /** [language][0 = after one word, 1 = after two words, 2 = after three words (null in files of version 2)] */
+    private final Table[][] mTables = new Table[2][3];
+    /** How much the longest context that was found counts, and how much the shorter ones. */
+    static double sQuadShare = 0.6;
+    static double sTripleShare = 0.75;
 
     private StarterPairs(final byte[] data) {
         mData = ByteBuffer.wrap(data);
-        if (mData.getInt() != MAGIC || mData.get() != 2) {
+        final int version = mData.getInt() == MAGIC ? mData.get() : -1;
+        if (version != 2 && version != 3) {
             throw new IllegalStateException("Not a next-word file");
         }
         final int count = mData.getShort() & 0xFFFF;
@@ -112,9 +119,9 @@ final class StarterPairs {
             mOtherSpellings.put(text, mData.getShort() & 0xFFFF);
         }
         for (final Table[] tables : mTables) {
-            for (int i = 0; i < tables.length; i++) {
-                tables[i] = new Table();
-            }
+            tables[0] = new Table(4);
+            tables[1] = new Table(4);
+            tables[2] = version >= 3 ? new Table(8) : null;
         }
     }
 
@@ -174,15 +181,25 @@ final class StarterPairs {
         }
         final Table pairs = mTables[language][0];
         final Table triples = mTables[language][1];
+        final Table quads = mTables[language][2];
         final Integer beforePrevious = context.beforePrevious == null ? null
                 : mNumbers.get(usualSpelling(context.beforePrevious));
+        final Integer third = context.third == null || beforePrevious == null ? null
+                : mNumbers.get(usualSpelling(context.third));
         // After the first word of a sentence the word before is the start mark, number 0, which is also how pairs are
         // stored; the file keeps those apart as triples with key 0.
-        if (beforePrevious != null && triples.has(beforePrevious, previous)) {
-            triples.addTo(out, beforePrevious, previous, share * 0.75);
-            pairs.addTo(out, 0, previous, share * 0.25);
-        } else {
-            pairs.addTo(out, 0, previous, share);
+        double rest = share;
+        if (quads != null && third != null) {
+            final long key = (long) third << 32 | (long) beforePrevious << 16 | previous;
+            if (quads.has(key)) {
+                quads.addTo(out, key, rest * sQuadShare);
+                rest *= 1 - sQuadShare;
+            }
         }
+        if (beforePrevious != null && triples.has((long) beforePrevious << 16 | previous)) {
+            triples.addTo(out, (long) beforePrevious << 16 | previous, rest * sTripleShare);
+            rest *= 1 - sTripleShare;
+        }
+        pairs.addTo(out, previous, rest);
     }
 }

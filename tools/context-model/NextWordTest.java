@@ -11,7 +11,7 @@ public final class NextWordTest {
   static String typo(String w,Random r){int i=r.nextInt(w.length());switch(r.nextInt(3)){case 0:return w.substring(0,i)+nb(w.charAt(i),r)+w.substring(i+1);case 1:return i==0?w.substring(0,1)+nb(w.charAt(0),r)+w.substring(1):w.substring(0,i)+w.substring(i+1);default:return w.substring(0,i+1)+nb(w.charAt(i),r)+w.substring(i+1);}}
   public static void main(String[] a)throws Exception{
     File d=new File(a[0]);SuggestionEngine e=SuggestionEngine.open(new File(d,"main_en.dict"),new File(d,"hinglish.dict"),new File(d,"hinglish_spellings.dict"),new File(d,"names.dict"),new File(d,"short_forms.dict"),new File(d,"next_words.bin"),Locale.ENGLISH);
-    for(int f=2;f<a.length;f++)if(a[f].contains("=")){String[] kv=a[f].split("=");java.lang.reflect.Field fl=SuggestionEngine.class.getDeclaredField(kv[0]);fl.setAccessible(true);if(fl.getType()==int.class)fl.setInt(null,Integer.parseInt(kv[1]));else fl.setDouble(null,Double.parseDouble(kv[1]));}
+    for(int f=2;f<a.length;f++)if(a[f].contains("=")){String[] kv=a[f].split("=");java.lang.reflect.Field fl;try{fl=SuggestionEngine.class.getDeclaredField(kv[0]);}catch(NoSuchFieldException x){fl=StarterPairs.class.getDeclaredField(kv[0]);}fl.setAccessible(true);if(fl.getType()==int.class)fl.setInt(null,Integer.parseInt(kv[1]));else fl.setDouble(null,Double.parseDouble(kv[1]));}
     for(String lang:a[1].split(",")){
       int n=0,top3=0,top1=0,ty=0,tyFix=0,tyFix0=0;long t=0;Random r=new Random(5);
       for(String line:Files.readAllLines(Path.of(System.getenv().getOrDefault("WORK","/tmp/context-model")+"/"+lang+"_eval.txt"))){

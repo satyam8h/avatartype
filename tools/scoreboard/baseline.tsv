@@ -2,12 +2,12 @@
 # Best accepted scores in percent. Written by tools/scoreboard/run.sh --update.
 English: correct words left alone	100.0
 English: taps saved	47.8
-English: next word in top 3	31.6
-English: typo fixed, first suggestion	76.8
-English: typo fixed, top 3	94.3
+English: next word in top 3	32.4
+English: typo fixed, first suggestion	76.9
+English: typo fixed, top 3	94.2
 Hinglish: correct words left alone	98.8
-Hinglish: taps saved	47.0
-Hinglish: typo fixed, first suggestion	64.0
+Hinglish: taps saved	46.9
+Hinglish: typo fixed, first suggestion	64.1
 Hinglish: typo fixed, top 3	87.8
 Hinglish: next word in top 3	38.0
 English: autocorrect leaves correct words alone	100.0
@@ -17,7 +17,7 @@ Hinglish: autocorrect fixes wrong words	55.1
 Hinglish: autocorrect doesn't make another word	99.4
 Hinglish: autocorrect leaves correct words alone	99.8
 Chat short forms: autocorrect leaves correct words alone	99.7
-Chat short forms: autocorrect fixes wrong words	35.9
+Chat short forms: autocorrect fixes wrong words	35.7
 Chat short forms: autocorrect doesn't make another word	96.4
 English, real thumbs: word typed without a mistake	86.2
 English, real thumbs: word right after space	95.9
@@ -29,12 +29,12 @@ Hinglish: common words known	99.7
 Hinglish: other spellings known	98.3
 Modern words and names known	100.0
 English after learning: correct words left alone	100.0
-English after learning: taps saved	48.3
-English after learning: next word in top 3	32.6
-English after learning: typo fixed, first suggestion	79.4
+English after learning: taps saved	48.9
+English after learning: next word in top 3	34.8
+English after learning: typo fixed, first suggestion	79.7
 English after learning: typo fixed, top 3	95.6
 Hinglish after learning: correct words left alone	98.8
-Hinglish after learning: taps saved	48.0
+Hinglish after learning: taps saved	48.1
 Hinglish after learning: typo fixed, first suggestion	66.4
-Hinglish after learning: typo fixed, top 3	87.4
+Hinglish after learning: typo fixed, top 3	88.3
 Hinglish after learning: next word in top 3	40.6

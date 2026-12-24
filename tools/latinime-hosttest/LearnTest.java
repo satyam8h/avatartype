@@ -307,7 +307,14 @@ public final class LearnTest {
         check("kept word can be removed", false, engine.isValidWord("Vrantiko"));
         check("new line starts with a capital", true, Character.isUpperCase(words(engine, "ok\n", "").get(0).charAt(0)));
         engine.setCapitalizing(false);
-        check("no capitals if switched off", true, Character.isLowerCase(words(engine, "ok. ", "").get(0).charAt(0)));
+        // "I" and "I'm" are always written with a capital, so look at the other words.
+        boolean lower = true;
+        for (final String word : words(engine, "ok. ", "")) {
+            if (!word.equals("I") && !word.startsWith("I'")) {
+                lower &= Character.isLowerCase(word.charAt(0));
+            }
+        }
+        check("no capitals if switched off", true, lower);
         engine.setCapitalizing(true);
 
         // Which language comes first when nothing says it

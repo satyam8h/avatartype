@@ -25,24 +25,31 @@ final class TextWords {
         final String previous;
         /** The word before that one, like previous. */
         final String beforePrevious;
+        /** The word before that one, like previous. */
+        final String third;
 
-        Word(final String text, final int start, final int end, final String previous, final String beforePrevious) {
+        Word(final String text, final int start, final int end, final String previous, final String beforePrevious,
+                final String third) {
             this.text = text;
             this.start = start;
             this.end = end;
             this.previous = previous;
             this.beforePrevious = beforePrevious;
+            this.third = beforePrevious == null ? null : third;
         }
     }
 
-    /** What stands in front of the cursor: the last two words, like in {@link Word}. */
+    /** What stands in front of the cursor: the last three words, like in {@link Word}. */
     static final class Context {
         final String previous;
         final String beforePrevious;
+        /** The word before [beforePrevious], or the start mark; null if there is none. */
+        final String third;
 
-        Context(final String previous, final String beforePrevious) {
+        Context(final String previous, final String beforePrevious, final String third) {
             this.previous = previous;
             this.beforePrevious = beforePrevious;
+            this.third = beforePrevious == null ? null : third;
         }
     }
 
@@ -57,6 +64,7 @@ final class TextWords {
     TextWords(final String text, final boolean isFromStart) {
         String previous = isFromStart ? START : null;
         String beforePrevious = null;
+        String third = null;
         int i = 0;
         boolean isFirst = !isFromStart;
         while (i < text.length()) {
@@ -65,6 +73,7 @@ final class TextWords {
                 if (c == '\n') {
                     previous = START;
                     beforePrevious = null;
+                    third = null;
                 }
                 i++;
                 isFirst = false;
@@ -85,24 +94,28 @@ final class TextWords {
             final String token = text.substring(i, end);
             if (!isFirst && isWord(text, from, to)) {
                 final String word = text.substring(from, to).replace('’', '\'');
-                words.add(new Word(word, from, to, previous, beforePrevious));
+                words.add(new Word(word, from, to, previous, beforePrevious, third));
+                third = beforePrevious;
                 beforePrevious = previous;
                 previous = key(word);
             } else if (to > from) {
                 // A number, an address, a code: what follows it says nothing.
                 previous = null;
                 beforePrevious = null;
+                third = null;
             }
             if (SuggestionEngine.endsSentence(token)) {
                 previous = START;
                 beforePrevious = null;
+                third = null;
             } else if (to > from && to < end && ",;:".indexOf(text.charAt(to)) >= 0) {
                 beforePrevious = null;
+                third = null;
             }
             isFirst = false;
             i = end;
         }
-        this.end = new Context(previous, beforePrevious);
+        this.end = new Context(previous, beforePrevious, third);
     }
 
     static String key(final String word) {
