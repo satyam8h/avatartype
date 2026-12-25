@@ -5,7 +5,8 @@
  * vibration is a crisp click by default;
  * settings for Hinglish, next words and learning, three suggestions by default;
  * autocorrect setting; distance of the key bubble;
- * clipboard history on by default with 500 clips, sensitive clips deleted after 60 seconds; code mode.
+ * clipboard history on by default with 500 clips, sensitive clips deleted after 60 seconds; code mode;
+ * snippets button.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -886,6 +887,14 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
                     newArrangement = newArrangement.copy(
                         dynamicActions = newArrangement.dynamicActions.plus(QuickAction.InsertKey(TextKeyData.TOGGLE_RESIZE_MODE))
                     )
+                }
+                val snippets = QuickAction.InsertKey(TextKeyData.SNIPPETS)
+                if (snippets !in newArrangement) {
+                    // Next to the clipboard button, if that is in the toolbar.
+                    val actions = newArrangement.dynamicActions.toMutableList()
+                    val clipboard = actions.indexOf(QuickAction.InsertKey(TextKeyData.IME_UI_MODE_CLIPBOARD))
+                    actions.add(if (clipboard >= 0) clipboard + 1 else actions.size, snippets)
+                    newArrangement = newArrangement.copy(dynamicActions = actions)
                 }
                 val json = QuickActionJsonConfig.encodeToString(newArrangement.distinct())
                 entry.transform(rawValue = json)

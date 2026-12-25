@@ -74,8 +74,12 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
   In code editors and terminals (`CodeApps`: Termux, Acode, Pydroid, AndroidIDE and others) the number row becomes a code
   row (Tab ( ) { } [ ] ; = " / with more in their popups), and there are no automatic capitals, corrections or spaces after
   punctuation. Setting: Keyboard > "Code mode in code apps", on by default. The emulator has no code app, so the code row
-  itself is only checked by building; the owner checks it in Termux. Still to do in 6B: snippets, arrow keys in code mode,
-  optional closing brackets.
+  itself is only checked by building; the owner checks it in Termux. Still to do in 6B: arrow keys in code mode, optional
+  closing brackets.
+  - Snippets: hold a clip > "Name it" types a name into the suggestion bar; the clip is pinned (database version 6,
+    `snippet_name`). Typing the name offers the text in the right place of the bar, picking it replaces the name. The
+    Snippets button (in the toolbar where the floating window button was) lists all names. Unpinning takes the name away.
+    A name with a space only works through the button. Not on the lock screen, not for sensitive clips.
   - Clipboard search: a search button on the clipboard screen; the letter keys then type into the search, the suggestion bar
     shows up to three clips that contain all its words, tapping one (or Enter) pastes it. No swiping during a search; it ends
     in a new field. Only the start of a clip kept in a file is searched.
@@ -229,7 +233,7 @@ Avatartype is FlorisBoard v0.6.0-alpha02 (January 2026), rebranded. That is the 
 5. The keyboard's Copy and Cut buttons ask the app itself to copy (`performContextMenuAction(android.R.id.copy)`). The history then picks the text up from the system clipboard, with no size limit from the keyboard side.
 6. Never add a phantom space in front of pasted text.
 7. Search in clipboard history; show the size of each clip (words and lines).
-8. Snippets: give a pinned clip a name and insert it from a smartbar button.
+8. Snippets: give a pinned clip a name and insert it from a smartbar button. (Built in 6B.)
 9. Sensitive clips (passwords copied on Android 13+) are deleted after 60 seconds by default.
 
 **Code mode**

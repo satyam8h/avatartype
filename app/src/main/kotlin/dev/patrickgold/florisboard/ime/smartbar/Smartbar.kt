@@ -2,7 +2,7 @@
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
  * Modified by Avatartype (2026): the toolbar no longer opens over the suggestions when autofill changes;
- * shows the clip search while it is on.
+ * shows the clip search, the snippets and the naming of a clip while they are on.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -101,9 +101,9 @@ private val NoAnimationTween = tween<Float>(0)
 fun Smartbar() {
     val prefs by FlorisPreferenceStore
     // Avatartype: while a clip search is on, the bar shows the search and the clips that match.
-    val clipSearch by ClipSearch.query.collectAsState()
-    clipSearch?.let { query ->
-        ClipSearchRow(query)
+    val clipSearch by ClipSearch.state.collectAsState()
+    clipSearch?.let { state ->
+        ClipSearchRow(state)
         return
     }
     val smartbarEnabled by prefs.smartbar.enabled.observeAsState()

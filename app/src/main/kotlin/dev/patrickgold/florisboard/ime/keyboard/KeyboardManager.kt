@@ -5,7 +5,8 @@
  * incognito mode stops learning at once;
  * autocorrection on space and punctuation, backspace takes it back;
  * swiped words come with alternatives;
- * code mode: code row and no automatic capitals in code editors; keys type into the clip search while it is on.
+ * code mode: code row and no automatic capitals in code editors; keys type into the clip search while it is on;
+ * snippets.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -53,6 +54,7 @@ import dev.patrickgold.florisboard.ime.input.InputShiftState
 import dev.patrickgold.florisboard.ime.lab.CorrectionList
 import dev.patrickgold.florisboard.ime.nlp.ClipboardSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.PunctuationRule
+import dev.patrickgold.florisboard.ime.nlp.SnippetSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
 import dev.patrickgold.florisboard.ime.popup.PopupMappingComponent
 import dev.patrickgold.florisboard.ime.text.composing.Composer
@@ -315,6 +317,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         }
         when (candidate) {
             is ClipboardSuggestionCandidate -> editorInstance.commitClipboardItem(candidate.clipboardItem)
+            is SnippetSuggestionCandidate -> editorInstance.commitSnippet(candidate.clipboardItem)
             else -> editorInstance.commitCompletion(candidate)
         }
     }
@@ -827,6 +830,16 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             KeyCode.IME_UI_MODE_TEXT -> activeState.imeUiMode = ImeUiMode.TEXT
             KeyCode.IME_UI_MODE_MEDIA -> activeState.imeUiMode = ImeUiMode.MEDIA
             KeyCode.IME_UI_MODE_CLIPBOARD -> activeState.imeUiMode = ImeUiMode.CLIPBOARD
+            KeyCode.SNIPPETS -> {
+                if (!clipboardManager.isDeviceLocked() && clipboardManager.currentHistory.all.any { it.snippetName != null }) {
+                    activeState.isActionsOverflowVisible = false
+                    ClipSearch.startSnippets()
+                } else {
+                    // The place where a clip gets its name.
+                    activeState.imeUiMode = ImeUiMode.CLIPBOARD
+                    appContext.showShortToastSync(R.string.clip__no_snippets)
+                }
+            }
             KeyCode.VOICE_INPUT -> FlorisImeService.switchToVoiceInputMethod()
             KeyCode.KANA_SWITCHER -> handleKanaSwitch()
             KeyCode.KANA_HIRA -> handleKanaHira()
@@ -931,9 +944,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             data.code == KeyCode.DELETE -> ClipSearch.deleteLast()
             data.code == KeyCode.SPACE -> ClipSearch.type(" ")
             data.code == KeyCode.ENTER -> {
-                val first = ClipSearch.matches(clipboardManager.currentHistory, ClipSearch.query.value.orEmpty(), 1)
-                ClipSearch.stop()
-                first.firstOrNull()?.let { clipboardManager.pasteItem(it) }
+                ClipSearch.enter(appContext, clipboardManager)
             }
             data.code > 0 && (data.type == KeyType.CHARACTER || data.type == KeyType.NUMERIC) -> {
                 ClipSearch.type(data.asString(isForDisplay = false))

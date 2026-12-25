@@ -12,6 +12,7 @@
 #   8. a keyboard photo can be picked, adjusted, cancelled, adjusted again and removed without leaving copies
 #   9. a clip of 500,000 characters is pasted complete into a field of another process
 #  10. clips can be searched with the letter keys and pasted from the suggestion bar
+#  11. a clip can be named; typing the name or the snippets button inserts it
 # Usage: run.sh OLD_APK NEW_APK OUT_DIR
 set -uo pipefail
 OLD=$1; NEW=$2; OUT=$3; mkdir -p "$OUT"
@@ -382,6 +383,35 @@ status=$(ui | grep -o 'text="Characters: [^"]*"' | head -1)
 [[ "$status" == *"Characters: 25 · Checksum: $want"* ]] && ok "clip search finds and pastes the clip" \
     || fail "clip search: expected 'meeting kal subah 10 baje' (checksum $want), $status"
 no_crash "clip search"
+
+echo "== Snippets (stage 6B)"
+sh_ am force-stop $PKG
+sql $DB "DELETE FROM clipboard_history;"
+now=$(date +%s)000
+sql $DB "INSERT INTO clipboard_history(type,text,creationTimestampMs,isPinned,mimeTypes) VALUES(1,'House 12, Lake Road, Pune',$now,0,'text/plain');"
+own; wait_for "$IME" ime list -a -s; use_our_keyboard
+sh_ am start -n $PKG/dev.patrickgold.florisboard.app.devtools.PasteCheckActivity > /dev/null
+wait_for "mInputShown=true" dumpsys input_method; sleep 8
+sh_ input tap 764 1620; sleep 4
+sh_ input swipe 270 1850 270 1850 1200; sleep 3; shot snippet-popup
+# "Name it" is the second of the four actions on the right.
+sh_ input tap ${NAME_IT:-800 1918}; sleep 3; shot snippet-name
+type_keys "ghar"; shot snippet-name-typed
+sh_ input tap 990 2198; sleep 4
+named=$(sql $DB "SELECT lower(snippet_name)||' '||isPinned FROM clipboard_history;")
+[ "$named" = "ghar 1" ] && ok "a clip can be named and is pinned" || fail "naming a clip: the database has '$named'"
+type_keys "ghar"; shot snippet-offered
+sh_ input tap 830 1630; sleep 4; shot snippet-inserted
+want=$(python3 -c "import zlib; print('%08x' % zlib.crc32(b'House 12, Lake Road, Pune'))")
+status=$(ui | grep -o 'text="Characters: [^"]*"' | head -1)
+[[ "$status" == *"Characters: 25 · Checksum: $want"* ]] && ok "the snippet replaces its typed name" \
+    || fail "snippet by name: expected 'House 12, Lake Road, Pune' (checksum $want), $status"
+sh_ input tap 528 1620; sleep 3; shot snippet-bar
+type_keys "gh"
+sh_ input tap 990 2198; sleep 4; shot snippet-from-bar
+status=$(ui | grep -o 'text="Characters: [^"]*"' | head -1)
+[[ "$status" == *"Characters: 50 "* ]] && ok "the snippets button inserts a snippet" || fail "snippets button: expected 50 characters, $status"
+no_crash "snippets"
 
 echo "== Clip from database version 3"
 sh_ am force-stop $PKG; sh_ "rm -f $DB*"

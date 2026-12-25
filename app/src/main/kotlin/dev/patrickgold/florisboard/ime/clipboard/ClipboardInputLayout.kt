@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): each text clip shows its size; search button.
+ * Modified by Avatartype (2026): each text clip shows its size; search button; clips can be named.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -68,6 +68,7 @@ import androidx.compose.material.icons.filled.ToggleOn
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.outlined.ContentPasteGo
 import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Label
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ripple
@@ -90,6 +91,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.patrickgold.florisboard.R
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
@@ -211,7 +213,7 @@ fun ClipboardInputLayout(
             SnyggIconButton(
                 elementName = FlorisImeUi.ClipboardHeaderButton.elementName,
                 onClick = {
-                    ClipSearch.start()
+                    ClipSearch.startSearch()
                     keyboardManager.activeState.imeUiMode = ImeUiMode.TEXT
                 },
                 modifier = sizeModifier,
@@ -363,6 +365,15 @@ fun ClipboardInputLayout(
             } else {
                 val text = item.stringRepresentation()
                 Column {
+                    item.snippetName?.let { name ->
+                        SnyggText(
+                            elementName = FlorisImeUi.ClipboardItemDescription.elementName,
+                            attributes = attributes,
+                            modifier = Modifier.fillMaxWidth(),
+                            text = name,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                     ClipTextItemDescription(
                         elementName = FlorisImeUi.ClipboardItemDescription.elementName,
                         attributes = attributes,
@@ -551,6 +562,22 @@ fun ClipboardInputLayout(
                                     clipboardManager.pinClip(popupItem!!)
                                 }
                                 popupItem = null
+                            }
+                            val clip = popupItem!!
+                            // Avatartype: the name is typed with the letter keys, into the suggestion bar.
+                            if (clip.type == ItemType.TEXT && !clip.isSensitive) {
+                                PopupAction(
+                                    icon = Icons.Outlined.Label,
+                                    text = stringRes(if (clip.snippetName == null) {
+                                        R.string.clip__name_item
+                                    } else {
+                                        R.string.clip__rename_item
+                                    }),
+                                ) {
+                                    popupItem = null
+                                    ClipSearch.startNaming(clip)
+                                    keyboardManager.activeState.imeUiMode = ImeUiMode.TEXT
+                                }
                             }
                             PopupAction(
                                 icon = Icons.Default.Delete,

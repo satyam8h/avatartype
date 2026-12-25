@@ -78,6 +78,8 @@
     <string name="quick_action__forward_delete" comment="Please mind the limited available space for the quick action strings">Forward delete</string>
     <string name="quick_action__ime_ui_mode_clipboard" comment="Please mind the limited available space for the quick action strings">Clipboard</string>
     <string name="quick_action__ime_ui_mode_clipboard__tooltip">Open clipboard history</string>
+    <string name="quick_action__snippets" comment="Please mind the limited available space for the quick action strings">Snippets</string>
+    <string name="quick_action__snippets__tooltip">Insert a clip that has a name</string>
     <string name="quick_action__ime_ui_mode_media" comment="Please mind the limited available space for the quick action strings">Emoji</string>
     <string name="quick_action__ime_ui_mode_media__tooltip">Open emoji panel</string>
     <string name="quick_action__language_switch" comment="Please mind the limited available space for the quick action strings">Switch language</string>
@@ -746,6 +748,15 @@
     <string name="clip__pin_item">Pin item</string>
     <string name="clip__delete_item">Delete</string>
     <string name="clip__paste_item">Paste</string>
+    <string name="clip__search" comment="Hint in the narrow suggestion bar while clips are searched">Search clips</string>
+    <string name="clip__no_clip_found">No clip found</string>
+    <string name="clip__no_snippet_found">No snippet found</string>
+    <string name="clip__type_a_name" comment="Hint in the suggestion bar while a clip is being named">Type a short name</string>
+    <string name="clip__name_item" comment="Gives a clip a short name, so that it can be typed quickly">Name it</string>
+    <string name="clip__rename_item">Rename</string>
+    <string name="clip__named" comment="Short message; {name} is the name the user gave to a clip">Saved. Type “{name}” to get this text</string>
+    <string name="clip__name_removed">Name removed, the clip stays pinned</string>
+    <string name="clip__no_snippets">No snippets yet. Hold a clip, then tap Name it</string>
     <string name="clip__back_to_text_input">Back to text input</string>
     <string name="clip__cant_paste">This app doesn\'t allow pasting this content.</string>
     <string name="clipboard__cleared_primary_clip">Cleared primary clip</string>

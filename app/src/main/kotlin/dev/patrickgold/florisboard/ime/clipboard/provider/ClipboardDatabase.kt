@@ -4,7 +4,8 @@
  * Modified by Avatartype (2026): backported upstream fix florisboard#3303
  * (cap clipboard display text at 5000 chars so very long clips no longer crash the view);
  * databases are never wiped when no migration exists, they are kept aside instead (DatabaseKeeper);
- * long text clips are kept in a file (version 5: text_file, text_length).
+ * long text clips are kept in a file (version 5: text_file, text_length);
+ * a clip can have a name, which makes it a snippet (version 6: snippet_name).
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -68,8 +69,8 @@ private const val CLIPBOARD_FILES_TABLE = "clipboard_files"
 
 // Avatartype: when you raise a version, add a migration AND the old version to the readable set.
 // tools/check-db-schemas.py fails the CI build otherwise.
-private const val CLIPBOARD_HISTORY_VERSION = 5
-private val CLIPBOARD_HISTORY_READABLE_VERSIONS = setOf(2, 3, 4, 5)
+private const val CLIPBOARD_HISTORY_VERSION = 6
+private val CLIPBOARD_HISTORY_READABLE_VERSIONS = setOf(2, 3, 4, 5, 6)
 private const val CLIPBOARD_FILES_VERSION = 2
 private val CLIPBOARD_FILES_READABLE_VERSIONS = setOf(2)
 
@@ -118,6 +119,10 @@ data class ClipboardItem @OptIn(ExperimentalSerializationApi::class) constructor
     @EncodeDefault
     @ColumnInfo(name = "text_length", defaultValue = "-1")
     val textLength: Int = -1,
+    /** Avatartype: the name of a snippet, else null. A snippet is always pinned, so that no clean-up deletes it. */
+    @EncodeDefault
+    @ColumnInfo(name = "snippet_name", defaultValue = "NULL")
+    val snippetName: String? = null,
 ) {
     companion object {
         /**
@@ -363,6 +368,7 @@ interface ClipboardHistoryDao {
         AutoMigration(from = 2, to = 4),
         AutoMigration(from = 3, to = 4, spec = ClipboardHistoryDatabase.MIGRATE_3_TO_4::class),
         AutoMigration(from = 4, to = 5),
+        AutoMigration(from = 5, to = 6),
     ],
 )
 @TypeConverters(Converters::class)

@@ -1,7 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): long text clips are kept in a file (ClipTextStorage), and their files are deleted with them.
+ * Modified by Avatartype (2026): long text clips are kept in a file (ClipTextStorage), and their files are deleted with them;
+ * snippets: clips with a name.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -43,6 +44,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.florisboard.lib.android.AndroidClipboardManager
 import org.florisboard.lib.android.AndroidClipboardManager_OnPrimaryClipChangedListener
+import org.florisboard.lib.android.AndroidKeyguardManager
 import org.florisboard.lib.android.clearPrimaryClipAnyApi
 import org.florisboard.lib.android.setOrClearPrimaryClip
 import org.florisboard.lib.android.showShortToastSync
@@ -266,7 +268,7 @@ class ClipboardManager(
                 moveToTheBeginning(
                     oldItem = historyElement,
                     newItem = if (historyElement.isPinned) {
-                        newItem.copy(isPinned = true)
+                        newItem.copy(isPinned = true, snippetName = historyElement.snippetName)
                     } else {
                         newItem
                     }
@@ -408,9 +410,30 @@ class ClipboardManager(
 
     fun unpinClip(item: ClipboardItem) {
         ioScope.launch {
-            clipHistoryDao?.update(item.copy(isPinned = false))
+            // Without the pin a clean-up could delete it, so it is no snippet any more.
+            clipHistoryDao?.update(item.copy(isPinned = false, snippetName = null))
         }
     }
+
+    /** Avatartype: makes a clip a snippet called [name], or takes its name away if [name] is blank. It stays pinned. */
+    fun nameClip(item: ClipboardItem, name: String) {
+        val newName = name.trim().ifEmpty { null }
+        ioScope.launch {
+            val dao = clipHistoryDao ?: return@launch
+            val all = dao.getAll()
+            // The row as it is now: the clip may have changed while its name was being typed.
+            val current = all.firstOrNull { it.id == item.id }
+                ?: all.firstOrNull { it.text == item.text && it.textFile == item.textFile } ?: return@launch
+            // A name stands for one clip only, the last one that got it.
+            val updates = all.filter { it.id != current.id && newName != null && it.snippetName.equals(newName, ignoreCase = true) }
+                .map { it.copy(snippetName = null) }
+            dao.update(updates + current.copy(isPinned = true, snippetName = newName))
+        }
+    }
+
+    /** Avatartype: clips are not shown on the lock screen. */
+    fun isDeviceLocked(): Boolean =
+        appContext.systemService(AndroidKeyguardManager::class).let { it.isDeviceLocked || it.isKeyguardLocked }
 
     fun pasteItem(item: ClipboardItem) {
         val editorInstance by appContext.editorInstance()

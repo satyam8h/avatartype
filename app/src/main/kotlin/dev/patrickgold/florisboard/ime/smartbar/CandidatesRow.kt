@@ -2,7 +2,7 @@
  * Copyright (C) 2024-2025 The FlorisBoard Contributors
  *
  * Modified by Avatartype (2026): three fixed places with the best word in the middle, a tap always gives the word that
- * was touched, feedback on touch, longer hold to remove a word.
+ * was touched, feedback on touch, longer hold to remove a word; snippets.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.ime.input.LocalInputFeedbackController
 import dev.patrickgold.florisboard.ime.nlp.ClipboardSuggestionCandidate
+import dev.patrickgold.florisboard.ime.nlp.SnippetSuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.SuggestionCandidate
 import dev.patrickgold.florisboard.ime.nlp.WordSuggestionCandidate
 import dev.patrickgold.florisboard.ime.theme.FlorisImeUi
@@ -87,7 +88,7 @@ fun CandidatesRow(modifier: Modifier = Modifier) {
         nlpManager.removeSuggestion(subtypeManager.activeSubtype, candidate)
     }
 
-    if (displayMode == CandidatesDisplayMode.CLASSIC && candidates.all { it is WordSuggestionCandidate }) {
+    if (displayMode == CandidatesDisplayMode.CLASSIC && candidates.all { it is WordSuggestionCandidate || it is SnippetSuggestionCandidate }) {
         // The places never move and stay there when they are empty, so a finger can aim at them. The best word is in the
         // middle, the second best on the left.
         SnyggRow(
