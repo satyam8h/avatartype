@@ -40,8 +40,10 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
 
 ## Building and testing
 
-- Claude's cloud workspace cannot reach Google Maven or the Android SDK downloads, so it
-  cannot build the app. CI builds it: `.github/workflows/android.yml` runs on every push to
+- **Build in Claude's workspace first: `tools/build-here.sh`** (free; the owner must have network access turned on), and send
+  the owner the APK in the chat. The free GitHub Actions minutes ran out on 25 Dec 2026 and he can't pay for more: push app
+  code with `[skip ci]` unless a CI run is really needed (emulator test). While they are out, CI jobs fail at once.
+- CI builds it: `.github/workflows/android.yml` runs on every push to
   `main`, builds the `dev` build type and publishes it as the GitHub release **dev-latest**. After
   pushing, check that the Actions run is green (`gh api repos/satyam8h/avatartype/actions/runs`).
 - The `dev` build type is optimised like a release (R8, not debuggable) but keeps the `.debug` app ID
