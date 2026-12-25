@@ -81,6 +81,22 @@ field_text() {
     sh_ cat /sdcard/ui.xml | grep -o '<node[^>]*class="android.widget.EditText"[^>]*>' | head -1 | sed 's/.* text="\([^"]*\)".*/\1/'
 }
 
+# Opens the clipboard panel in the paste check, whose enter key is green. Late in this long test the slow phone sometimes
+# misses the first tap; taps.sh shows that the button itself reacts every time (32 of 32). A missed tap is reported.
+open_clips() {
+    local try
+    for try in 1 2 3; do
+        sh_ input tap 764 1620; sleep 4
+        adb exec-out screencap -p > /tmp/clips.png
+        python3 -c "
+from PIL import Image
+r, g, b = Image.open('/tmp/clips.png').convert('RGB').getpixel((1040, 2150))
+raise SystemExit(1 if g > r + 40 and g > b + 40 else 0)" && return 0
+        echo "NOTE tap $try on the clipboard button was missed"
+    done
+    fail "the clipboard panel doesn't open"
+}
+
 # Pictures of the keyboard in different states, to compare builds. Ends with an empty field and lower case letters.
 SHIFT="85 2050"; SYMBOLS="88 2198"; KEY_P="1026 1755"; BACKSPACE="990 2050"
 looks() {
@@ -114,6 +130,7 @@ measure() {
     echo "$before $after" | awk -v name="$1" '{ printf "TIMING %s: main thread %.1f ms per key, whole app %.1f ms per key\n", name, ($3-$1)/40, ($4-$2)/40 }'
 }
 
+python3 -c "import PIL" 2>/dev/null || python3 -m pip install --quiet --break-system-packages pillow
 adb root > /dev/null; adb wait-for-device; sleep 3
 sh_ wm size; sh_ wm density
 # The emulator is slow, so its own apps freeze now and then. Their dialogs would cover the keyboard;
@@ -373,7 +390,7 @@ wait_for "mInputShown=true" dumpsys input_method; sleep 8
 [ "$(sh_ settings get secure default_input_method)" = "$IME" ] || fail "long clips: the test ran with another keyboard"
 [ "$(sh_ "ps -A -o NAME" | grep -c "$PKG:pastecheck")" = 1 ] && ok "paste check runs in a process of its own" \
     || fail "paste check is not in its own process"
-sh_ input tap 764 1620; sleep 4; shot clip-panel
+open_clips; shot clip-panel
 sh_ input tap 270 1900
 status=""
 for _ in $(seq 40); do
@@ -399,7 +416,7 @@ sql $DB "INSERT INTO clipboard_history(type,text,creationTimestampMs,isPinned,mi
 own; wait_for "$IME" ime list -a -s; use_our_keyboard
 sh_ am start -n $PKG/dev.patrickgold.florisboard.app.devtools.PasteCheckActivity > /dev/null
 wait_for "mInputShown=true" dumpsys input_method; sleep 8
-sh_ input tap 764 1620; sleep 4
+open_clips
 sh_ input tap 582 1620; sleep 3; shot search-start
 type_keys "subah"; shot search-typed
 sh_ input tap 360 1630; sleep 4; shot search-pasted
@@ -417,7 +434,7 @@ sql $DB "INSERT INTO clipboard_history(type,text,creationTimestampMs,isPinned,mi
 own; wait_for "$IME" ime list -a -s; use_our_keyboard
 sh_ am start -n $PKG/dev.patrickgold.florisboard.app.devtools.PasteCheckActivity > /dev/null
 wait_for "mInputShown=true" dumpsys input_method; sleep 8
-sh_ input tap 764 1620; sleep 4
+open_clips
 sh_ input swipe 270 1850 270 1850 1200; sleep 3; shot snippet-popup
 # "Name it" is the second of the four actions on the right.
 sh_ input tap ${NAME_IT:-800 1918}; sleep 3; shot snippet-name
