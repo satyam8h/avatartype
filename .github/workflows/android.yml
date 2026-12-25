@@ -36,13 +36,14 @@ jobs:
       # The emulator test takes about 40 minutes of the account's monthly Actions minutes. It runs only when this
       # push changes something it can catch: touch and key handling, the editor, clipboard, suggestions, swipe, the
       # native engine, databases, the manifest, the build or the test itself. "[emulator]" in the commit message
-      # forces it, "[no-emulator]" skips it.
+      # forces it, "[no-emulator]" skips it, a run started by hand always has it.
       - name: Decide whether the emulator test is needed
         id: risk
         env:
           BEFORE: ${{ github.event.before }}
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" ]]; then echo "emulator=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [[ "$MESSAGE" == *"[no-emulator]"* ]]; then echo "emulator=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [[ "$MESSAGE" == *"[emulator]"* ]]; then echo "emulator=true" >> "$GITHUB_OUTPUT"; exit 0; fi
           if [[ -n "$BEFORE" && ! "$BEFORE" =~ ^0+$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
