@@ -893,9 +893,17 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
                     )
                 }
                 if (QuickAction.InsertKey(TextKeyData.TOGGLE_HINDI_SCRIPT) !in newArrangement) {
-                    newArrangement = newArrangement.copy(
-                        dynamicActions = listOf(QuickAction.InsertKey(TextKeyData.TOGGLE_HINDI_SCRIPT)).plus(newArrangement.dynamicActions)
-                    )
+                    // In the place of the resize button, which moves behind the next one: nothing else changes its place.
+                    val actions = newArrangement.dynamicActions.toMutableList()
+                    val resize = QuickAction.InsertKey(TextKeyData.TOGGLE_RESIZE_MODE)
+                    val place = actions.indexOf(resize)
+                    if (place >= 0) {
+                        actions[place] = QuickAction.InsertKey(TextKeyData.TOGGLE_HINDI_SCRIPT)
+                        actions.add((place + 2).coerceAtMost(actions.size), resize)
+                    } else {
+                        actions.add(QuickAction.InsertKey(TextKeyData.TOGGLE_HINDI_SCRIPT))
+                    }
+                    newArrangement = newArrangement.copy(dynamicActions = actions)
                 }
                 val json = QuickActionJsonConfig.encodeToString(newArrangement.distinct())
                 entry.transform(rawValue = json)

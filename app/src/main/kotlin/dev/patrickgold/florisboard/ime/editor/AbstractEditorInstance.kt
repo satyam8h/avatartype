@@ -3,7 +3,7 @@
  *
  * Modified by Avatartype (2026): reading the expected text no longer needs a blocking coroutine;
  * subclasses are told when the app reports the text;
- * text before the cursor can be replaced.
+ * text before the cursor can be replaced; a replaced word no longer upsets fast typing.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -425,10 +425,11 @@ abstract class AbstractEditorInstance(context: Context) {
         val ic = currentInputConnection() ?: return false
         val content = activeContent
         val composing = content.composing
-        ic.beginBatchEdit()
         if (activeInfo.isRawInputEditor || composing.isNotValid) {
             return false
-        } else runBlocking {
+        }
+        ic.beginBatchEdit()
+        runBlocking {
             val newSelection = EditorRange.cursor(composing.end + (text.length - content.composingText.length))
             val newContent = content.generateCopy(
                 selection = newSelection,
@@ -437,7 +438,9 @@ abstract class AbstractEditorInstance(context: Context) {
                     append(text)
                 },
                 selectedText = "",
-            )
+                // Avatartype: the word is finished, and that is what the app will report. If something else were expected
+                // here, everything typed since then would be forgotten and letters would get mixed up in fast typing.
+            ).copy(localComposing = EditorRange.Unspecified)
             expectedContentQueue.push(newContent)
             ic.setComposingText(text, 1)
             ic.finishComposingText()

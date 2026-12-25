@@ -121,6 +121,8 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
 
 - `HindiScript` converts, `HindiTyping` keeps it loaded and remembers picks. It uses the path of autocorrect: space, punctuation, a
   swipe or Enter replaces the word, backspace right after it brings the Latin letters back (`keepLatin`). Off by default.
+- `finalizeComposingText` has to expect exactly what the app will report (nothing being composed). A wrong expectation drops
+  the queue and mixes up letters in fast typing; Hindi shows it at once, because every word is replaced.
 - In this mode the English engine is out: no autocorrect, no learning from Hindi text, no automatic capitals.
 - Not in passwords, addresses or code (`EditorInstance.isHindiAllowed`), but in single-line fields such as searches.
 - A send button of the app itself can't be noticed in time: the last word stays in Latin letters unless a space came after it.
