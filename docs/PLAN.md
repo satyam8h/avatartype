@@ -71,7 +71,7 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
     current tables gives only +1 point for twice the size.
   - A model is only worth retrying with real Hinglish chat text that may be used (a permissive licence, or donated).
 - 25 Dec 2026: 5B and 6A together (489124ea) were built with `tools/build-here.sh` and sent to the owner. All desktop tests
-  passed; this combination has **not** been through the emulator test, because the free Actions minutes are used up.
+  passed; the emulator test of this combination was still open at that time.
 - **Stage 6A built, not yet confirmed on the owner's phone: clipboard.** Gate: a 500,000-character clip pasted into a field of
   another process arrives complete (emulator test with the paste check, Settings > Other > Devtools > Paste check).
   - Text clips over 20,000 characters are kept in a file; the database (version 5) keeps the start and the length. So no

@@ -40,9 +40,8 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
 
 ## Building and testing
 
-- **Build in Claude's workspace first: `tools/build-here.sh`** (free; the owner must have network access turned on), and send
-  the owner the APK in the chat. The free GitHub Actions minutes ran out on 25 Dec 2026 and he can't pay for more: push app
-  code with `[skip ci]` unless a CI run is really needed (emulator test). While they are out, CI jobs fail at once.
+- The app can also be built in Claude's workspace, without GitHub: `tools/build-here.sh` (needs network access; no emulator
+  test). Useful to find compile errors before a CI run, or when Actions is not available.
 - CI builds it: `.github/workflows/android.yml` runs on every push to
   `main`, builds the `dev` build type and publishes it as the GitHub release **dev-latest**. After
   pushing, check that the Actions run is green (`gh api repos/satyam8h/avatartype/actions/runs`).
