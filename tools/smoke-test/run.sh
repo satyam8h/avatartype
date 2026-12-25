@@ -212,14 +212,15 @@ no_crash "autocorrect"
 echo "== Swipe typing"
 swipe() { python3 "$HERE/swipe.py" "$@" | adb shell > /dev/null; sleep 3; }
 swiped() { local text; text=$(field_text); [ "$text" = "$1" ] && ok "$2" || fail "$2: the field has '$text' instead of '$1'"; }
-open_keyboard; swipe morning; shot swipe-word
-swiped "morning" "a swiped word is typed"
+# Not "morning": from o to r the finger passes u, so only the timing tells it from "mourning", and a test machine can stumble.
+open_keyboard; swipe water; shot swipe-word
+swiped "water" "a swiped word is typed"
 sh_ input tap $SHIFT; sleep 1; swipe thanks
-swiped "morning Thanks" "the next one gets a space, and a capital after shift"
+swiped "water Thanks" "the next one gets a space, and a capital after shift"
 swipe friend hold; shot swipe-trail; sh_ input motionevent UP 324 1905; sleep 3
-swiped "morning Thanks friend" "a third one"
+swiped "water Thanks friend" "a third one"
 sh_ input tap $BACKSPACE; sleep 3
-swiped "morning Thanks " "backspace takes the whole swiped word back"
+swiped "water Thanks " "backspace takes the whole swiped word back"
 # From the keys alone "hello" and "help" are nearly the same, so the other one has to be in the bar.
 swipe hello; first=$(field_text); type_keys "%2"; second=$(field_text); shot swipe-other-word
 [[ "$first $second" =~ (hello.*help|help.*hello) ]] && ok "another word can be picked" || fail "picking another word: first '$first', then '$second'"
@@ -400,17 +401,17 @@ type_keys "ghar"; shot snippet-name-typed
 sh_ input tap 990 2198; sleep 4
 named=$(sql $DB "SELECT lower(snippet_name)||' '||isPinned FROM clipboard_history;")
 [ "$named" = "ghar 1" ] && ok "a clip can be named and is pinned" || fail "naming a clip: the database has '$named'"
-type_keys "ghar"; shot snippet-offered
-sh_ input tap 830 1630; sleep 4; shot snippet-inserted
-want=$(python3 -c "import zlib; print('%08x' % zlib.crc32(b'House 12, Lake Road, Pune'))")
-status=$(ui | grep -o 'text="Characters: [^"]*"' | head -1)
-[[ "$status" == *"Characters: 25 · Checksum: $want"* ]] && ok "the snippet replaces its typed name" \
-    || fail "snippet by name: expected 'House 12, Lake Road, Pune' (checksum $want), $status"
 sh_ input tap 528 1620; sleep 3; shot snippet-bar
 type_keys "gh"
 sh_ input tap 990 2198; sleep 4; shot snippet-from-bar
 status=$(ui | grep -o 'text="Characters: [^"]*"' | head -1)
-[[ "$status" == *"Characters: 50 "* ]] && ok "the snippets button inserts a snippet" || fail "snippets button: expected 50 characters, $status"
+want=$(python3 -c "import zlib; print('%08x' % zlib.crc32(b'House 12, Lake Road, Pune'))")
+[[ "$status" == *"Characters: 25 · Checksum: $want"* ]] && ok "the snippets button inserts a snippet" || fail "snippets button: expected 'House 12, Lake Road, Pune' (checksum $want), $status"
+# The field of the paste check asks for no suggestions, so the name is typed in another one.
+open_keyboard; type_keys "ghar"; shot snippet-offered
+sh_ input tap 830 1630; sleep 4; shot snippet-inserted
+text=$(field_text)
+[ "$text" = "House 12, Lake Road, Pune" ] && ok "the snippet replaces its typed name" || fail "snippet by name: the field has '$text'"
 no_crash "snippets"
 
 echo "== Clip from database version 3"
