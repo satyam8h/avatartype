@@ -5,7 +5,8 @@
  * words the user has typed are passed on for learning;
  * autocorrection with undo;
  * long pastes are sent in pieces, never with a space in front; Copy and Cut ask the app itself first;
- * code mode in code editors (CodeApps); a clip search ends in a new field.
+ * code mode in code editors (CodeApps); a clip search ends in a new field;
+ * Hindi script only where words are written.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -93,6 +94,11 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     val codeModeFlow = MutableStateFlow(false)
     val isCodeMode: Boolean
         get() = codeModeFlow.value
+
+    /** Whether Latin letters may be turned into Hindi script here: not in passwords, addresses and code. */
+    @Volatile
+    var isHindiAllowed = false
+        private set
 
     /** A correction that has just been made. */
     data class Autocorrection(val typedWord: String, val correction: String)
@@ -209,6 +215,8 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         typedText.onFieldOpened(isLearningAllowed)
         val attributes = activeInfo.inputAttributes
         codeModeFlow.value = prefs.keyboard.codeMode.get() && CodeApps.isCodeApp(activeInfo.packageName)
+        isHindiAllowed = !isCodeMode && activeState.isComposingEnabled && activeState.keyVariation == KeyVariation.NORMAL &&
+            !activeInfo.isRawInputEditor
         // A single line that doesn't ask for corrections is a name, a search or something like that.
         isAutocorrectAllowed = !isCodeMode && activeState.isComposingEnabled && activeState.keyVariation == KeyVariation.NORMAL &&
             !activeInfo.isRawInputEditor &&

@@ -117,6 +117,16 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
 - No corrections in single-line fields that don't ask for them, inside addresses, or for words typed with a capital in
   the middle of a sentence.
 
+## Hindi script
+
+- `HindiScript` converts, `HindiTyping` keeps it loaded and remembers picks. It uses the path of autocorrect: space, punctuation, a
+  swipe or Enter replaces the word, backspace right after it brings the Latin letters back (`keepLatin`). Off by default.
+- In this mode the English engine is out: no autocorrect, no learning from Hindi text, no automatic capitals.
+- Not in passwords, addresses or code (`EditorInstance.isHindiAllowed`), but in single-line fields such as searches.
+- A send button of the app itself can't be noticed in time: the last word stays in Latin letters unless a space came after it.
+- `tools/hindi/data/chat-exam.tsv` and Dakshina's test files are exams: never tune on them, never add their misses by hand.
+  Tune with `chat-dev.tsv`. Dakshina's licence is share-alike: keep it out of the model and the repository.
+
 ## Swipe typing
 
 - `libnative/swipe`: `encoder.cpp` runs FUTO's network, `word_search.cpp` finds words of the dictionaries that fit. Own code; never

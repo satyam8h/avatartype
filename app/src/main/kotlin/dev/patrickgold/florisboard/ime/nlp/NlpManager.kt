@@ -5,7 +5,8 @@
  * typing no longer waits while dictionaries load;
  * learning from typed text;
  * results always arrive in order, the bar keeps its state while a word is typed;
- * autocorrection.
+ * autocorrection;
+ * Hindi script mode.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -117,6 +118,9 @@ class NlpManager(context: Context) {
             preload(subtype)
         }
         prefs.glide.enabled.asFlow().collectLatestIn(scope) {
+            preload(subtypeManager.activeSubtype)
+        }
+        prefs.suggestion.hindiScript.asFlow().collectLatestIn(scope) {
             preload(subtypeManager.activeSubtype)
         }
     }
@@ -277,6 +281,14 @@ class NlpManager(context: Context) {
 
     /** Avatartype: see [LatinLanguageProvider.letterAimedAt]. */
     fun letterAimedAt(letter: Char, offsetX: Float, offsetY: Float) = latinProvider.letterAimedAt(letter, offsetX, offsetY)
+
+    /** Avatartype: whether words typed at the cursor turn into Hindi script. */
+    fun isHindiScriptOn(): Boolean {
+        val subtype = subtypeManager.activeSubtype
+        return getSuggestionProvider(subtype) === latinProvider && latinProvider.isHindiScriptOn(subtype)
+    }
+
+    fun keepLatin(typedWord: String) = latinProvider.keepLatin(typedWord)
 
     fun rejectCorrection(typedWord: String) = latinProvider.rejectCorrection(typedWord)
 

@@ -3,7 +3,7 @@
  *
  * Modified by Avatartype (2026): status card describes the new English suggestions;
  * settings for Hinglish, next words and learning;
- * autocorrect setting; setting for keys that adapt to the thumbs.
+ * autocorrect setting; setting for keys that adapt to the thumbs; Hindi script setting.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -91,6 +91,12 @@ fun TypingScreen() = FlorisScreen {
                 prefs.suggestion.hinglishEnabled,
                 title = stringRes(R.string.pref__suggestion__hinglish_enabled__label),
                 summary = stringRes(R.string.pref__suggestion__hinglish_enabled__summary),
+                enabledIf = { prefs.suggestion.enabled isEqualTo true },
+            )
+            SwitchPreference(
+                prefs.suggestion.hindiScript,
+                title = stringRes(R.string.pref__suggestion__hindi_script__label),
+                summary = stringRes(R.string.pref__suggestion__hindi_script__summary),
                 enabledIf = { prefs.suggestion.enabled isEqualTo true },
             )
             SwitchPreference(

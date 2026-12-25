@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): key for Hindi script.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -149,6 +151,7 @@ data class TextKeyData(
                 TOGGLE_ACTIONS_EDITOR,
                 TOGGLE_INCOGNITO_MODE,
                 TOGGLE_AUTOCORRECT,
+                TOGGLE_HINDI_SCRIPT,
             )
         }
 
@@ -530,6 +533,12 @@ data class TextKeyData(
             type = KeyType.FUNCTION,
             code = KeyCode.TOGGLE_AUTOCORRECT,
             label = "toggle_autocorrect",
+        )
+        /** Predefined key data for [KeyCode.TOGGLE_HINDI_SCRIPT] */
+        val TOGGLE_HINDI_SCRIPT = TextKeyData(
+            type = KeyType.FUNCTION,
+            code = KeyCode.TOGGLE_HINDI_SCRIPT,
+            label = "toggle_hindi_script",
         )
     }
 }

@@ -93,6 +93,8 @@
     <string name="quick_action__toggle_incognito_mode" comment="Please mind the limited available space for the quick action strings">Incognito</string>
     <string name="quick_action__toggle_incognito_mode__tooltip">Toggle incognito mode</string>
     <string name="quick_action__toggle_autocorrect" comment="Please mind the limited available space for the quick action strings">Autocorrect</string>
+    <string name="quick_action__toggle_hindi_script" comment="Please mind the limited available space for the quick action strings">Hindi</string>
+    <string name="quick_action__toggle_hindi_script__tooltip">Turn typed words into Hindi script</string>
     <string name="quick_action__toggle_autocorrect__tooltip">Toggle autocorrect</string>
     <string name="quick_action__voice_input" comment="Please mind the limited available space for the quick action strings">Voice input</string>
     <string name="quick_action__voice_input__tooltip" comment="IME stands for Input Method Editor and is indirectly equivalent to 'keyboard'.">Open voice input provider</string>
@@ -514,6 +516,10 @@
     <string name="suggestion__word_removed" comment="Short message after the user has held a suggested word">“{word}” won\'t be suggested any more</string>
     <string name="pref__suggestion__hinglish_enabled__label" comment="Preference title. Hinglish is Hindi written with Latin letters">Hinglish words</string>
     <string name="pref__suggestion__hinglish_enabled__summary" comment="Preference summary">Suggests and recognises Hindi words in English letters together with English, for English keyboards</string>
+    <string name="pref__suggestion__hindi_script__label" comment="Preference title">Hindi script</string>
+    <string name="pref__suggestion__hindi_script__summary" comment="Preference summary">Type namaste, get नमस्ते on space. Backspace brings the English letters back. For English keyboards</string>
+    <string name="hindi_script__toast_on" comment="Short message">Hindi script is on: namaste + space = नमस्ते</string>
+    <string name="hindi_script__toast_off" comment="Short message">Hindi script is off</string>
     <string name="pref__suggestion__block_possibly_offensive__label" comment="Preference title">Block possibly offensive words</string>
     <string name="pref__suggestion__block_possibly_offensive__summary" comment="Preference summary">Prevents possibly offensive words from being suggested while you type</string>
     <string name="pref__suggestion__api30_inline_suggestions_enabled__label" comment="Preference title">System autofill suggestions</string>

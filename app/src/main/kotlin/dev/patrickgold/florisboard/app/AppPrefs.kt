@@ -5,7 +5,8 @@
  * vibration is a crisp click by default;
  * settings for Hinglish, next words and learning, three suggestions by default;
  * autocorrect setting; distance of the key bubble;
- * clipboard history on by default with 500 clips, sensitive clips deleted after 60 seconds; code mode.
+ * clipboard history on by default with 500 clips, sensitive clips deleted after 60 seconds; code mode;
+ * Hindi script mode, with its button also in a toolbar that was rearranged before.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -722,6 +723,10 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
             key = "suggestion__hinglish_enabled",
             default = true,
         )
+        val hindiScript = boolean(
+            key = "suggestion__hindi_script",
+            default = false,
+        )
         val nextWordEnabled = boolean(
             key = "suggestion__next_word_enabled",
             default = true,
@@ -885,6 +890,11 @@ abstract class FlorisPreferenceModel : PreferenceModel() {
                 if (QuickAction.InsertKey(TextKeyData.TOGGLE_RESIZE_MODE) !in newArrangement) {
                     newArrangement = newArrangement.copy(
                         dynamicActions = newArrangement.dynamicActions.plus(QuickAction.InsertKey(TextKeyData.TOGGLE_RESIZE_MODE))
+                    )
+                }
+                if (QuickAction.InsertKey(TextKeyData.TOGGLE_HINDI_SCRIPT) !in newArrangement) {
+                    newArrangement = newArrangement.copy(
+                        dynamicActions = listOf(QuickAction.InsertKey(TextKeyData.TOGGLE_HINDI_SCRIPT)).plus(newArrangement.dynamicActions)
                     )
                 }
                 val json = QuickActionJsonConfig.encodeToString(newArrangement.distinct())

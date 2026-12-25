@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2022-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): the typed word can be a suggestion.
+ * Modified by Avatartype (2026): the typed word can be a suggestion; words converted to Hindi script.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -117,6 +117,8 @@ data class WordSuggestionCandidate(
     val isTypedWord: Boolean = false,
     /** Avatartype: this replaces the typed word as soon as the user goes on to the next one. */
     val isAutocorrection: Boolean = false,
+    /** Avatartype: the Latin letters that this Hindi word was made from. */
+    val typedLatin: String? = null,
 ) : SuggestionCandidate {
     override val icon: ImageVector? = null
 }

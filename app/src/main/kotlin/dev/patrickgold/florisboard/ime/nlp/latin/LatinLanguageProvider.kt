@@ -7,7 +7,8 @@
  * Hinglish, names and modern words next to English;
  * next words, and learning from what the user types;
  * offers unknown words as typed;
- * autocorrection, using where the finger hit the keys.
+ * autocorrection, using where the finger hit the keys;
+ * Hindi script mode.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -26,6 +27,7 @@ package dev.patrickgold.florisboard.ime.nlp.latin
 
 import android.content.Context
 import androidx.core.os.UserManagerCompat
+import com.avatartype.latinime.HindiScript
 import com.avatartype.latinime.SuggestionEngine
 import com.avatartype.latinime.SwipePath
 import com.avatartype.latinime.TapHabit
@@ -91,6 +93,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         private const val LearnedDirName = "learned"
         private const val LearnedFileName = "words.txt"
         private const val TapHabitFileName = "taps.txt"
+        private const val HindiChoicesFileName = "hindi.txt"
         private const val DamagedFileName = "words-damaged.txt"
         private const val SaveDelayMs = 3_000L
         private const val EngineLanguage = "en"
@@ -126,6 +129,10 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     private val learnedFile: File
         get() = File(File(appContext.noBackupFilesDir, LearnedDirName), LearnedFileName)
 
+    private val hindi by lazy {
+        HindiTyping(appContext, saveScope) { File(File(appContext.noBackupFilesDir, LearnedDirName), HindiChoicesFileName) }
+    }
+
     override val providerId = ProviderId
 
     override suspend fun create() {
@@ -138,8 +145,15 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
             if (engine != null && prefs.glide.enabled.get()) {
                 prepareSwipe(engine)
             }
+            if (engine != null && prefs.suggestion.hindiScript.get()) {
+                hindi.load()
+            }
         }
     }
+
+    /** Whether words typed in Latin letters turn into Hindi script here. */
+    fun isHindiScriptOn(subtype: Subtype): Boolean = prefs.suggestion.hindiScript.get() && prefs.suggestion.enabled.get() &&
+        subtype.primaryLocale.language == EngineLanguage && editorInstance.isHindiAllowed
 
     /**
      * The suggestion engine for this subtype, or null if its language has no dictionary yet or the engine can't
@@ -230,8 +244,8 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     ): SpellingResult {
         val engine = getEngine(subtype) ?: return SpellingResult.validWord()
         engine.setHinglishEnabled(prefs.suggestion.hinglishEnabled.get())
-        if (word.isBlank() || word.any { !it.isLetter() && it != '\'' && it != '’' && it != '-' }) {
-            // Numbers, codes, emails etc. aren't spell checked.
+        if (word.isBlank() || word.any { !it.isLetter() && it != '\'' && it != '’' && it != '-' || HindiScript.isHindiLetter(it) }) {
+            // Numbers, codes, emails etc. aren't spell checked, and there is no Hindi spell checker.
             return SpellingResult.validWord()
         }
         return withContext(Dispatchers.Default) {
@@ -262,6 +276,11 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
             ) {
                 return emptyList()
             }
+        }
+        if (isHindiScriptOn(subtype)) {
+            // Like the dictionaries, the model isn't read before the first unlock after a restart.
+            if (getEngine(subtype) == null) return emptyList()
+            return hindi.suggest(composing, textBeforeWord(content), maxCandidateCount, this)
         }
         val swiped = lastSwipe
         if (composing.isNotEmpty() && composing == swiped.firstOrNull()) {
@@ -339,6 +358,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     fun autocorrect(subtype: Subtype, content: EditorContent): String? {
         val word = content.composingText
         if (word.isBlank() || subtype.primaryLocale.language != EngineLanguage) return null
+        if (isHindiScriptOn(subtype)) return hindi.convert(word, textBeforeWord(content))
         // A swiped word is from the dictionary, and wrong ones are changed in the bar.
         if (word == lastSwipe.firstOrNull()) return null
         val textBefore = textBeforeWord(content)
@@ -401,6 +421,9 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         tapHabit.learn(word, meant, taps)
     }
 
+    /** The user took back the change from Latin letters to Hindi script. */
+    fun keepLatin(typedWord: String) = hindi.keepLatin(typedWord)
+
     /** The user took back a correction: this word is left alone from now on. */
     fun rejectCorrection(typedWord: String) {
         rejectedWords.add(typedWord.lowercase())
@@ -410,6 +433,13 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     }
 
     override suspend fun notifySuggestionAccepted(subtype: Subtype, candidate: SuggestionCandidate) {
+        if (candidate is WordSuggestionCandidate && candidate.typedLatin != null) {
+            if (editorInstance.isLearningAllowed) {
+                hindi.onPicked(candidate.typedLatin, candidate.text.toString())
+                planSave()
+            }
+            return
+        }
         if (candidate is WordSuggestionCandidate && candidate.isTypedWord) {
             rejectCorrection(candidate.text.toString())
         }
@@ -434,6 +464,8 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     }
 
     override suspend fun learn(subtype: Subtype, text: String, from: Int, isFromStart: Boolean) {
+        // The engine only knows words in Latin letters.
+        if (text.substring(from.coerceIn(0, text.length)).any { HindiScript.isHindiLetter(it) }) return
         val engine = getEngine(subtype) ?: return
         engine.learn(text, from, isFromStart)
         planSave()
@@ -450,6 +482,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
     }
 
     private suspend fun saveLearned() = saveGuard.withLock {
+        hindi.saveChoices()
         tapHabit.takeChanges()?.let { content ->
             try {
                 tapHabitFile.parentFile?.mkdirs()
@@ -476,6 +509,7 @@ class LatinLanguageProvider(context: Context) : SpellingProvider, SuggestionProv
         saveGuard.withLock {
             engineGuard.withLock { engine }?.clearLearned()
             tapHabit.clear()
+            hindi.forgetChoices()
             CorrectionList.clear(appContext)
             learnedFile.parentFile?.listFiles()?.forEach { it.delete() }
         }

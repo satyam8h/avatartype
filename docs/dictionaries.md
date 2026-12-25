@@ -47,6 +47,21 @@ The datasets aren't in this repository (1 GB), so CI can't rebuild the file: clo
 commit the result. CC BY asks for a credit that users can see, so NOTICE has to be shown in the app before a release.
 The datasets are talks with assistants and about hobbies; their favourite topics are turned down (`ASSISTANT`).
 
+## hindi.bin (same folder)
+
+Turns Latin letters into Hindi script (`HindiScript.java`). 3.4 MB, 1.7 MB in the APK. Holds how each Hindi letter tends to
+be spelled, 148,000 words with their frequency, 300,000 word pairs, and 16,000 spellings that don't follow the rules.
+Counts and single words only, no sentences. Built by `tools/hindi/count.sh DATA`, then `tools/hindi/build.py DATA --align`, from
+
+- Aksharantar (AI4Bharat, commit e418c1fc928d): 1.14 million word pairs. Mined pairs are CC0, hand-made ones CC BY 4.0.
+  **Left out:** the rows from "Dakshina" (CC BY-SA, share-alike, doesn't fit the app) and "Existing" (origin not named),
+- GlotCC (commit 9ad140b6be3a): word and pair counts from 1.6 GB of Hindi web text. The packaging is CC0, the text itself comes
+  from Common Crawl, so only counts are used. Sentences with "I" and "you" count more, they are closest to chats,
+- `chat-spellings.tsv`: everyday words and how people write them in chats, written by hand for this project.
+
+The data isn't in this repository (4 GB), so CI can't rebuild the file. CI runs `tools/hindi/run.sh` instead.
+Google's Dakshina dataset is only an exam (`run.sh FILE`); nothing from it may get into the app.
+
 ## What is learned from the user
 
 `PersonalWords` keeps counts of words, of word pairs and of three words in a row, never sentences, in
@@ -54,3 +69,6 @@ The datasets are talks with assistants and about hobbies; their favourite topics
 typed: only finished words, when the text is sent or the field closes; nothing pasted, deleted, or typed in password,
 number, address and no-suggestion fields or in incognito mode. Words with digits are never learned. A new word needs
 two uses, one that looks like a slip five. Tests: `tools/latinime-hosttest/LearnTest.java`.
+
+In Hindi script mode `HindiChoices` keeps which word was picked for a spelling when it wasn't the first suggestion, in
+`no_backup/learned/hindi.txt` (at most 2,000 spellings). Same rules: never in private fields, deleted by "Forget learned words".

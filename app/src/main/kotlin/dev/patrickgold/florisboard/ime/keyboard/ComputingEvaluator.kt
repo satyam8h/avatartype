@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): the space bar shows when Hindi script is on, button for it.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -46,6 +48,7 @@ import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.filled.SentimentSatisfiedAlt
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SpaceBar
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.ui.graphics.vector.ImageVector
 import dev.patrickgold.florisboard.FlorisImeService
 import dev.patrickgold.florisboard.R
@@ -75,6 +78,9 @@ interface ComputingEvaluator {
     fun context(): Context?
 
     fun displayLanguageNamesIn(): DisplayLanguageNamesIn
+
+    /** Avatartype: whether words typed in Latin letters turn into Hindi script. */
+    fun isHindiScriptOn(): Boolean = false
 
     fun evaluateEnabled(data: KeyData): Boolean
 
@@ -142,7 +148,7 @@ fun ComputingEvaluator.computeLabel(data: KeyData): String? {
             KeyCode.PHONE_WAIT -> evaluator.context()?.getString(R.string.key__phone_wait)
             KeyCode.SPACE, KeyCode.CJK_SPACE -> {
                 when (evaluator.keyboard.mode) {
-                    KeyboardMode.CHARACTERS -> evaluator.subtype.primaryLocale.let { locale ->
+                    KeyboardMode.CHARACTERS -> if (evaluator.isHindiScriptOn()) "abc → हिन्दी" else evaluator.subtype.primaryLocale.let { locale ->
                         computeLanguageDisplayName(locale, evaluator.displayLanguageNamesIn())
                     }
                     else -> null
@@ -303,6 +309,9 @@ fun ComputingEvaluator.computeImageVector(data: KeyData): ImageVector? {
         }
         KeyCode.TOGGLE_AUTOCORRECT -> {
             Icons.Default.FontDownload
+        }
+        KeyCode.TOGGLE_HINDI_SCRIPT -> {
+            Icons.Default.Translate
         }
         KeyCode.KANA_SWITCHER -> {
             if (evaluator.state.isKanaKata) {

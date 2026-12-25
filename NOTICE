@@ -39,6 +39,17 @@ included, no sentences:
   Amit Dubey, Kyu-Young Kim and Andy Cedilnik
   (https://github.com/google-research-datasets/Taskmaster)
 
+The Hindi script model (hindi.bin, built by tools/hindi/build.py) was made from:
+- Aksharantar, AI4Bharat, by Yash Madhani, Sushane Parthan, Priyanka Bedekar, Gokul NC,
+  Ruchi Khapra, Anoop Kunchukuttan, Pratyush Kumar and Mitesh M. Khapra
+  (https://huggingface.co/datasets/ai4bharat/Aksharantar). Its hand-made word pairs are licensed under
+  Creative Commons Attribution 4.0 (https://creativecommons.org/licenses/by/4.0/), its mined pairs under CC0 1.0.
+  Changed: only statistics and single word pairs are included; parts of the dataset were left out.
+- GlotCC, CIS LMU Munich (https://huggingface.co/datasets/cis-lmu/GlotCC-V1), packaging licensed under CC0 1.0, text from
+  Common Crawl (https://commoncrawl.org/terms-of-use). Only counts of words and word pairs are included, no sentences.
+It is tested with the Dakshina dataset (https://github.com/google-research-datasets/dakshina), Google LLC, CC BY-SA 4.0,
+which is not part of the app or of this repository.
+
 Autocorrect and the key borders were tuned and are tested with taps from the Tap
 Typing with Touch Sensing Images (TSI) Dataset, Google LLC, by Piyawat
 Lertvittayakumjorn, Shanqing Cai, Billy Dou, Cedric Ho and Shumin Zhai

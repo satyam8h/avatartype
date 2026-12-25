@@ -172,6 +172,21 @@ suggestion and Hinglish 9.2%; 28.8% of correct Hinglish words were left alone.
 
 **Baseline, build 01f536f against stage 0A** (emulator, 40 letters, third round): main thread 25.0 ms per key before, 5.2 ms after; whole app 58.8 ms before, 33.8 ms after. Only good for comparing builds, not for judging a real phone. APK size 43.7 MB before, 20.7 MB after.
 
+**Stage 7B built (25 Dec 2026), not yet confirmed on the owner's phone:** Hindi script mode, switched with the "Hindi" button in
+the toolbar or in Settings > Typing. Type "namaste", get नमस्ते on space; backspace takes it back; the bar shows other
+meanings, longer words and next words; picks are remembered. The plan
+has no gate for 7B, so the owner decides whether it is good enough.
+
+| Unseen words | Right first | Among three |
+| --- | ---: | ---: |
+| Google's Dakshina sentences (Wikipedia, typed by people; 84,664 words) | 89.4% | 93.8% |
+| Single words, no sentence around them (Dakshina, 2,500) | 75.5% | 89.5% |
+| Chat sentences written by Claude (268 words) | 98.5% | 100% |
+
+Two spellings of one word (हूँ and हूं) count as the same; letter for letter the first number is 87.1%. The chat list was
+written by the same author as the spelling list, so real chats will be worse. Open: a word sent with the app's own send
+button without a space stays in Latin letters; chat abbreviations such as "btw" become nonsense (backspace helps).
+
 ## The goal
 
 Typing should feel as smooth as Gboard. Avatartype should clearly beat Gboard and SwiftKey at three things:

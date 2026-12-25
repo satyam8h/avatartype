@@ -11,6 +11,7 @@
 #   7. words can be swiped, one after the other and after typed ones
 #   8. a keyboard photo can be picked, adjusted, cancelled, adjusted again and removed without leaving copies
 #   9. a clip of 500,000 characters is pasted complete into a field of another process
+#   (after 7) Hindi script: words change on space, backspace takes it back, the switch turns it off again
 #  10. clips can be searched with the letter keys and pasted from the suggestion bar
 # Usage: run.sh OLD_APK NEW_APK OUT_DIR
 set -uo pipefail
@@ -235,6 +236,28 @@ tap_text "Powered by FUTO Swipe"; sleep 5; shot swipe-license
 ui | grep "FUTO Model Weights License" > /dev/null && ok "its license can be read" || fail "the license of the swipe model isn't shown"
 adb logcat -d | grep -iE "swipe model|prepare swipe" | tail -3
 no_crash "swipe typing"
+
+echo "== Hindi script (stage 7B)"
+open_typing() {
+    sh_ am force-stop $PKG; sleep 2
+    sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/settings/typing -p $PKG > /dev/null; sleep 10
+}
+hindi() { local text; text=$(field_text); [[ "$text" == *"$1" ]] && ok "Hindi script: $2" || fail "Hindi script: $2, field has '$text', not '...$1'"; }
+open_typing; tap_text "Hindi script"; sleep 3; shot hindi-setting
+use_our_keyboard; tap_text "Try out your setup"; wait_for "mInputShown=true" dumpsys input_method; sleep 8; shot hindi-keyboard
+type_keys "namaste"; shot hindi-typed; hindi "namaste" "nothing changes while a word is typed"
+type_keys "_"; hindi "नमस्ते " "namaste changes on space"
+type_keys "<"; hindi "namaste " "backspace brings the letters back"
+type_keys "mujhe_nahi_pata_"; shot hindi-sentence; hindi "मुझे नहीं पता " "a sentence"
+type_keys "kal"; type_keys "%1"; hindi "कल" "a word can be picked"
+type_keys "_kya_kar_rahe_ho."; hindi "क्या कर रहे हो." "changed before a full stop, also when typed fast"
+type_keys "_"; swipe kaise; type_keys "_"; hindi "कैसे " "a swiped word changes too"
+open_keyboard; type_keys "mausam_"; hindi "मौसम " "works in a search field"
+[ -z "$(sh_ "grep -P '[\x{900}-\x{97F}]' $LEARNED")" ] && ok "Hindi words don't get into the English memory" || fail "Hindi words were learned as English ones"
+open_typing; tap_text "Hindi script"; sleep 3
+use_our_keyboard; tap_text "Try out your setup"; wait_for "mInputShown=true" dumpsys input_method; sleep 8
+type_keys "kaise_"; [[ "$(field_text)" =~ [Kk]"aise " ]] && ok "Hindi script can be switched off" || fail "still Hindi after switching off: '$(field_text)'"
+no_crash "Hindi script"
 
 echo "== Settings screen"
 sh_ am start -n $PKG/dev.patrickgold.florisboard.SettingsLauncherAlias > /dev/null; sleep 6; shot new-settings

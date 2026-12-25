@@ -5,7 +5,8 @@
  * incognito mode stops learning at once;
  * autocorrection on space and punctuation, backspace takes it back;
  * swiped words come with alternatives;
- * code mode: code row and no automatic capitals in code editors; keys type into the clip search while it is on.
+ * code mode: code row and no automatic capitals in code editors; keys type into the clip search while it is on;
+ * Hindi script mode.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -153,6 +154,12 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
                     keyboardCache.clear(KeyboardMode.CHARACTERS)
                 }
             }
+            // Avatartype: the space bar shows whether Hindi script is on.
+            prefs.suggestion.hindiScript.asFlow().collectLatestIn(scope) {
+                reevaluateInputShiftState()
+                updateActiveEvaluators()
+                resetSuggestions(editorInstance.activeContent)
+            }
             prefs.keyboard.hintedNumberRowEnabled.asFlow().collectLatestIn(scope) {
                 updateActiveEvaluators()
             }
@@ -240,6 +247,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         if (activeState.inputShiftState != InputShiftState.CAPS_LOCK && !inputEventDispatcher.isPressed(KeyCode.SHIFT)) {
             val shift = prefs.correction.autoCapitalization.get()
                 && !editorInstance.isCodeMode
+                && !nlpManager.isHindiScriptOn()
                 && subtypeManager.activeSubtype.primaryLocale.supportsCapitalization
                 && editorInstance.activeCursorCapsMode != InputAttributes.CapsMode.NONE
             activeState.inputShiftState = when {
@@ -481,6 +489,9 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
      * Handles a [KeyCode.ENTER] event.
      */
     private fun handleEnter() {
+        // The last word of a message has no space after it.
+        if (nlpManager.isHindiScriptOn()) autocorrect()
+        undoableAutocorrection = null
         val info = editorInstance.activeInfo
         val isShiftPressed = inputEventDispatcher.isPressed(KeyCode.SHIFT)
         if (editorInstance.tryPerformEnterCommitRaw()) {
@@ -578,7 +589,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     private fun autocorrect() {
         val correction = nlpManager.autocorrect() ?: return
         undoableAutocorrection = editorInstance.commitAutocorrection(correction)?.also {
-            if (prefs.correction.keepCorrectionList.get() && editorInstance.isLearningAllowed) {
+            if (prefs.correction.keepCorrectionList.get() && editorInstance.isLearningAllowed && !nlpManager.isHindiScriptOn()) {
                 CorrectionList.add(appContext, it.typedWord, it.correction)
             }
         }
@@ -685,6 +696,18 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         }
     }
 
+    /** Handles a [KeyCode.TOGGLE_HINDI_SCRIPT] event. */
+    private fun handleToggleHindiScript() {
+        lastToastReference.get()?.cancel()
+        scope.launch {
+            val isEnabled = !prefs.suggestion.hindiScript.get()
+            prefs.suggestion.hindiScript.set(isEnabled)
+            lastToastReference = WeakReference(
+                appContext.showLongToast(if (isEnabled) R.string.hindi_script__toast_on else R.string.hindi_script__toast_off)
+            )
+        }
+    }
+
     /**
      * Handles a [KeyCode.KANA_SWITCHER] event
      */
@@ -772,6 +795,10 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         if (data.code == KeyCode.DELETE) {
             if (undoable != null && editorInstance.undoAutocorrection(undoable)) {
                 editorInstance.taps.clear()
+                if (nlpManager.isHindiScriptOn()) {
+                    nlpManager.keepLatin(undoable.typedWord)
+                    return@batchEdit
+                }
                 nlpManager.rejectCorrection(undoable.typedWord)
                 if (prefs.correction.keepCorrectionList.get()) {
                     CorrectionList.markTakenBack(appContext, undoable.typedWord, undoable.correction)
@@ -854,6 +881,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             }
             KeyCode.TOGGLE_INCOGNITO_MODE -> scope.launch { handleToggleIncognitoMode() }
             KeyCode.TOGGLE_AUTOCORRECT -> handleToggleAutocorrect()
+            KeyCode.TOGGLE_HINDI_SCRIPT -> handleToggleHindiScript()
             KeyCode.UNDO -> editorInstance.performUndo()
             KeyCode.VIEW_CHARACTERS -> activeState.keyboardMode = KeyboardMode.CHARACTERS
             KeyCode.VIEW_NUMERIC -> activeState.keyboardMode = KeyboardMode.NUMERIC
@@ -1076,6 +1104,8 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
         override fun displayLanguageNamesIn(): DisplayLanguageNamesIn {
             return prefs.localization.displayLanguageNamesIn.get()
         }
+
+        override fun isHindiScriptOn(): Boolean = nlpManager.isHindiScriptOn()
 
         override fun evaluateEnabled(data: KeyData): Boolean {
             return when (data.code) {

@@ -77,6 +77,7 @@ jobs:
           bash tools/latinime-hosttest/run.sh
           bash tools/scoreboard/run.sh
           bash tools/swipe/run.sh
+          bash tools/hindi/run.sh
 
       # A schema committed with a placeholder identity hash (all zeros) is written by Room during the build; the step
       # "Room schemas as built" then prints it, to be committed.
@@ -128,6 +129,8 @@ jobs:
             grep -q "assets/ime/dict/latinime/$dict.dict" contents.txt \
               || { echo "::error::Dictionary $dict missing from the APK"; exit 1; }
           done
+          grep -q "assets/ime/dict/latinime/hindi.bin" contents.txt \
+            || { echo "::error::Hindi model missing from the APK"; exit 1; }
           grep -q "assets/ime/dict/latinime/next_words.bin" contents.txt \
             || { echo "::error::Next-word data missing from the APK"; exit 1; }
           unzip -p "$apk" 'classes*.dex' | grep -aq "Lcom/android/inputmethod/latin/BinaryDictionary;" \
