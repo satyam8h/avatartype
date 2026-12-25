@@ -74,6 +74,8 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
 - Pastes over 8,000 characters go in pieces and wait for the app every 64,000 (`EditorInstance.commitPastedText`), or
   Android drops the rest without an error. The gate is checked in the emulator test with the paste check
   (`PasteCheckActivity`, its own process, which starts nothing of the keyboard).
+- `ClipSearch` holds the modes in which the letter keys type into the suggestion bar (search, snippets, naming a clip).
+  A clip with a `snippet_name` is always pinned; copying the same text again must keep its name.
 - When the database changes: raise the version, add a migration, add the old version to the
   readable set, commit the schema JSON. `tools/check-db-schemas.py` checks this in CI.
 

@@ -5,7 +5,7 @@
  * words the user has typed are passed on for learning;
  * autocorrection with undo;
  * long pastes are sent in pieces, never with a space in front; Copy and Cut ask the app itself first;
- * code mode in code editors (CodeApps); a clip search ends in a new field;
+ * code mode in code editors (CodeApps); a clip search ends in a new field; a snippet replaces its typed name;
  * Hindi script only where words are written.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -466,6 +466,14 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
                 keyboardManager.activeState.imeUiMode = ImeUiMode.TEXT
             }
         }
+    }
+
+    /** Avatartype: puts a snippet in the place of its name, which has just been typed. */
+    fun commitSnippet(item: ClipboardItem): Boolean {
+        if (activeContent.composingText.equals(item.snippetName, ignoreCase = true)) {
+            super.finalizeComposingText("")
+        }
+        return commitClipboardItem(item)
     }
 
     /**

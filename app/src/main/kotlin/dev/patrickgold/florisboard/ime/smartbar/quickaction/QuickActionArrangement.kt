@@ -1,7 +1,8 @@
 /*
  * Copyright (C) 2022-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): button for Hindi script.
+ * Modified by Avatartype (2026): snippets button, in the place of the floating window button; Hindi script button,
+ * in the place of the resize button.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -73,11 +74,12 @@ data class QuickActionArrangement(
                 QuickAction.InsertKey(TextKeyData.UNDO),
                 QuickAction.InsertKey(TextKeyData.REDO),
                 QuickAction.InsertKey(TextKeyData.SETTINGS),
-                QuickAction.InsertKey(TextKeyData.TOGGLE_FLOATING_WINDOW),
-                // In the place of the resize button, so that the clipboard stays where it was.
+                QuickAction.InsertKey(TextKeyData.SNIPPETS),
+                // The clipboard stays where it was.
                 QuickAction.InsertKey(TextKeyData.TOGGLE_HINDI_SCRIPT),
                 QuickAction.InsertKey(TextKeyData.IME_UI_MODE_CLIPBOARD),
                 QuickAction.InsertKey(TextKeyData.TOGGLE_RESIZE_MODE),
+                QuickAction.InsertKey(TextKeyData.TOGGLE_FLOATING_WINDOW),
                 QuickAction.InsertKey(TextKeyData.IME_UI_MODE_MEDIA),
                 QuickAction.InsertKey(TextKeyData.TOGGLE_COMPACT_LAYOUT),
                 QuickAction.InsertKey(TextKeyData.TOGGLE_AUTOCORRECT),

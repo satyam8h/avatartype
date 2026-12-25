@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): key for Hindi script.
+ * Modified by Avatartype (2026): snippets key; key for Hindi script.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -135,6 +135,7 @@ data class TextKeyData(
                 IME_UI_MODE_TEXT,
                 IME_UI_MODE_MEDIA,
                 IME_UI_MODE_CLIPBOARD,
+                SNIPPETS,
                 SYSTEM_INPUT_METHOD_PICKER,
                 SYSTEM_PREV_INPUT_METHOD,
                 SYSTEM_NEXT_INPUT_METHOD,
@@ -426,6 +427,12 @@ data class TextKeyData(
             type = KeyType.SYSTEM_GUI,
             code = KeyCode.IME_UI_MODE_CLIPBOARD,
             label = "ime_ui_mode_clipboard",
+        )
+        /** Predefined key data for [KeyCode.SNIPPETS] */
+        val SNIPPETS = TextKeyData(
+            type = KeyType.SYSTEM_GUI,
+            code = KeyCode.SNIPPETS,
+            label = "snippets",
         )
 
         /** Predefined key data for [KeyCode.SYSTEM_INPUT_METHOD_PICKER] */

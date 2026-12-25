@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2022-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): the typed word can be a suggestion; words converted to Hindi script.
+ * Modified by Avatartype (2026): the typed word can be a suggestion; snippets; words converted to Hindi script.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,6 +20,7 @@ package dev.patrickgold.florisboard.ime.nlp
 
 import android.content.Context
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Label
 import androidx.compose.material.icons.automirrored.outlined.Assignment
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Image
@@ -154,6 +155,17 @@ data class ClipboardSuggestionCandidate(
         ItemType.IMAGE -> Icons.Default.Image
         ItemType.VIDEO -> Icons.Default.Videocam
     }
+}
+
+/** Avatartype: the snippet whose name has just been typed. Picking it replaces the name with the snippet's text. */
+data class SnippetSuggestionCandidate(val clipboardItem: ClipboardItem) : SuggestionCandidate {
+    override val text: CharSequence = clipboardItem.text.orEmpty().take(60).replace('\n', ' ').trim()
+    override val secondaryText: CharSequence? = null
+    override val confidence: Double = 1.0
+    override val isEligibleForAutoCommit: Boolean = false
+    override val isEligibleForUserRemoval: Boolean = false
+    override val icon: ImageVector = Icons.Outlined.Label
+    override val sourceProvider: SuggestionProvider? = null
 }
 
 /**

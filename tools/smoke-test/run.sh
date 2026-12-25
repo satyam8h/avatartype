@@ -13,6 +13,7 @@
 #   9. a clip of 500,000 characters is pasted complete into a field of another process
 #   (after 7) Hindi script: words change on space, backspace takes it back, the switch turns it off again
 #  10. clips can be searched with the letter keys and pasted from the suggestion bar
+#  11. a clip can be named; typing the name or the snippets button inserts it
 # Usage: run.sh OLD_APK NEW_APK OUT_DIR
 set -uo pipefail
 OLD=$1; NEW=$2; OUT=$3; mkdir -p "$OUT"
@@ -212,14 +213,15 @@ no_crash "autocorrect"
 echo "== Swipe typing"
 swipe() { python3 "$HERE/swipe.py" "$@" | adb shell > /dev/null; sleep 3; }
 swiped() { local text; text=$(field_text); [ "$text" = "$1" ] && ok "$2" || fail "$2: the field has '$text' instead of '$1'"; }
-open_keyboard; swipe morning; shot swipe-word
-swiped "morning" "a swiped word is typed"
+# Not "morning": from o to r the finger passes u, so only the timing tells it from "mourning", and a test machine can stumble.
+open_keyboard; swipe water; shot swipe-word
+swiped "water" "a swiped word is typed"
 sh_ input tap $SHIFT; sleep 1; swipe thanks
-swiped "morning Thanks" "the next one gets a space, and a capital after shift"
+swiped "water Thanks" "the next one gets a space, and a capital after shift"
 swipe friend hold; shot swipe-trail; sh_ input motionevent UP 324 1905; sleep 3
-swiped "morning Thanks friend" "a third one"
+swiped "water Thanks friend" "a third one"
 sh_ input tap $BACKSPACE; sleep 3
-swiped "morning Thanks " "backspace takes the whole swiped word back"
+swiped "water Thanks " "backspace takes the whole swiped word back"
 # From the keys alone "hello" and "help" are nearly the same, so the other one has to be in the bar.
 swipe hello; first=$(field_text); type_keys "%2"; second=$(field_text); shot swipe-other-word
 [[ "$first $second" =~ (hello.*help|help.*hello) ]] && ok "another word can be picked" || fail "picking another word: first '$first', then '$second'"
@@ -406,6 +408,35 @@ status=$(ui | grep -o 'text="Characters: [^"]*"' | head -1)
 [[ "$status" == *"Characters: 25 · Checksum: $want"* ]] && ok "clip search finds and pastes the clip" \
     || fail "clip search: expected 'meeting kal subah 10 baje' (checksum $want), $status"
 no_crash "clip search"
+
+echo "== Snippets (stage 6B)"
+sh_ am force-stop $PKG
+sql $DB "DELETE FROM clipboard_history;"
+now=$(date +%s)000
+sql $DB "INSERT INTO clipboard_history(type,text,creationTimestampMs,isPinned,mimeTypes) VALUES(1,'House 12, Lake Road, Pune',$now,0,'text/plain');"
+own; wait_for "$IME" ime list -a -s; use_our_keyboard
+sh_ am start -n $PKG/dev.patrickgold.florisboard.app.devtools.PasteCheckActivity > /dev/null
+wait_for "mInputShown=true" dumpsys input_method; sleep 8
+sh_ input tap 764 1620; sleep 4
+sh_ input swipe 270 1850 270 1850 1200; sleep 3; shot snippet-popup
+# "Name it" is the second of the four actions on the right.
+sh_ input tap ${NAME_IT:-800 1918}; sleep 3; shot snippet-name
+type_keys "ghar"; shot snippet-name-typed
+sh_ input tap 990 2198; sleep 4
+named=$(sql $DB "SELECT lower(snippet_name)||' '||isPinned FROM clipboard_history;")
+[ "$named" = "ghar 1" ] && ok "a clip can be named and is pinned" || fail "naming a clip: the database has '$named'"
+sh_ input tap 528 1620; sleep 3; shot snippet-bar
+type_keys "gh"
+sh_ input tap 990 2198; sleep 4; shot snippet-from-bar
+status=$(ui | grep -o 'text="Characters: [^"]*"' | head -1)
+want=$(python3 -c "import zlib; print('%08x' % zlib.crc32(b'House 12, Lake Road, Pune'))")
+[[ "$status" == *"Characters: 25 · Checksum: $want"* ]] && ok "the snippets button inserts a snippet" || fail "snippets button: expected 'House 12, Lake Road, Pune' (checksum $want), $status"
+# The field of the paste check asks for no suggestions, so the name is typed in another one.
+open_keyboard; type_keys "ghar"; shot snippet-offered
+sh_ input tap 830 1630; sleep 4; shot snippet-inserted
+text=$(field_text)
+[ "$text" = "House 12, Lake Road, Pune" ] && ok "the snippet replaces its typed name" || fail "snippet by name: the field has '$text'"
+no_crash "snippets"
 
 echo "== Clip from database version 3"
 sh_ am force-stop $PKG; sh_ "rm -f $DB*"

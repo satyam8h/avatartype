@@ -70,12 +70,16 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
     what is learned from the owner's own typing, which is the only real Hinglish chat data there is. Less trimming of the
     current tables gives only +1 point for twice the size.
   - A model is only worth retrying with real Hinglish chat text that may be used (a permissive licence, or donated).
-- **Stage 6B, first part built and emulator-tested (25 Dec), not yet confirmed on the owner's phone:** code mode and clipboard search.
+- **Stage 6B built and emulator-tested (25 Dec), not yet confirmed on the owner's phone:** code mode, clipboard search, snippets.
   In code editors and terminals (`CodeApps`: Termux, Acode, Pydroid, AndroidIDE and others) the number row becomes a code
   row (Tab ( ) { } [ ] ; = " / with more in their popups), and there are no automatic capitals, corrections or spaces after
   punctuation. Setting: Keyboard > "Code mode in code apps", on by default. The emulator has no code app, so the code row
-  itself is only checked by building; the owner checks it in Termux. Still to do in 6B: snippets, arrow keys in code mode,
-  optional closing brackets.
+  itself is only checked by building; the owner checks it in Termux. Still to do in 6B: arrow keys in code mode, optional
+  closing brackets.
+  - Snippets: hold a clip > "Name it" types a name into the suggestion bar; the clip is pinned (database version 6,
+    `snippet_name`). Typing the name offers the text in the right place of the bar, picking it replaces the name. The
+    Snippets button (in the toolbar where the floating window button was) lists all names. Unpinning takes the name away.
+    A name with a space only works through the button. Not on the lock screen, not for sensitive clips.
   - Clipboard search: a search button on the clipboard screen; the letter keys then type into the search, the suggestion bar
     shows up to three clips that contain all its words, tapping one (or Enter) pastes it. No swiping during a search; it ends
     in a new field. Only the start of a clip kept in a file is searched.
@@ -158,7 +162,7 @@ Each phase ends when its gate passes on the owner's phone (Snapdragon 695, 120 H
 | 5A 🔨 | FUTO swipe encoder with our own search code; visible "FUTO Swipe" credit in Settings | Right word first in 85% of 200 swipes, top four in 95% |
 | 5B 🔨 | Swipe tuning with the owner's swipes; quicker start | |
 | 6A 🔨 | Clipboard: 500 clips, long clips in files, huge pastes | 500,000-character paste arrives complete |
-| 6B | Clipboard search and snippets; code mode | |
+| 6B 🔨 | Clipboard search and snippets; code mode | |
 | 7A | Offline Hinglish voice typing | 10 people use it for a week |
 | 7B | Hindi script conversion | |
 | 7C | Release preparation | |
@@ -244,7 +248,7 @@ Avatartype is FlorisBoard v0.6.0-alpha02 (January 2026), rebranded. That is the 
 5. The keyboard's Copy and Cut buttons ask the app itself to copy (`performContextMenuAction(android.R.id.copy)`). The history then picks the text up from the system clipboard, with no size limit from the keyboard side.
 6. Never add a phantom space in front of pasted text.
 7. Search in clipboard history; show the size of each clip (words and lines).
-8. Snippets: give a pinned clip a name and insert it from a smartbar button.
+8. Snippets: give a pinned clip a name and insert it from a smartbar button. (Built in 6B.)
 9. Sensitive clips (passwords copied on Android 13+) are deleted after 60 seconds by default.
 
 **Code mode**
@@ -305,6 +309,6 @@ No internet permission means large models must ship with the app, or come in som
 1. Owner: install dev-latest (2C to 5A). Type normally for a day, then run Typing check with Avatartype and with
    Gboard and send both results, plus the Typing Lab results. This decides the gates of 1A and 3B.
 2. Done: 4C (three words back) and 5A (swipe typing). 4B is dropped: there is no model to run.
-3. Next: 6B (clipboard search and snippets, code mode); 6A is built. 5B: the owner's first swipes needed no change; a check at
+3. 6A and 6B are built (open in 6B: arrow keys and closing brackets in code mode). 5B: the owner's first swipes needed no change; a check at
    chat speed is open.
-   Then 6B (code mode), 7A-7C (Hinglish voice typing, Hindi script, release).
+   Then 7A (Hinglish voice typing) and 7C (release). 7B (Hindi script) is built, waiting for the owner's phone.

@@ -6,7 +6,7 @@
  * learning from typed text;
  * results always arrive in order, the bar keeps its state while a word is typed;
  * autocorrection;
- * Hindi script mode.
+ * a typed snippet name offers the snippet; Hindi script mode.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -29,6 +29,7 @@ import com.avatartype.latinime.SwipePath
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.clipboardManager
 import dev.patrickgold.florisboard.editorInstance
+import dev.patrickgold.florisboard.ime.clipboard.ClipSearch
 import dev.patrickgold.florisboard.ime.clipboard.provider.ClipboardItem
 import dev.patrickgold.florisboard.ime.clipboard.provider.ItemType
 import dev.patrickgold.florisboard.ime.core.Subtype
@@ -357,6 +358,10 @@ class NlpManager(context: Context) {
                             internalSuggestionsGuard.withLock {
                                 addAll(internalSuggestions.second)
                             }
+                            // In the right place: the two best words stay where they are.
+                            ClipSearch.snippetFor(clipboardManager.currentHistory, editorInstance.activeContent.composingText)
+                                ?.takeIf { !clipboardManager.isDeviceLocked() }
+                                ?.let { add(minOf(2, size), SnippetSuggestionCandidate(it)) }
                         }
                     }
                 }
