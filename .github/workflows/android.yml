@@ -204,6 +204,7 @@ jobs:
           ls -l new
           mv new/*.apk new.apk
 
+      # "[taps]" in the commit message counts lost taps on the clipboard button instead of the whole test.
       - name: Test the APK on an emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -215,7 +216,7 @@ jobs:
           ram-size: 3072M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tools/smoke-test/run.sh old/old.apk new.apk smoke
+          script: bash tools/smoke-test/${{ contains(github.event.head_commit.message, '[taps]') && 'taps.sh' || 'run.sh' }} old/old.apk new.apk smoke
 
       # Screenshots go into the log as small JPEGs, so they can be read without artifact storage.
       - name: Print emulator screenshots
