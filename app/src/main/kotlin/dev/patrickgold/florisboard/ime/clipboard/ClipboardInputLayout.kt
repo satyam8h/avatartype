@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): each text clip shows its size.
+ * Modified by Avatartype (2026): each text clip shows its size; search button.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -63,6 +63,7 @@ import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material.icons.filled.ToggleOff
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ToggleOn
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.outlined.ContentPasteGo
@@ -206,6 +207,18 @@ fun ClipboardInputLayout(
                 modifier = Modifier.weight(1f),
                 text = stringRes(R.string.clipboard__header_title),
             )
+            // Avatartype: search the clips with the letter keys; the results show in the suggestion bar.
+            SnyggIconButton(
+                elementName = FlorisImeUi.ClipboardHeaderButton.elementName,
+                onClick = {
+                    ClipSearch.start()
+                    keyboardManager.activeState.imeUiMode = ImeUiMode.TEXT
+                },
+                modifier = sizeModifier,
+                enabled = !deviceLocked && historyEnabled && unfilteredHistory.all.isNotEmpty() && !isPopupSurfaceActive(),
+            ) {
+                SnyggIcon(imageVector = Icons.Default.Search)
+            }
             SnyggIconButton(
                 elementName = FlorisImeUi.ClipboardHeaderButton.elementName,
                 onClick = { scope.launch { prefs.clipboard.historyEnabled.set(!historyEnabled) } },

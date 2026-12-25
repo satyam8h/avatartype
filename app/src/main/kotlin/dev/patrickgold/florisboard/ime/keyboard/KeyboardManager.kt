@@ -5,7 +5,7 @@
  * incognito mode stops learning at once;
  * autocorrection on space and punctuation, backspace takes it back;
  * swiped words come with alternatives;
- * code mode: code row and no automatic capitals in code editors.
+ * code mode: code row and no automatic capitals in code editors; keys type into the clip search while it is on.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -59,6 +59,7 @@ import dev.patrickgold.florisboard.ime.text.composing.Composer
 import dev.patrickgold.florisboard.ime.text.gestures.SwipeAction
 import dev.patrickgold.florisboard.ime.text.key.KeyCode
 import dev.patrickgold.florisboard.ime.text.key.KeyType
+import dev.patrickgold.florisboard.ime.clipboard.ClipSearch
 import dev.patrickgold.florisboard.ime.text.key.UtilityKeyAction
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyData
 import dev.patrickgold.florisboard.ime.text.keyboard.TextKeyboardCache
@@ -765,6 +766,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
 
     override fun onInputKeyUp(data: KeyData) = activeState.batchEdit {
         val windowController = FlorisImeService.windowControllerOrNull() ?: return@batchEdit
+        if (ClipSearch.isActive && typeIntoClipSearch(data)) return@batchEdit
         val undoable = undoableAutocorrection
         undoableAutocorrection = null
         if (data.code == KeyCode.DELETE) {
@@ -921,6 +923,27 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
             }
             KeyCode.SHIFT -> handleShiftCancel()
         }
+    }
+
+    /** Avatartype: while a clip search is on, letters, space and backspace edit the search, not the app's text. */
+    private fun typeIntoClipSearch(data: KeyData): Boolean {
+        when {
+            data.code == KeyCode.DELETE -> ClipSearch.deleteLast()
+            data.code == KeyCode.SPACE -> ClipSearch.type(" ")
+            data.code == KeyCode.ENTER -> {
+                val first = ClipSearch.matches(clipboardManager.currentHistory, ClipSearch.query.value.orEmpty(), 1)
+                ClipSearch.stop()
+                first.firstOrNull()?.let { clipboardManager.pasteItem(it) }
+            }
+            data.code > 0 && (data.type == KeyType.CHARACTER || data.type == KeyType.NUMERIC) -> {
+                ClipSearch.type(data.asString(isForDisplay = false))
+                if (activeState.inputShiftState != InputShiftState.CAPS_LOCK && !inputEventDispatcher.isPressed(KeyCode.SHIFT)) {
+                    activeState.inputShiftState = InputShiftState.UNSHIFTED
+                }
+            }
+            else -> return false
+        }
+        return true
     }
 
     override fun onInputKeyRepeat(data: KeyData) {

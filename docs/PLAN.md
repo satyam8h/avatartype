@@ -75,6 +75,9 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
   row (Tab ( ) { } [ ] ; = " / with more in their popups), and there are no automatic capitals, corrections or spaces after
   punctuation. Setting: Keyboard > "Code mode in code apps", on by default. Still to do in 6B: clipboard search and
   snippets, arrow keys in code mode, optional closing brackets. Needs the emulator test before it goes to main.
+  - Clipboard search: a search button on the clipboard screen; the letter keys then type into the search, the suggestion bar
+    shows up to three clips that contain all its words, tapping one (or Enter) pastes it. No swiping during a search; it ends
+    in a new field. Only the start of a clip kept in a file is searched.
 - **Stage 6A built, not yet confirmed on the owner's phone: clipboard.** Gate: a 500,000-character clip pasted into a field of
   another process arrives complete (emulator test with the paste check, Settings > Other > Devtools > Paste check).
   - Text clips over 20,000 characters are kept in a file; the database (version 5) keeps the start and the length. So no

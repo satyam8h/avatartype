@@ -5,7 +5,7 @@
  * words the user has typed are passed on for learning;
  * autocorrection with undo;
  * long pastes are sent in pieces, never with a space in front; Copy and Cut ask the app itself first;
- * code mode in code editors (CodeApps).
+ * code mode in code editors (CodeApps); a clip search ends in a new field.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -131,6 +131,8 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     private fun currentInputConnection() = FlorisImeService.currentInputConnection()
 
     override fun handleStartInputView(editorInfo: FlorisEditorInfo, isRestart: Boolean) {
+        // Avatartype: a clip search belongs to the field it was started in.
+        if (!isRestart) dev.patrickgold.florisboard.ime.clipboard.ClipSearch.stop()
         if (isRestart && editorInfo.initialSelection.end == 0) {
             // Many chat apps restart the input for the next message as soon as one was sent.
             typedText.onEnterAction()

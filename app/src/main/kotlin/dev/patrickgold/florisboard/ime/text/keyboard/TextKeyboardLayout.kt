@@ -4,7 +4,7 @@
  * Modified by Avatartype (2026): timing hooks for the Typing Lab;
  * touches are handled directly instead of through a queue; keys and bubble are drawn by KeySurface;
  * remembers where the finger hit a letter; key borders follow the user's thumbs, space reaches a bit higher;
- * swipe trail on a layer of its own.
+ * swipe trail on a layer of its own; no swiping during a clip search.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -326,7 +326,9 @@ private class TextKeyboardLayoutController(
     var size = Size.Zero
 
     val isGlideEnabled: Boolean get() = prefs.glide.enabled.get() && nlpManager.canSwipe() && editorInstance.activeInfo.isRichInputEditor &&
-        keyboardManager.activeState.keyVariation != KeyVariation.PASSWORD
+        keyboardManager.activeState.keyVariation != KeyVariation.PASSWORD &&
+        // Avatartype: a swiped word would go into the app, not into the clip search.
+        !dev.patrickgold.florisboard.ime.clipboard.ClipSearch.isActive
 
     fun onTouchEventInternal(event: MotionEvent) {
         flogDebug { "event=$event" }

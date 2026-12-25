@@ -11,6 +11,7 @@
 #   7. words can be swiped, one after the other and after typed ones
 #   8. a keyboard photo can be picked, adjusted, cancelled, adjusted again and removed without leaving copies
 #   9. a clip of 500,000 characters is pasted complete into a field of another process
+#  10. clips can be searched with the letter keys and pasted from the suggestion bar
 # Usage: run.sh OLD_APK NEW_APK OUT_DIR
 set -uo pipefail
 OLD=$1; NEW=$2; OUT=$3; mkdir -p "$OUT"
@@ -360,6 +361,27 @@ echo "paste check shows: $status"; shot clip-pasted
 [ "$(sql $DB "SELECT text_file FROM clipboard_history WHERE text_length=500000;")" = smoke-big.txt ] && ok "long clip still kept in its file" \
     || fail "long clip lost its file"
 no_crash "long clips"
+
+echo "== Clip search (stage 6B)"
+# Letters type into the search, the suggestion bar shows the clips that match, tapping one pastes it.
+sh_ am force-stop $PKG
+sql $DB "DELETE FROM clipboard_history;"
+now=$(date +%s)000
+sql $DB "INSERT INTO clipboard_history(type,text,creationTimestampMs,isPinned,mimeTypes) VALUES(1,'pizza order for tonight',$now,0,'text/plain');"
+sql $DB "INSERT INTO clipboard_history(type,text,creationTimestampMs,isPinned,mimeTypes) VALUES(1,'meeting kal subah 10 baje',$((now-1000)),0,'text/plain');"
+sql $DB "INSERT INTO clipboard_history(type,text,creationTimestampMs,isPinned,mimeTypes) VALUES(1,'bus ticket number 4417',$((now-2000)),0,'text/plain');"
+own; wait_for "$IME" ime list -a -s; use_our_keyboard
+sh_ am start -n $PKG/dev.patrickgold.florisboard.app.devtools.PasteCheckActivity > /dev/null
+wait_for "mInputShown=true" dumpsys input_method; sleep 8
+sh_ input tap 764 1620; sleep 4
+sh_ input tap 582 1620; sleep 3; shot search-start
+type_keys "subah"; shot search-typed
+sh_ input tap 360 1630; sleep 4; shot search-pasted
+want=$(python3 -c "import zlib; print('%08x' % zlib.crc32(b'meeting kal subah 10 baje'))")
+status=$(ui | grep -o 'text="Characters: [^"]*"' | head -1)
+[[ "$status" == *"Characters: 25 · Checksum: $want"* ]] && ok "clip search finds and pastes the clip" \
+    || fail "clip search: expected 'meeting kal subah 10 baje' (checksum $want), $status"
+no_crash "clip search"
 
 echo "== Clip from database version 3"
 sh_ am force-stop $PKG; sh_ "rm -f $DB*"

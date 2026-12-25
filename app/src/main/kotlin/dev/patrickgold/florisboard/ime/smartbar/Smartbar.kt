@@ -1,7 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): the toolbar no longer opens over the suggestions when autofill changes.
+ * Modified by Avatartype (2026): the toolbar no longer opens over the suggestions when autofill changes;
+ * shows the clip search while it is on.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,6 +18,9 @@
  */
 
 package dev.patrickgold.florisboard.ime.smartbar
+
+import dev.patrickgold.florisboard.ime.clipboard.ClipSearch
+import dev.patrickgold.florisboard.ime.clipboard.ClipSearchRow
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -96,6 +100,12 @@ private val NoAnimationTween = tween<Float>(0)
 @Composable
 fun Smartbar() {
     val prefs by FlorisPreferenceStore
+    // Avatartype: while a clip search is on, the bar shows the search and the clips that match.
+    val clipSearch by ClipSearch.query.collectAsState()
+    clipSearch?.let { query ->
+        ClipSearchRow(query)
+        return
+    }
     val smartbarEnabled by prefs.smartbar.enabled.observeAsState()
     val extendedActionsPlacement by prefs.smartbar.extendedActionsPlacement.observeAsState()
 
