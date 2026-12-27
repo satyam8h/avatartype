@@ -36,7 +36,7 @@ Android library brings the internet permission and telemetry.
 ## Tests
 
 `tools/voice/run.sh` checks the rules (also in CI); with a pack and recordings it plays them as if spoken live, also as on a
-six times slower device. The emulator test uses the draft release `voice-test` (pack, `speech.raw`, `expected.txt`); dev
-builds read `no_backup/voice/test.raw` instead of the microphone if it exists.
+six times slower device. For the emulator test `tools/smoke-test/get-voice.sh` makes the pack from the public model
+and takes one clip of FLEURS (Google, CC BY 4.0); dev builds read `no_backup/voice/test.raw` instead of the microphone if it exists.
 `hindi_latin.tsv` is built by `tools/voice/romans.py DATA` from the data of `tools/hindi/count.sh` and the hand-written
 `tools/voice/spellings.tsv`. Don't add words that the exam missed one by one.

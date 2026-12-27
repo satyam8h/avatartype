@@ -204,8 +204,10 @@ jobs:
           gh release download "stage-test-${GITHUB_REF_NAME//\//-}" -D new
           ls -l new
           mv new/*.apk new.apk
-          # The voice pack and a recording (Monsoon, CC BY 4.0), too big for the repository. Without them that part is skipped.
-          gh release download voice-test -D voice || true
+
+      # Made from public sources each time. If they can't be reached, that part of the test is skipped with a warning.
+      - name: Make the voice pack for the test
+        run: bash tools/smoke-test/get-voice.sh voice || { rm -rf voice; echo "::warning::No voice pack, recognition isn't tested"; }
 
       # "[taps]" in the commit message counts lost taps on the clipboard button instead of the whole test.
       - name: Test the APK on an emulator
