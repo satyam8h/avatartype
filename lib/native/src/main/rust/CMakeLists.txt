@@ -1,4 +1,4 @@
-# Modified by Avatartype (2026): also builds the LatinIME engine library.
+# Modified by Avatartype (2026): also builds the LatinIME engine library and the voice engine.
 cmake_minimum_required(VERSION 3.22)
 
 project(florisboard)
@@ -60,6 +60,12 @@ add_dependencies(fl_native fl_native_rust_build)
 add_subdirectory(
     ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../libnative/latinime
     ${CMAKE_CURRENT_BINARY_DIR}/latinime
+)
+
+# Avatartype: voice typing (libavatartype_voice.so, libavatartype_voice_dot.so), see libnative/voice/CMakeLists.txt.
+add_subdirectory(
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../../../../libnative/voice
+    ${CMAKE_CURRENT_BINARY_DIR}/voice
 )
 
 # TODO: check if there's a better way than allowing multiple symbol definitions

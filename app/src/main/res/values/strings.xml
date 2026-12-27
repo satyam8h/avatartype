@@ -1,4 +1,4 @@
-<!-- Modified by Avatartype (2026): app name changed from FlorisBoard to Avatartype. -->
+<!-- Modified by Avatartype (2026): app name changed from FlorisBoard to Avatartype; texts of new functions. -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="app_name">Avatartype</string>
 
@@ -1220,5 +1220,33 @@
         <item quantity="one">{v} candidate</item>
         <item quantity="other">{v} candidates</item>
     </plurals>
+
+    <!-- Avatartype: voice typing -->
+    <string name="settings__voice__title">Voice typing</string>
+    <string name="settings__voice__summary">Speak Hindi or Hinglish, without internet</string>
+    <string name="settings__voice__about">Tap the mic in the toolbar and speak. Your voice is turned into text on this phone and is never saved or sent. It is made for Hindi mixed with English words. For whole English sentences it is not good.</string>
+    <string name="settings__voice__unsupported">This phone has a 32-bit processor, which is too slow for voice typing.</string>
+    <string name="settings__voice__step_pack">1. Voice pack</string>
+    <string name="settings__voice__step_microphone">2. Microphone</string>
+    <string name="settings__voice__step_try">3. Try it</string>
+    <string name="settings__voice__pack_missing">Voice typing needs a voice pack of about 70 MB. Avatartype has no internet access, so download the file with your browser and then choose it here.</string>
+    <string name="settings__voice__pack_installed">The voice pack is installed ({size} MB). The downloaded file is no longer needed.</string>
+    <string name="settings__voice__pack_choose">Choose the file</string>
+    <string name="settings__voice__pack_copying">Checking the file …</string>
+    <string name="settings__voice__pack_failed">This file can’t be used: {reason}. Download it again and choose that file.</string>
+    <string name="settings__voice__pack_remove">Remove</string>
+    <string name="settings__voice__microphone_allow">Allow the microphone</string>
+    <string name="settings__voice__microphone_allowed">Allowed. The microphone is only on while the bar shows “Speak now”.</string>
+    <string name="settings__voice__microphone_missing">The keyboard may not use the microphone yet. If nothing happens when you tap the button, allow it in the phone’s app settings.</string>
+    <string name="settings__voice__app_settings">App settings</string>
+    <string name="settings__voice__try_hint">Tap here, then tap the mic in the toolbar and speak</string>
+    <string name="settings__voice__speed_button">Measure the speed</string>
+    <string name="settings__voice__speed_result">5 seconds of speech take {seconds} s, with {threads} threads. Opening the voice pack takes {open} s.</string>
+    <string name="settings__voice__credit">Speech model: IndicConformer by AI4Bharat (MIT), converted by trysem (CC BY 4.0) and made smaller for this app. Runs on ggml (MIT).</string>
+    <string name="voice__listening">Speak now …</string>
+    <string name="voice__finishing">One moment …</string>
+    <string name="voice__not_here">Voice typing is off in this field</string>
+    <string name="voice__no_microphone">The microphone can’t be used right now. Another app may be recording.</string>
+    <string name="voice__pack_broken">The voice pack can’t be used. Choose it again in Settings &gt; Typing &gt; Voice typing.</string>
 
 </resources>

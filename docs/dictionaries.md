@@ -62,6 +62,13 @@ Counts and single words only, no sentences. Built by `tools/hindi/count.sh DATA`
 The data isn't in this repository (4 GB), so CI can't rebuild the file. CI runs `tools/hindi/run.sh` instead.
 Google's Dakshina dataset is only an exam (`run.sh FILE`); nothing from it may get into the app.
 
+## hindi_latin.tsv (same folder)
+
+How voice typing writes Hindi words in Latin letters (`HindiToLatin.java`), 1.5 MB, 0.4 MB in the APK. Lines "Hindi TAB Latin"; "~" and
+"^" stand before the sound and the consonants of English words, "=" before English words that are found letter by letter.
+Built by `tools/voice/romans.py` from this project's word lists, Aksharantar (without "Dakshina" and "Existing") and the
+counts of GlotCC. CI can't rebuild it.
+
 ## What is learned from the user
 
 `PersonalWords` keeps counts of words, of word pairs and of three words in a row, never sentences, in

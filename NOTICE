@@ -50,6 +50,15 @@ The Hindi script model (hindi.bin, built by tools/hindi/build.py) was made from:
 It is tested with the Dakshina dataset (https://github.com/google-research-datasets/dakshina), Google LLC, CC BY-SA 4.0,
 which is not part of the app or of this repository.
 
+Voice typing uses the speech model IndicConformer (Hindi) by AI4Bharat (https://github.com/AI4Bharat/IndicConformerASR),
+licensed under the MIT License, from the ONNX export by trysem
+(https://huggingface.co/trysem/indicconformer-120m-onnx), licensed under Creative Commons Attribution 4.0
+(https://creativecommons.org/licenses/by/4.0/). The model is not part of the app but of the voice pack, which was
+modified: tools/voice/convert.py left out other scripts and rounded the weights to 4 bits. The code that runs it is
+Avatartype's own and uses ggml (https://github.com/ggml-org/ggml), Copyright (c) 2023-2026 The ggml authors, licensed
+under the MIT License, which is in libnative/voice/ggml/LICENSE. hindi_latin.tsv was made with Aksharantar and GlotCC,
+see above. Voice typing was tested with the Monsoon hi-IN and FLEURS datasets (CC BY 4.0), which are not part of the app.
+
 Autocorrect and the key borders were tuned and are tested with taps from the Tap
 Typing with Touch Sensing Images (TSI) Dataset, Google LLC, by Piyawat
 Lertvittayakumjorn, Shanqing Cai, Billy Dou, Cedric Ho and Shumin Zhai

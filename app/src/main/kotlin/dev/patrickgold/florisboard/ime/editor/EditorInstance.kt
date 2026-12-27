@@ -6,7 +6,7 @@
  * autocorrection with undo;
  * long pastes are sent in pieces, never with a space in front; Copy and Cut ask the app itself first;
  * code mode in code editors (CodeApps); a clip search ends in a new field; a snippet replaces its typed name;
- * Hindi script only where words are written.
+ * Hindi script only where words are written; voice typing ends in a new field.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -51,6 +51,7 @@ import dev.patrickgold.florisboard.keyboardManager
 import dev.patrickgold.florisboard.lib.ext.ExtensionComponentName
 import dev.patrickgold.florisboard.nlpManager
 import dev.patrickgold.florisboard.subtypeManager
+import dev.patrickgold.florisboard.voiceTyping
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -139,6 +140,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     override fun handleStartInputView(editorInfo: FlorisEditorInfo, isRestart: Boolean) {
         // Avatartype: a clip search belongs to the field it was started in.
         if (!isRestart) dev.patrickgold.florisboard.ime.clipboard.ClipSearch.stop()
+        if (!isRestart) endVoiceTyping()
         if (isRestart && editorInfo.initialSelection.end == 0) {
             // Many chat apps restart the input for the next message as soon as one was sent.
             typedText.onEnterAction()
@@ -205,6 +207,22 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         }
         updateLearning()
     }
+
+    private fun endVoiceTyping() {
+        val voiceTyping = appContext.voiceTyping()
+        if (voiceTyping.isInitialized()) voiceTyping.value.cancel()
+    }
+
+    override fun handleFinishInputView() {
+        endVoiceTyping()
+        super.handleFinishInputView()
+    }
+
+    /** Whether words can be dictated here: not into passwords and numbers. */
+    val isVoiceAllowed: Boolean
+        get() = !activeInfo.isRawInputEditor && activeState.keyVariation != KeyVariation.PASSWORD &&
+            activeState.keyboardMode != KeyboardMode.NUMERIC && activeState.keyboardMode != KeyboardMode.PHONE &&
+            activeState.keyboardMode != KeyboardMode.PHONE2
 
     /** To be called when a text field was opened or incognito mode was switched. */
     fun updateLearning() {
@@ -415,6 +433,18 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         }.also {
             updateLastCommitPosition()
             reportText(typedLength = text.length)
+        }
+    }
+
+    /** Avatartype: types a spoken phrase, with a space in front where one is needed. */
+    fun commitVoice(text: String): Boolean {
+        if (text.isEmpty() || !isVoiceAllowed) return false
+        val isPhantomSpaceActive = phantomSpace.determine(text, forceActive = true)
+        phantomSpace.setActive(showComposingRegion = false)
+        return super.commitText(if (isPhantomSpaceActive) "$SPACE$text" else text).also {
+            updateLastCommitPosition()
+            // Not counted as typed: what the recognition got wrong must not be learned as the user's words.
+            reportText(typedLength = 0)
         }
     }
 

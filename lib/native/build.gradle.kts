@@ -3,7 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 /*
  * Copyright (C) 2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): builds the LatinIME engine library, Java glue sources and
+ * Modified by Avatartype (2026): builds the LatinIME engine and voice libraries, Java glue sources and
  * keep rules for it.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
@@ -44,7 +44,7 @@ android {
 
         externalNativeBuild {
             cmake {
-                targets("fl_native", "latinime")
+                targets("fl_native", "latinime", "avatartype_voice", "avatartype_voice_dot")
                 arguments(
                     "-DCMAKE_ANDROID_API=$minSdk",
                 )

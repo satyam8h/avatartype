@@ -3,7 +3,7 @@
  *
  * Modified by Avatartype (2026): status card describes the new English suggestions;
  * settings for Hinglish, next words and learning;
- * autocorrect setting; setting for keys that adapt to the thumbs; Hindi script setting.
+ * autocorrect setting; setting for keys that adapt to the thumbs; Hindi script setting; voice typing.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.Language
+import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.SpaceBar
 import androidx.compose.material3.Card
 import androidx.compose.material3.Text
@@ -210,6 +211,15 @@ fun TypingScreen() = FlorisScreen {
                 summary = stringRes(R.string.pref__spelling__use_udm_entries__summary),
                 enabledIf = { florisSpellCheckerEnabled.value },
                 visibleIf = { false }, // For now
+            )
+        }
+
+        PreferenceGroup(title = stringRes(R.string.settings__voice__title)) {
+            Preference(
+                icon = Icons.Default.Mic,
+                title = stringRes(R.string.settings__voice__title),
+                summary = stringRes(R.string.settings__voice__summary),
+                onClick = { navController.navigate(Routes.Settings.Voice) },
             )
         }
 

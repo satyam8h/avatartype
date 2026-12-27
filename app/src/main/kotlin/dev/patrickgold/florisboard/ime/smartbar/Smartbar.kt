@@ -2,7 +2,7 @@
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
  * Modified by Avatartype (2026): the toolbar no longer opens over the suggestions when autofill changes;
- * shows the clip search, the snippets and the naming of a clip while they are on.
+ * shows the clip search, the snippets and the naming of a clip while they are on; shows what voice typing hears.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,6 +21,8 @@ package dev.patrickgold.florisboard.ime.smartbar
 
 import dev.patrickgold.florisboard.ime.clipboard.ClipSearch
 import dev.patrickgold.florisboard.ime.clipboard.ClipSearchRow
+import dev.patrickgold.florisboard.ime.voice.VoiceRow
+import dev.patrickgold.florisboard.voiceTyping
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -104,6 +106,13 @@ fun Smartbar() {
     val clipSearch by ClipSearch.state.collectAsState()
     clipSearch?.let { state ->
         ClipSearchRow(state)
+        return
+    }
+    // Avatartype: while the keyboard listens, the bar shows what it hears.
+    val voiceTyping by LocalContext.current.voiceTyping()
+    val voice by voiceTyping.state.collectAsState()
+    voice?.let { state ->
+        VoiceRow(voiceTyping, state)
         return
     }
     val smartbarEnabled by prefs.smartbar.enabled.observeAsState()

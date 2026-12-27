@@ -131,6 +131,16 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
 - `tools/hindi/data/chat-exam.tsv` and Dakshina's test files are exams: never tune on them, never add their misses by hand.
   Tune with `chat-dev.tsv`. Dakshina's licence is share-alike: keep it out of the model and the repository.
 
+## Voice typing
+
+- See `docs/voice.md`. The voice pack is not in the app and the app must not download it: no INTERNET permission. Don't add
+  onnxruntime, its library brings that permission and telemetry. CI's emulator test checks the permissions of the APK.
+- Sound stays in memory and is dropped with its phrase. Never save or log it, or the text that was heard.
+- Text goes into the field only for finished phrases, on the main thread, and only while `dictation` is still the same: words
+  must never land in the next field. What was heard is not learned as typed.
+- `VoiceSession` and `HindiToLatin` have no Android in them, so test them with `tools/voice/run.sh` first.
+- `libavatartype_voice_dot.so` uses instructions that older 64-bit phones lack; `VoiceEngine.hasDotProduct` decides.
+
 ## Swipe typing
 
 - `libnative/swipe`: `encoder.cpp` runs FUTO's network, `word_search.cpp` finds words of the dictionaries that fit. Own code; never

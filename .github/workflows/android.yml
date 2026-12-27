@@ -78,6 +78,7 @@ jobs:
           bash tools/scoreboard/run.sh
           bash tools/swipe/run.sh
           bash tools/hindi/run.sh
+          bash tools/voice/run.sh
 
       # A schema committed with a placeholder identity hash (all zeros) is written by Room during the build; the step
       # "Room schemas as built" then prints it, to be committed.
@@ -203,6 +204,8 @@ jobs:
           gh release download "stage-test-${GITHUB_REF_NAME//\//-}" -D new
           ls -l new
           mv new/*.apk new.apk
+          # The voice pack and a recording (Monsoon, CC BY 4.0), too big for the repository. Without them that part is skipped.
+          gh release download voice-test -D voice || true
 
       # "[taps]" in the commit message counts lost taps on the clipboard button instead of the whole test.
       - name: Test the APK on an emulator

@@ -12,6 +12,7 @@
 #   8. a keyboard photo can be picked, adjusted, cancelled, adjusted again and removed without leaving copies
 #   9. a clip of 500,000 characters is pasted complete into a field of another process
 #   (after 7) Hindi script: words change on space, backspace takes it back, the switch turns it off again
+#   (after Hindi script) voice typing: a voice pack can be measured, a recording becomes text (needs voice/, see android.yml)
 #  10. clips can be searched with the letter keys and pasted from the suggestion bar
 #  11. a clip can be named; typing the name or the snippets button inserts it
 # Usage: run.sh OLD_APK NEW_APK OUT_DIR
@@ -278,6 +279,45 @@ open_typing; tap_text "Hindi script"; sleep 3
 use_our_keyboard; tap_text "Try out your setup"; wait_for "mInputShown=true" dumpsys input_method; sleep 8
 type_keys "kaise_"; [[ "$(field_text)" =~ [Kk]"aise " ]] && ok "Hindi script can be switched off" || fail "still Hindi after switching off: '$(field_text)'"
 no_crash "Hindi script"
+
+echo "== Voice typing (stage 7A)"
+VOICE=/data/data/$PKG/no_backup/voice; MIC="1026 1620"
+open_voice() {
+    sh_ am force-stop $PKG; sleep 2
+    sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/settings/voice -p $PKG > /dev/null; sleep 10
+}
+if aapt=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | tail -1); [ -n "$aapt" ]; then
+    permissions=$("$aapt" dump permissions "$NEW")
+    [[ "$permissions" == *RECORD_AUDIO* && "$permissions" != *INTERNET* && "$permissions" != *NETWORK* ]] \
+        && ok "the app may use the microphone but not the internet" || fail "permissions: $permissions"
+fi
+open_keyboard; sh_ input tap $MIC; sleep 8; shot voice-no-pack
+ui | grep "Choose the file" > /dev/null && ok "without a voice pack the mic opens the setup" || fail "the mic without a voice pack doesn't open the setup"
+if ls voice/*.gguf voice/*.raw > /dev/null 2>&1; then
+    adb push voice/*.gguf /sdcard/Download/avatartype-voice.gguf > /dev/null
+    sh_ "mkdir -p $VOICE; cp /sdcard/Download/avatartype-voice.gguf $VOICE/hindi.gguf; chown -R \$(stat -c %u:%g /data/data/$PKG) $VOICE; restorecon -R $VOICE"
+    sh_ pm grant $PKG android.permission.RECORD_AUDIO
+    open_voice; shot voice-setup; tap_text "Measure the speed"
+    for _ in $(seq 20); do sleep 5; speed=$(ui | grep -o 'text="5 seconds of speech[^"]*"'); [ -n "$speed" ] && break; done
+    shot voice-speed
+    [ -n "$speed" ] && ok "the voice pack works: $speed" || fail "the voice pack can't be measured"
+    echo "MEMORY with the voice pack: $(sh_ dumpsys meminfo $PKG | grep -m1 "TOTAL PSS")"
+    adb push voice/*.raw $VOICE/test.raw > /dev/null
+    sh_ "chown -R \$(stat -c %u:%g /data/data/$PKG) $VOICE; restorecon -R $VOICE"
+    open_keyboard; sh_ input tap $MIC; sleep 4; shot voice-listening; sleep 4; shot voice-hearing
+    # The recording is followed by silence, so the phrase ends by itself, and after 15 seconds the listening.
+    for _ in $(seq 12); do sleep 5; heard=$(field_text); [[ "$heard" == *"$(cat voice/expected.txt)"* ]] && break; done
+    shot voice-typed
+    [[ "$heard" == *"$(cat voice/expected.txt)"* ]] && ok "speech becomes text: '$heard'" || fail "speech: the field has '$heard'"
+    sleep 25; shot voice-ended
+    type_keys "ok"; [[ "$(field_text)" == "$heard "*ok ]] && ok "typing goes on after the voice" || fail "after the voice the field has '$(field_text)'"
+    sh_ input tap $MIC; sleep 9; type_keys "a"; shot voice-stopped
+    echo "NOTE typed while listening: '$(field_text)'"
+    sh_ "rm -rf $VOICE"; sh_ rm /sdcard/Download/avatartype-voice.gguf
+else
+    echo "NOTE no voice pack here, recognition isn't tested"
+fi
+no_crash "voice typing"
 
 echo "== Settings screen"
 sh_ am start -n $PKG/dev.patrickgold.florisboard.SettingsLauncherAlias > /dev/null; sleep 6; shot new-settings

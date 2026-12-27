@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): the paste check process starts nothing of the keyboard.
+ * Modified by Avatartype (2026): the paste check process starts nothing of the keyboard; voice typing.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -84,6 +84,7 @@ class FlorisApplication : Application() {
     val nlpManager = lazy { NlpManager(this) }
     val subtypeManager = lazy { SubtypeManager(this) }
     val themeManager = lazy { ThemeManager(this) }
+    val voiceTyping = lazy { dev.patrickgold.florisboard.ime.voice.VoiceTyping(this) }
 
     override fun onCreate() {
         super.onCreate()
@@ -177,3 +178,5 @@ fun Context.nlpManager() = this.florisApplication().nlpManager
 fun Context.subtypeManager() = this.florisApplication().subtypeManager
 
 fun Context.themeManager() = this.florisApplication().themeManager
+
+fun Context.voiceTyping() = this.florisApplication().voiceTyping

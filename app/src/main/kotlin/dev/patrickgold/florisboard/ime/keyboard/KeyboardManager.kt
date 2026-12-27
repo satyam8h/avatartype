@@ -6,7 +6,7 @@
  * autocorrection on space and punctuation, backspace takes it back;
  * swiped words come with alternatives;
  * code mode: code row and no automatic capitals in code editors; keys type into the clip search while it is on;
- * snippets; Hindi script mode.
+ * snippets; Hindi script mode; own voice typing.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -73,6 +73,7 @@ import dev.patrickgold.florisboard.lib.uppercase
 import dev.patrickgold.florisboard.lib.util.InputMethodUtils
 import dev.patrickgold.florisboard.nlpManager
 import dev.patrickgold.florisboard.subtypeManager
+import dev.patrickgold.florisboard.voiceTyping
 import java.lang.ref.WeakReference
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineScope
@@ -104,6 +105,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     private val editorInstance by context.editorInstance()
     private val extensionManager by context.extensionManager()
     private val nlpManager by context.nlpManager()
+    private val voiceTyping by context.voiceTyping()
     private val subtypeManager by context.subtypeManager()
 
     private val scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
@@ -792,6 +794,9 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
     override fun onInputKeyUp(data: KeyData) = activeState.batchEdit {
         val windowController = FlorisImeService.windowControllerOrNull() ?: return@batchEdit
         if (ClipSearch.isActive && typeIntoClipSearch(data)) return@batchEdit
+        if (voiceTyping.isListening && data.code != KeyCode.VOICE_INPUT && voiceTyping.endForKey(data.code == KeyCode.DELETE)) {
+            return@batchEdit
+        }
         val undoable = undoableAutocorrection
         undoableAutocorrection = null
         if (data.code == KeyCode.DELETE) {
@@ -866,7 +871,7 @@ class KeyboardManager(context: Context) : InputKeyEventReceiver {
                     appContext.showShortToastSync(R.string.clip__no_snippets)
                 }
             }
-            KeyCode.VOICE_INPUT -> FlorisImeService.switchToVoiceInputMethod()
+            KeyCode.VOICE_INPUT -> voiceTyping.toggle()
             KeyCode.KANA_SWITCHER -> handleKanaSwitch()
             KeyCode.KANA_HIRA -> handleKanaHira()
             KeyCode.KANA_KATA -> handleKanaKata()
