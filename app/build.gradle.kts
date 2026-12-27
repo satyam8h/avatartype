@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2022-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): app ID, app names, dev signing config, optimised "dev" build type.
+ * Modified by Avatartype (2026): app ID, app names, dev signing config, optimised "dev" build type, release signing.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -124,6 +124,18 @@ android {
             keyAlias = "avatartype-dev"
             keyPassword = "avatartype-dev"
         }
+
+        // The release key is not in this repository. The release workflow gets it from GitHub's secrets; without it a
+        // release build stays unsigned.
+        System.getenv("AVATARTYPE_KEYSTORE")?.takeIf { it.isNotEmpty() }?.let { path ->
+            create("release") {
+                storeFile = file(path)
+                storePassword = System.getenv("AVATARTYPE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("AVATARTYPE_KEY_ALIAS")
+                // The usual kind of key store (PKCS12) has one password for both.
+                keyPassword = System.getenv("AVATARTYPE_KEYSTORE_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -157,6 +169,7 @@ android {
 
         named("release") {
             versionNameSuffix = projectVersionNameSuffix
+            signingConfig = signingConfigs.findByName("release")
 
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             isMinifyEnabled = true

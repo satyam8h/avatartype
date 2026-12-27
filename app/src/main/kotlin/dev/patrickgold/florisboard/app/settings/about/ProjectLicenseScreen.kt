@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  *
- * Modified by Avatartype (2026): also shows the license of the swipe model.
+ * Modified by Avatartype (2026): also shows the license of the swipe model and the credits.
  */
 
 package dev.patrickgold.florisboard.app.settings.about
@@ -43,6 +43,11 @@ import org.florisboard.lib.compose.stringRes
 @Composable
 fun ProjectLicenseScreen() =
     LicenseTextScreen(R.string.about__project_license__title, "license/project_license.txt", isWrapped = false)
+
+/** Where parts of the app and its data come from: the NOTICE file, and the licenses that ask to be shown. */
+@Composable
+fun CreditsScreen() =
+    LicenseTextScreen(R.string.about__credits__title, "license/credits.txt", isWrapped = true)
 
 /** The license of the model that reads swipes. */
 @Composable

@@ -323,6 +323,26 @@ echo "== Settings screen"
 sh_ am start -n $PKG/dev.patrickgold.florisboard.SettingsLauncherAlias > /dev/null; sleep 6; shot new-settings
 no_crash "settings"
 
+sh_ am force-stop $PKG; sleep 2
+sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/settings/about/credits -p $PKG > /dev/null; sleep 8; shot credits
+ui | grep "IndicConformer" > /dev/null && ok "the credits are shown" || fail "the credits aren't shown"
+
+echo "== Backup to the Google account"
+# Android's own test transport writes the backup into a file on the phone.
+sh_ bmgr enable true > /dev/null
+sh_ bmgr transport com.android.localtransport/.LocalTransport > /dev/null
+sh_ settings put secure backup_local_transport_parameters is_encrypted=true,fake_encryption_flag=true > /dev/null
+sh_ bmgr backupnow $PKG | tail -3
+archive=$(sh_ "find /data /cache -path '*_full*' -name $PKG 2>/dev/null" | head -1)
+if [ -n "$archive" ]; then
+    names=$(sh_ "tar tf $archive")
+    echo "$names" | head -20
+    [[ "$names" == *jetpref_datastore* ]] && ok "settings are in the backup" || fail "settings are missing in the backup"
+    echo "$names" | grep -iE "clip|learned|voice|photo|no_backup" > /dev/null && fail "private data is in the backup" || ok "no clips, learned words or photos in the backup"
+else
+    echo "NOTE the emulator made no backup, its contents aren't checked"
+fi
+
 echo "== Typing Lab"
 sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/devtools/typing-lab -p $PKG > /dev/null; sleep 8
 tap_text "Start"; sleep 8; shot lab-recording

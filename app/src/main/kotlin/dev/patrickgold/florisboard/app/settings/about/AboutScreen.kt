@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): app icon description.
+ * Modified by Avatartype (2026): app icon description; credits.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -120,6 +120,12 @@ fun AboutScreen() = FlorisScreen {
             title = stringRes(R.string.about__project_license__title),
             summary = stringRes(R.string.about__project_license__summary, "license_name" to "Apache 2.0"),
             onClick = { navController.navigate(Routes.Settings.ProjectLicense) },
+        )
+        Preference(
+            icon = Icons.Outlined.Description,
+            title = stringRes(R.string.about__credits__title),
+            summary = stringRes(R.string.about__credits__summary),
+            onClick = { navController.navigate(Routes.Settings.Credits) },
         )
         Preference(
             icon = Icons.Outlined.Description,

@@ -23,7 +23,7 @@ Pushes to `stage/**` branches also test the APK on an emulator, and publish noth
 No local Android setup is needed.
 
 The dev APK uses the app ID `com.avatartype.keyboard.debug`. Release builds
-(`com.avatartype.keyboard`) need a separate release key, which is not set up yet. The committed
+(`com.avatartype.keyboard`) need a separate release key, see [docs/release.md](docs/release.md). The committed
 `app/avatartype-dev.keystore` is for dev builds only. Because it is public, install dev builds only from this
 repo's own releases: anyone could sign an APK with it.
 

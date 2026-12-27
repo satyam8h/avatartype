@@ -79,6 +79,9 @@ jobs:
           bash tools/swipe/run.sh
           bash tools/hindi/run.sh
           bash tools/voice/run.sh
+          bash tools/make-credits.sh
+          git diff --exit-code -- app/src/main/assets/license \
+            || { echo "::error::NOTICE has changed: run tools/make-credits.sh and commit"; exit 1; }
 
       # A schema committed with a placeholder identity hash (all zeros) is written by Room during the build; the step
       # "Room schemas as built" then prints it, to be committed.
@@ -147,6 +150,7 @@ jobs:
             || { echo "::error::Not signed with the dev key"; exit 1; }
           grep -q "assets/dexopt/baseline.prof" contents.txt \
             || { echo "::error::Baseline profile missing from the APK"; exit 1; }
+          bash tools/check-page-size.sh "$apk"
           ls -l "$apk"
           echo "APK checks passed"
 
@@ -184,7 +188,7 @@ jobs:
     needs: build
     if: ${{ !cancelled() && needs.build.result != 'failure' && startsWith(github.ref, 'refs/heads/stage/') && needs.build.outputs.emulator != 'false' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
 
     steps:
       - uses: actions/checkout@v4

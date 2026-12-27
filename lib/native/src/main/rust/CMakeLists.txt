@@ -1,4 +1,4 @@
-# Modified by Avatartype (2026): also builds the LatinIME engine library and the voice engine.
+# Modified by Avatartype (2026): also builds the LatinIME engine library and the voice engine; 16 KB pages.
 cmake_minimum_required(VERSION 3.22)
 
 project(florisboard)
@@ -70,5 +70,7 @@ add_subdirectory(
 
 # TODO: check if there's a better way than allowing multiple symbol definitions
 target_link_libraries(fl_native
+    # Avatartype: phones with memory pages of 16 KB can only load libraries that are aligned to them; Google Play requires it.
+    -Wl,-z,max-page-size=16384
     android log -Wl,--whole-archive -Wl,--allow-multiple-definition -Wl,--build-id=none ${FL_NATIVE_RUST_PATH}
 )

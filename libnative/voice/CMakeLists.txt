@@ -8,6 +8,11 @@
 cmake_minimum_required(VERSION 3.22)
 project(avatartype_voice C CXX)
 
+if(ANDROID)
+    # Also for the empty ones: phones with memory pages of 16 KB load only libraries aligned to them.
+    add_link_options(-Wl,-z,max-page-size=16384)
+endif()
+
 set(GGML ${CMAKE_CURRENT_SOURCE_DIR}/ggml)
 set(CPU ${GGML}/src/ggml-cpu)
 set(SOURCES

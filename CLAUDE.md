@@ -61,8 +61,10 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
 - Toolchain (from upstream): JDK 17, Gradle wrapper, NDK 26.1, CMake 4.0.2, Rust for
   `lib/native` (currently a placeholder crate).
 - Dev builds are signed with `app/avatartype-dev.keystore`. It is committed on purpose, so
-  updates install over each other. Release signing is not set up. Never use the dev key
-  for the Play Store.
+  updates install over each other. Never use the dev key for the Play Store. Releases: `.github/workflows/release.yml`,
+  `docs/release.md`. The owner makes the release key and puts it into GitHub's secrets: never ask for it or its password.
+- After changing NOTICE run `tools/make-credits.sh`. `data_extraction_rules.xml` lists what Android may back up: clipboard,
+  learned words, voice and photo must stay out; the emulator test looks into a real backup.
 
 ## Saved clips
 

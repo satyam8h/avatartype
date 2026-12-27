@@ -165,7 +165,7 @@ Each phase ends when its gate passes on the owner's phone (Snapdragon 695, 120 H
 | 6B 🔨 | Clipboard search and snippets; code mode | |
 | 7A 🔨 | Offline Hinglish voice typing, see `docs/voice.md` | 10 people use it for a week |
 | 7B | Hindi script conversion | |
-| 7C | Release preparation | |
+| 7C 🔨 | Release preparation, see `docs/release.md` | |
 
 **Hinglish comes before autocorrect on purpose.** Measured on 23 Dec: the engine knows 10 of 85 common Hinglish words and suggests "Lenin" for "lekin", so autocorrect would ruin correct words.
 
@@ -175,6 +175,11 @@ suggestion and Hinglish 9.2%; 28.8% of correct Hinglish words were left alone.
 **Phone baseline from the Typing Lab:** not measured yet. Fill in from the owner's first run.
 
 **Baseline, build 01f536f against stage 0A** (emulator, 40 letters, third round): main thread 25.0 ms per key before, 5.2 ms after; whole app 58.8 ms before, 33.8 ms after. Only good for comparing builds, not for judging a real phone. APK size 43.7 MB before, 20.7 MB after.
+
+**Stage 7C, code side (27 Dec 2026):** credits screen; release workflow with its own key (the owner has to make the key); checks for
+permissions, app ID, key and page size. Two faults fixed: Android 12 and newer got backup rules in the old format, so clipboard
+history could end up in the Google backup; `libfl_native.so` wasn't aligned to 16 KB, which Google Play refuses. Open: see the
+list in `docs/release.md`.
 
 **Stage 7A built and emulator-tested (27 Dec 2026, 0 failures), not yet tried on a real phone:** the mic key in the toolbar listens and types Hinglish, offline. Needs a
 voice pack of 69 MB that is downloaded with the browser and picked in Settings > Typing > Voice typing. 12.2% of the words are
@@ -316,4 +321,4 @@ No internet permission means large models must ship with the app, or come in som
 2. Done: 4C (three words back) and 5A (swipe typing). 4B is dropped: there is no model to run.
 3. 6A and 6B are built (open in 6B: arrow keys and closing brackets in code mode). 5B: the owner's first swipes needed no change; a check at
    chat speed is open.
-   7A (Hinglish voice typing) and 7B (Hindi script) are built, waiting for the owner's phone. Then 7C (release).
+   7A (Hinglish voice typing) and 7B (Hindi script) are built, waiting for the owner's phone. 7C: the open points are in `docs/release.md`.

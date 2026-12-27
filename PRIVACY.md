@@ -1,12 +1,12 @@
 # Avatartype privacy policy (DRAFT)
 
-Last updated: 23 December 2026.
+Last updated: 27 December 2026.
 Status: draft for the dev builds. It must be checked against the actual release build and
 hosted at a public address before Avatartype goes on the Play Store.
 
 ## Short version
 
-Avatartype does not have internet access. What you type stays on your phone.
+Avatartype does not have internet access. What you type and say stays on your phone.
 
 ## Details
 
@@ -24,9 +24,13 @@ Avatartype does not have internet access. What you type stays on your phone.
   land on each key, as an average.
 - **List of corrections:** if you switch it on under Devtools > Typing check, Avatartype keeps the last 300 words
   that autocorrect has changed, without the text around them, until you delete them. It is off by default.
+- **Microphone:** used only for voice typing, and only if you allow it. It is on from the moment you tap the mic until the bar
+  stops listening, at the latest 15 seconds after your last word. Your voice is turned into text on the phone and kept in
+  memory only until then. It is never saved or sent.
 - **Android backup:** if your phone's backup is turned on, Android may back up Avatartype's
-  settings, themes and personal dictionary to your Google account. Clipboard history is not
-  part of that backup. (To verify on Android 12 and newer before release.)
+  settings, themes and personal dictionary to your Google account. Clipboard history,
+  learned words, the voice pack and your keyboard photo are not part of it. Dev builds from before 27 December 2026 didn't
+  tell Android 12 and newer correctly what to leave out.
 - **Sensitive clips:** clips that Android marks as sensitive, such as passwords copied from
   a password manager on Android 13 and newer, are hidden in the clipboard view and deleted
   after 60 seconds. You can change that under Settings > Clipboard.

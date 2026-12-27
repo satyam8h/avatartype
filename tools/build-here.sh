@@ -37,7 +37,7 @@ def mirror = { repos -> repos.withType(MavenArtifactRepository).configureEach {
 beforeSettings { s -> mirror(s.pluginManagement.repositories); mirror(s.buildscript.repositories); mirror(s.dependencyResolutionManagement.repositories) }
 allprojects { mirror(repositories); mirror(buildscript.repositories) }
 G
-./gradlew -I "$TOOLS/mirror.gradle" assembleDev -x lintVitalDev -Pkotlin.compiler.execution.strategy=in-process \
+./gradlew -I "$TOOLS/mirror.gradle" ${TASKS:-assembleDev -x lintVitalDev} -Pkotlin.compiler.execution.strategy=in-process \
   --console=plain --max-workers=2 2>&1 | tee "$TOOLS/build.log"
 
 apk=app/build/outputs/apk/dev/app-dev.apk
