@@ -176,7 +176,7 @@ suggestion and Hinglish 9.2%; 28.8% of correct Hinglish words were left alone.
 
 **Baseline, build 01f536f against stage 0A** (emulator, 40 letters, third round): main thread 25.0 ms per key before, 5.2 ms after; whole app 58.8 ms before, 33.8 ms after. Only good for comparing builds, not for judging a real phone. APK size 43.7 MB before, 20.7 MB after.
 
-**Stage 7A built (27 Dec 2026), not yet tried on a real phone:** the mic key in the toolbar listens and types Hinglish, offline. Needs a
+**Stage 7A built and emulator-tested (27 Dec 2026, 0 failures), not yet tried on a real phone:** the mic key in the toolbar listens and types Hinglish, offline. Needs a
 voice pack of 69 MB that is downloaded with the browser and picked in Settings > Typing > Voice typing. 12.2% of the words are
 wrong on unseen spontaneous speech; English sentences are weak. Speed on a phone is unknown. Open: where people download the
 pack from (owner decides), the gate (10 people for a week).
