@@ -342,6 +342,8 @@ if [ -n "$archive" ]; then
 else
     echo "NOTE the emulator made no backup, its contents aren't checked"
 fi
+# A backup stops the app, and Android then goes back to Gboard.
+sleep 5; wait_for "$IME" ime list -a -s; use_our_keyboard
 
 echo "== Typing Lab"
 sh_ am start -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d ui://florisboard/devtools/typing-lab -p $PKG > /dev/null; sleep 8
