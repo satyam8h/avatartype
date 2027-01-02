@@ -6,6 +6,8 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
 
 - **Current work follows the roadmap below** (stages 0A to 7C, agreed 23 Dec 2026). The older "Phase 0 to 4" sections further down are kept for their technical detail only.
 - Stage 0A done: optimised dev build, clipboard databases are never deleted, emulator smoke test.
+- Fixed 2 Jan 2027, not yet confirmed on the owner's phone: no suggestions in Chrome's address bar and Google's search box. Both ask
+  for none; words are now offered there, without autocorrect or learning (`SearchFields`).
 - Done before the roadmap: rebranding and CI; English suggestions and spell checking from the AOSP engine; Gboard-sized emojis; "Keyboard photo" theme; smoother emoji scrolling, key bubble and resizing (build 01f536f, not yet confirmed on a device).
 - Stage 0B done: Typing Lab (Settings > Other > Devtools > Typing Lab) and `tools/scoreboard`, checked in CI.
 - Stage 1A built, not yet confirmed on the owner's phone: keys and key bubble drawn on one surface, touches handled

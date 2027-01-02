@@ -107,9 +107,12 @@ open_page() {
 }
 # The text of the address bar, or of the search box in the page (the last field on the screen).
 bar_text()  { ui | grep -o '<node[^>]*resource-id="com.android.chrome:id/url_bar"[^>]*>' | head -1 | sed 's/.* text="\([^"]*\)".*/\1/'; }
-page_text() { ui | grep -o '<node[^>]*class="android.widget.EditText"[^>]*>' | grep -v url_bar | tail -1 | sed 's/.* text="\([^"]*\)".*/\1/'; }
+# Right after a page was opened the phone doesn't know its fields yet, so this asks again while there is nothing.
+page_text() { local t; for _ in 1 2 3 4 5; do t=$(page_field); [ -n "$t" ] && break; sleep 2; done; echo "$t"; }
+page_field() { ui | grep -o '<node[^>]*class="android.widget.EditText"[^>]*>' | grep -v url_bar | tail -1 | sed 's/.* text="\([^"]*\)".*/\1/'; }
 tap_bar() {
-    local b; b=$(ui | grep -o '<node[^>]*resource-id="com.android.chrome:id/url_bar"[^>]*>' | head -1 | sed 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/')
+    local b; for _ in 1 2 3 4 5 6; do ui | grep url_bar > /dev/null && break; sleep 5; done
+    b=$(ui | grep -o '<node[^>]*resource-id="com.android.chrome:id/url_bar"[^>]*>' | head -1 | sed 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/')
     [ -n "$b" ] || { fail "no address bar on the screen"; return 1; }
     set -- $b; sh_ input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)) > /dev/null
     wait_for "mInputShown=true" dumpsys input_method; sleep 6
@@ -127,20 +130,23 @@ browser_test() {
     echo "== Browser"
     start_browser || return
     in_bar()  { local t; t=$(bar_text);  [ "$t" = "$1" ] && ok "address bar: $2" || fail "address bar: $2, it has '$t' instead of '$1'"; }
+    # Chrome may have added a completion of its own behind what was typed.
+    bar_starts() { local t; t=$(bar_text); [[ "$t" == "$1"* ]] && ok "address bar: $2 ('$t')" || fail "address bar: $2, it has '$t' instead of '$1...'"; }
     in_page() { local t; t=$(page_text); [ "$t" = "$1" ] && ok "search box: $2" || fail "search box: $2, it has '$t' instead of '$1'"; }
     open_page; tap_bar; shot browser-bar; type_keys "recieve"; shot browser-bar-typed
     type_keys "%1"; in_bar "receive" "a suggestion can be picked"; shot browser-bar-picked
-    type_keys "letter"; in_bar "receive letter" "the next word gets its space"
+    type_keys "letter"; bar_starts "receive letter" "the next word gets its space"
     open_page; tap_bar; type_keys "kya_kar_"; shot browser-bar-next; type_keys "%1"
-    [[ "$(bar_text)" =~ ^kya\ kar\ (raha|rahe|rahi)$ ]] && ok "address bar: next word" || fail "address bar: no next word, it has '$(bar_text)'"
+    [[ "$(bar_text)" =~ ^kya\ kar\ (raha|rahe|rahi)(\ .*)?$ ]] && ok "address bar: next word" || fail "address bar: no next word, it has '$(bar_text)'"
     open_page; tap_bar; type_keys "recieve_"; in_bar "recieve " "nothing is corrected"
     open_page; tap_bar; type_keys "flipkart.co"; shot browser-bar-address; in_bar "flipkart.co" "an address stays as typed"
     # Chrome completes "localhost" by itself, because it was opened before. Typing and deleting must not mix that up.
     open_page; tap_bar; type_keys "local"; shot browser-bar-completed; echo "NOTE Chrome completes: '$(bar_text)'"
     type_keys "ity"; in_bar "locality" "typing over the completion of Chrome"
-    open_page; tap_bar; type_keys "local<<"; in_bar "loc" "deleting after a completion"
-    open_page; tap_bar; type_keys "loca"; type_keys "%1"; picked=$(bar_text); shot browser-bar-completed-picked
-    [[ "$picked" =~ ^loca[a-z]*$ ]] && ok "address bar: picking over a completion: $picked" || fail "address bar: picking over a completion gives '$picked'"
+    # The first backspace only takes the completion away, as with every keyboard.
+    open_page; tap_bar; type_keys "local<<"; in_bar "loca" "deleting after a completion"
+    open_page; tap_bar; type_keys "loca"; type_keys "%1"; shot browser-bar-completed-picked
+    type_keys "zq"; in_bar "local zq" "picking over a completion and typing on"
     open_page; tap_bar; type_keys "thequickbrownfoxjumpsoverthelazydog"; in_bar "thequickbrownfoxjumpsoverthelazydog" "no letter lost"
     open_page; tap_box; shot browser-box; type_keys "recieve"; shot browser-box-typed
     type_keys "%1"; in_page "receive" "a suggestion can be picked"; shot browser-box-picked
