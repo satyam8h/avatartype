@@ -1,6 +1,8 @@
 /*
  * Copyright (C) 2022-2025 The FlorisBoard Contributors
  *
+ * Modified by Avatartype (2026): larger words in the suggestion bar.
+ *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
@@ -231,6 +233,9 @@ val FlorisImeThemeBaseStyle = SnyggStylesheet.v2 {
     FlorisImeUi.SmartbarCandidateWord.elementName(selector = SnyggSelector.PRESSED) {
         background = `var`("--surface")
         foreground = `var`("--on-surface")
+    }
+    FlorisImeUi.SmartbarCandidateWordText.elementName {
+        fontSize = fontSize(17.sp)
     }
     FlorisImeUi.SmartbarCandidateWordSecondaryText.elementName {
         fontSize = fontSize(8.sp)

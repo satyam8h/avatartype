@@ -2,7 +2,8 @@
  * Copyright (C) 2024-2025 The FlorisBoard Contributors
  *
  * Modified by Avatartype (2026): three fixed places with the best word in the middle, a tap always gives the word that
- * was touched, feedback on touch, longer hold to remove a word; snippets.
+ * was touched, feedback on touch, longer hold to remove a word; snippets;
+ * long words get smaller instead of being cut off.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -45,7 +46,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.patrickgold.florisboard.app.FlorisPreferenceStore
 import dev.patrickgold.florisboard.ime.input.LocalInputFeedbackController
 import dev.patrickgold.florisboard.ime.nlp.ClipboardSuggestionCandidate
@@ -71,6 +74,9 @@ val CandidatesRowScrollbarHeight = 2.dp
 
 /** Holding a suggestion removes the word for good, so it takes longer than the long press of a key. */
 private const val MinRemoveDelay = 700L
+
+/** A word that is too long for its place gets smaller, down to this size. Only then it is cut off. */
+private val MinWordSize = 12.sp
 
 @Composable
 fun CandidatesRow(modifier: Modifier = Modifier) {
@@ -252,6 +258,7 @@ private fun CandidateItem(
                 },
                 // Bold means: this will replace what was typed.
                 fontWeight = if (candidate.isEligibleForAutoCommit) FontWeight.Bold else null,
+                minFontSize = if (candidate is WordSuggestionCandidate) MinWordSize else TextUnit.Unspecified,
             )
             if (candidate.secondaryText != null) {
                 SnyggText(

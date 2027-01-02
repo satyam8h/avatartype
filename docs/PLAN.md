@@ -8,6 +8,9 @@ Version 3, 23 December 2026 (new roadmap, stages 0A and 0B done). Copyright (C) 
 - Stage 0A done: optimised dev build, clipboard databases are never deleted, emulator smoke test.
 - Fixed 2 Jan 2027, not yet confirmed on the owner's phone: no suggestions in Chrome's address bar and Google's search box. Both ask
   for none; words are now offered there, without autocorrect or learning (`SearchFields`).
+- Words in the suggestion bar are 17sp instead of 14sp (Gboard: about 19), long ones shrink to fit. Key letters stay 22sp, the
+  owner wants only the words larger. Not yet confirmed on the owner's phone.
+- Open: abbreviations come first too often ("wor" gives WOR, "ma" gives MA; 22 of 415 word beginnings).
 - Done before the roadmap: rebranding and CI; English suggestions and spell checking from the AOSP engine; Gboard-sized emojis; "Keyboard photo" theme; smoother emoji scrolling, key bubble and resizing (build 01f536f, not yet confirmed on a device).
 - Stage 0B done: Typing Lab (Settings > Other > Devtools > Typing Lab) and `tools/scoreboard`, checked in CI.
 - Stage 1A built, not yet confirmed on the owner's phone: keys and key bubble drawn on one surface, touches handled

@@ -297,6 +297,11 @@ no_crash "autocorrect"
 
 browser_test
 
+echo "== Long suggestion"
+# Has to be shown whole, in smaller letters; look at the picture.
+open_keyboard; type_keys "congratulation"; shot suggestion-long; type_keys "%1"
+text=$(field_text); [[ "${text,,}" =~ ^congratulations?\ ?$ ]] && ok "long suggestion: $text" || fail "long suggestion, field has '$text'"
+
 echo "== Swipe typing"
 swipe() { python3 "$HERE/swipe.py" "$@" | adb shell > /dev/null; sleep 3; }
 swiped() { local text; text=$(field_text); [ "$text" = "$1" ] && ok "$2" || fail "$2: the field has '$text' instead of '$1'"; }
@@ -478,7 +483,7 @@ ui | grep 'content-desc="Blur"' > /dev/null && fail "Blur shows without Advanced
 slide Brightness 90; tap_text "Advanced"; sleep 2; slide Blur 40; slide Keys 70; shot photo-adjust-sliders
 tap_text "Apply"; sleep 6; first=$(photo_sum)
 [ -n "$first" ] && ok "Apply saves the photo" || fail "Apply saved nothing"
-try_keyboard photo-keyboard-1
+try_keyboard photo-keyboard-1; type_keys "wor"; shot photo-suggestions
 sh_ input tap $SYMBOLS; sleep 3
 sh_ input motionevent DOWN 646 2050; sleep 2; shot photo-bubble; sh_ input motionevent UP 646 2050; sleep 1
 open_theme; tap_text "Adjust keyboard photo"; sleep 6; shot photo-adjust-again

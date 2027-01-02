@@ -241,6 +241,9 @@
     "background": "var(--surface)",
     "foreground": "var(--on-surface)"
   },
+  "smartbar-candidate-word-text": {
+    "font-size": "17sp"
+  },
   "smartbar-candidate-word-secondary-text": {
     "font-size": "8sp",
     "margin": "0dp 2dp 0dp 0dp"

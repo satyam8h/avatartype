@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): the font weight can be overridden.
+ * Modified by Avatartype (2026): the font weight can be overridden; text can shrink to fit.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.florisboard.lib.snygg.SnyggQueryAttributes
@@ -46,6 +47,7 @@ import org.florisboard.lib.snygg.SnyggStylesheet
  * @param modifier The modifier to be applied to the Text.
  * @param text The text of the element.
  * @param fontWeight Replaces the font weight of the theme if not null.
+ * @param minFontSize If set, text that is too wide gets smaller, down to this size, before it is cut off.
  *
  * @since 0.5.0-alpha01
  *
@@ -59,8 +61,10 @@ fun SnyggText(
     modifier: Modifier = Modifier,
     text: String,
     fontWeight: FontWeight? = null,
+    minFontSize: TextUnit = TextUnit.Unspecified,
 ) {
     ProvideSnyggStyle(elementName, attributes, selector) { style ->
+        val fontSize = style.fontSize()
         Text(
             modifier = modifier
                 .snyggMargin(style)
@@ -70,7 +74,8 @@ fun SnyggText(
                 .snyggPadding(style),
             text = text,
             color = style.foreground(),
-            fontSize = style.fontSize(),
+            fontSize = fontSize,
+            autoSize = if (minFontSize.isSp && fontSize.isSp) ShrinkToWidth(fontSize, minFontSize) else null,
             fontStyle = style.fontStyle(),
             fontWeight = fontWeight ?: style.fontWeight(),
             fontFamily = style.fontFamily(LocalSnyggPreloadedCustomFontFamilies.current),
