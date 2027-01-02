@@ -16,7 +16,7 @@
 #  10. clips can be searched with the letter keys and pasted from the suggestion bar
 #  11. a clip can be named; typing the name or the snippets button inserts it
 #   (after autocorrect) browser: words are suggested in Chrome's address bar and in a search box, addresses stay as typed
-# Usage: run.sh OLD_APK NEW_APK OUT_DIR (ONLY=browser: only the browser part, with the old build as well)
+# Usage: run.sh OLD_APK NEW_APK OUT_DIR (ONLY=browser: only the browser part, with the old build as well; ONLY=bar: only long suggestions)
 set -uo pipefail
 OLD=$1; NEW=$2; OUT=$3; mkdir -p "$OUT"
 PKG=com.avatartype.keyboard.debug
@@ -97,6 +97,15 @@ raise SystemExit(1 if g > r + 40 and g > b + 40 else 0)" && return 0
         echo "NOTE tap $try on the clipboard button was missed"
     done
     fail "the clipboard panel doesn't open"
+}
+
+long_suggestion() {
+    echo "== Long suggestion"
+    # Has to be shown whole, in smaller letters; look at the picture.
+    open_keyboard; type_keys "congratulation"; shot suggestion-long; type_keys "%1"
+    text=$(field_text); [[ "${text,,}" =~ ^congratulations?\ ?$ ]] && ok "long suggestion: $text" || fail "long suggestion, field has '$text'"
+    open_keyboard; type_keys "recommendatio"; shot suggestion-long-2
+    open_keyboard; type_keys "wor"; shot suggestion-short
 }
 
 # Chrome's address bar and search boxes of web pages ask for no suggestions, see SearchFields.
@@ -205,6 +214,10 @@ sleep 45
 
 echo "== Previous build"
 adb install "$OLD" | tail -1
+if [ "${ONLY:-}" = bar ]; then
+    adb install -r "$NEW" | tail -1; open_keyboard; long_suggestion; no_crash "suggestion bar"
+    echo "== $failures failure(s)"; [ "$failures" = 0 ]; exit
+fi
 if [ "${ONLY:-}" = browser ]; then
     open_keyboard; start_browser; open_page; tap_bar; type_keys "recieve"; shot old-browser-bar; type_keys "%1"
     echo "NOTE previous build, suggestion tapped in the address bar: '$(bar_text)'"; stop_browser
@@ -297,10 +310,7 @@ no_crash "autocorrect"
 
 browser_test
 
-echo "== Long suggestion"
-# Has to be shown whole, in smaller letters; look at the picture.
-open_keyboard; type_keys "congratulation"; shot suggestion-long; type_keys "%1"
-text=$(field_text); [[ "${text,,}" =~ ^congratulations?\ ?$ ]] && ok "long suggestion: $text" || fail "long suggestion, field has '$text'"
+long_suggestion
 
 echo "== Swipe typing"
 swipe() { python3 "$HERE/swipe.py" "$@" | adb shell > /dev/null; sleep 3; }

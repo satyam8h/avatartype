@@ -43,9 +43,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.PointerEventTimeoutCancellationException
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -77,6 +79,16 @@ private const val MinRemoveDelay = 700L
 
 /** A word that is too long for its place gets smaller, down to this size. Only then it is cut off. */
 private val MinWordSize = 12.sp
+
+/** How far a long word may reach into the empty space the theme leaves on each side of it (8dp and more). */
+private val ExtraWordSpace = 6.dp
+
+private fun Modifier.widerBy(extra: Dp) = layout { measurable, constraints ->
+    val side = extra.roundToPx()
+    val width = constraints.maxWidth
+    val placeable = measurable.measure(constraints.copy(minWidth = width + 2 * side, maxWidth = width + 2 * side))
+    layout(width, placeable.height) { placeable.place(-side, 0) }
+}
 
 @Composable
 fun CandidatesRow(modifier: Modifier = Modifier) {
@@ -243,7 +255,7 @@ private fun CandidateItem(
             }
         }
         SnyggColumn(
-            modifier = if (isFullWidth) Modifier.weight(1f) else Modifier,
+            modifier = if (isFullWidth) Modifier.weight(1f).widerBy(ExtraWordSpace) else Modifier,
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
