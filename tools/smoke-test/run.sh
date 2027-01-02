@@ -121,6 +121,8 @@ tap_box() { sh_ input tap 400 400; wait_for "mInputShown=true" dumpsys input_met
 start_browser() {
     sh_ pm path $CHROME | grep package > /dev/null || { fail "no Chrome on this phone"; return 1; }
     sh_ am set-debug-app --persistent $CHROME
+    # Or Chrome asks about notifications, on top of the page.
+    sh_ pm grant $CHROME android.permission.POST_NOTIFICATIONS
     sh_ "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line"
     (cd "$HERE/web" && exec python3 -m http.server 8123 --bind 127.0.0.1 > /dev/null 2>&1) & web_server=$!
     adb reverse tcp:8123 tcp:8123 > /dev/null
@@ -129,16 +131,17 @@ stop_browser() { kill "$web_server"; sh_ am force-stop $CHROME; sh_ am clear-deb
 browser_test() {
     echo "== Browser"
     start_browser || return
+    # Not "recieve": the autocorrect test has taught the keyboard to leave that alone.
     in_bar()  { local t; t=$(bar_text);  [ "$t" = "$1" ] && ok "address bar: $2" || fail "address bar: $2, it has '$t' instead of '$1'"; }
     # Chrome may have added a completion of its own behind what was typed.
     bar_starts() { local t; t=$(bar_text); [[ "$t" == "$1"* ]] && ok "address bar: $2 ('$t')" || fail "address bar: $2, it has '$t' instead of '$1...'"; }
     in_page() { local t; t=$(page_text); [ "$t" = "$1" ] && ok "search box: $2" || fail "search box: $2, it has '$t' instead of '$1'"; }
-    open_page; tap_bar; shot browser-bar; type_keys "recieve"; shot browser-bar-typed
-    type_keys "%1"; in_bar "receive" "a suggestion can be picked"; shot browser-bar-picked
-    type_keys "letter"; bar_starts "receive letter" "the next word gets its space"
+    open_page; tap_bar; shot browser-bar; type_keys "goverment"; shot browser-bar-typed
+    type_keys "%1"; in_bar "government" "a suggestion can be picked"; shot browser-bar-picked
+    type_keys "letter"; bar_starts "government letter" "the next word gets its space"
     open_page; tap_bar; type_keys "kya_kar_"; shot browser-bar-next; type_keys "%1"
     [[ "$(bar_text)" =~ ^kya\ kar\ (raha|rahe|rahi)(\ .*)?$ ]] && ok "address bar: next word" || fail "address bar: no next word, it has '$(bar_text)'"
-    open_page; tap_bar; type_keys "recieve_"; in_bar "recieve " "nothing is corrected"
+    open_page; tap_bar; type_keys "goverment_"; in_bar "goverment " "nothing is corrected"
     open_page; tap_bar; type_keys "flipkart.co"; shot browser-bar-address; in_bar "flipkart.co" "an address stays as typed"
     # Chrome completes "localhost" by itself, because it was opened before. Typing and deleting must not mix that up.
     open_page; tap_bar; type_keys "local"; shot browser-bar-completed; echo "NOTE Chrome completes: '$(bar_text)'"
@@ -148,10 +151,10 @@ browser_test() {
     open_page; tap_bar; type_keys "loca"; type_keys "%1"; shot browser-bar-completed-picked
     type_keys "zq"; in_bar "local zq" "picking over a completion and typing on"
     open_page; tap_bar; type_keys "thequickbrownfoxjumpsoverthelazydog"; in_bar "thequickbrownfoxjumpsoverthelazydog" "no letter lost"
-    open_page; tap_box; shot browser-box; type_keys "recieve"; shot browser-box-typed
-    type_keys "%1"; in_page "receive" "a suggestion can be picked"; shot browser-box-picked
-    type_keys "letter_"; in_page "receive letter " "the next word gets its space"
-    open_page; tap_box; type_keys "lekin_recieve_flipkart.com"; shot browser-box-address; in_page "lekin recieve flipkart.com" "nothing is corrected"
+    open_page; tap_box; shot browser-box; type_keys "goverment"; shot browser-box-typed
+    type_keys "%1"; in_page "government" "a suggestion can be picked"; shot browser-box-picked
+    type_keys "letter_"; in_page "government letter " "the next word gets its space"
+    open_page; tap_box; type_keys "lekin_goverment_flipkart.com"; shot browser-box-address; in_page "lekin goverment flipkart.com" "nothing is corrected"
     stop_browser; no_crash "browser"
 }
 
