@@ -233,7 +233,7 @@ class NlpManager(context: Context) {
                 emojiSuggestions.isNotEmpty() && prefs.emoji.suggestionType.get().prefix.isNotEmpty() -> {
                     emptyList()
                 }
-                content.composingText.isBlank() && !isNextWordWanted() -> {
+                content.composingText.isBlank() && !isNextWordWanted(content) || editorInstance.isInAddress(content) -> {
                     emptyList()
                 }
                 else -> {
@@ -324,9 +324,14 @@ class NlpManager(context: Context) {
     suspend fun forgetLearnedWords() = latinProvider.forgetLearnedWords()
 
     /** Whether next words may be suggested here: not for passwords, numbers, addresses and the like. */
-    private fun isNextWordWanted(): Boolean {
+    private fun isNextWordWanted(content: EditorContent): Boolean {
         val state = keyboardManager.activeState
-        return prefs.suggestion.nextWordEnabled.get() && state.isComposingEnabled && state.keyVariation == KeyVariation.NORMAL
+        return prefs.suggestion.nextWordEnabled.get() && state.isComposingEnabled && when (state.keyVariation) {
+            KeyVariation.NORMAL -> true
+            // The address bar of a browser is a search as well, as long as no address is in it.
+            KeyVariation.URI -> !editorInstance.isInAddress(content)
+            else -> false
+        }
     }
 
     /** Avatartype: whether words can be swiped in the language that is being typed. */
@@ -396,7 +401,7 @@ class NlpManager(context: Context) {
                     activeCandidates.isNotEmpty() || NlpInlineAutofill.suggestions.value.isNotEmpty() -> false
                     // Nothing to suggest just now: don't flip to the toolbar in the middle of a sentence.
                     content.composingText.isNotBlank() -> wasExpanded
-                    isNextWordWanted() && content.textBeforeSelection.isNotBlank() -> wasExpanded
+                    isNextWordWanted(content) && content.textBeforeSelection.isNotBlank() -> wasExpanded
                     else -> true
                 }
                 // This is saved to storage, so only when it changes, not on every letter.

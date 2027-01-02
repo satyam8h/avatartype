@@ -15,7 +15,8 @@
 #   (after Hindi script) voice typing: a voice pack can be measured, a recording becomes text (needs voice/, see android.yml)
 #  10. clips can be searched with the letter keys and pasted from the suggestion bar
 #  11. a clip can be named; typing the name or the snippets button inserts it
-# Usage: run.sh OLD_APK NEW_APK OUT_DIR
+#   (after autocorrect) browser: words are suggested in Chrome's address bar and in a search box, addresses stay as typed
+# Usage: run.sh OLD_APK NEW_APK OUT_DIR (ONLY=browser: only the browser part, with the old build as well)
 set -uo pipefail
 OLD=$1; NEW=$2; OUT=$3; mkdir -p "$OUT"
 PKG=com.avatartype.keyboard.debug
@@ -98,6 +99,56 @@ raise SystemExit(1 if g > r + 40 and g > b + 40 else 0)" && return 0
     fail "the clipboard panel doesn't open"
 }
 
+# Chrome's address bar and search boxes of web pages ask for no suggestions, see SearchFields.
+CHROME=com.android.chrome
+open_page() {
+    sh_ am force-stop $CHROME; sleep 1; use_our_keyboard
+    sh_ am start -a android.intent.action.VIEW -d http://localhost:8123/ -p $CHROME > /dev/null; sleep 12
+}
+# The text of the address bar, or of the search box in the page (the last field on the screen).
+bar_text()  { ui | grep -o '<node[^>]*resource-id="com.android.chrome:id/url_bar"[^>]*>' | head -1 | sed 's/.* text="\([^"]*\)".*/\1/'; }
+page_text() { ui | grep -o '<node[^>]*class="android.widget.EditText"[^>]*>' | grep -v url_bar | tail -1 | sed 's/.* text="\([^"]*\)".*/\1/'; }
+tap_bar() {
+    local b; b=$(ui | grep -o '<node[^>]*resource-id="com.android.chrome:id/url_bar"[^>]*>' | head -1 | sed 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/')
+    [ -n "$b" ] || { fail "no address bar on the screen"; return 1; }
+    set -- $b; sh_ input tap $((($1 + $3) / 2)) $((($2 + $4) / 2)) > /dev/null
+    wait_for "mInputShown=true" dumpsys input_method; sleep 6
+}
+tap_box() { sh_ input tap 400 400; wait_for "mInputShown=true" dumpsys input_method; sleep 6; }
+start_browser() {
+    sh_ pm path $CHROME | grep package > /dev/null || { fail "no Chrome on this phone"; return 1; }
+    sh_ am set-debug-app --persistent $CHROME
+    sh_ "echo 'chrome --disable-fre --no-default-browser-check --no-first-run' > /data/local/tmp/chrome-command-line; chmod 644 /data/local/tmp/chrome-command-line"
+    (cd "$HERE/web" && exec python3 -m http.server 8123 --bind 127.0.0.1 > /dev/null 2>&1) & web_server=$!
+    adb reverse tcp:8123 tcp:8123 > /dev/null
+}
+stop_browser() { kill "$web_server"; sh_ am force-stop $CHROME; sh_ am clear-debug-app; }
+browser_test() {
+    echo "== Browser"
+    start_browser || return
+    in_bar()  { local t; t=$(bar_text);  [ "$t" = "$1" ] && ok "address bar: $2" || fail "address bar: $2, it has '$t' instead of '$1'"; }
+    in_page() { local t; t=$(page_text); [ "$t" = "$1" ] && ok "search box: $2" || fail "search box: $2, it has '$t' instead of '$1'"; }
+    open_page; tap_bar; shot browser-bar; type_keys "recieve"; shot browser-bar-typed
+    type_keys "%1"; in_bar "receive" "a suggestion can be picked"; shot browser-bar-picked
+    type_keys "letter"; in_bar "receive letter" "the next word gets its space"
+    open_page; tap_bar; type_keys "kya_kar_"; shot browser-bar-next; type_keys "%1"
+    [[ "$(bar_text)" =~ ^kya\ kar\ (raha|rahe|rahi)$ ]] && ok "address bar: next word" || fail "address bar: no next word, it has '$(bar_text)'"
+    open_page; tap_bar; type_keys "recieve_"; in_bar "recieve " "nothing is corrected"
+    open_page; tap_bar; type_keys "flipkart.co"; shot browser-bar-address; in_bar "flipkart.co" "an address stays as typed"
+    # Chrome completes "localhost" by itself, because it was opened before. Typing and deleting must not mix that up.
+    open_page; tap_bar; type_keys "local"; shot browser-bar-completed; echo "NOTE Chrome completes: '$(bar_text)'"
+    type_keys "ity"; in_bar "locality" "typing over the completion of Chrome"
+    open_page; tap_bar; type_keys "local<<"; in_bar "loc" "deleting after a completion"
+    open_page; tap_bar; type_keys "loca"; type_keys "%1"; picked=$(bar_text); shot browser-bar-completed-picked
+    [[ "$picked" =~ ^loca[a-z]*$ ]] && ok "address bar: picking over a completion: $picked" || fail "address bar: picking over a completion gives '$picked'"
+    open_page; tap_bar; type_keys "thequickbrownfoxjumpsoverthelazydog"; in_bar "thequickbrownfoxjumpsoverthelazydog" "no letter lost"
+    open_page; tap_box; shot browser-box; type_keys "recieve"; shot browser-box-typed
+    type_keys "%1"; in_page "receive" "a suggestion can be picked"; shot browser-box-picked
+    type_keys "letter_"; in_page "receive letter " "the next word gets its space"
+    open_page; tap_box; type_keys "lekin_recieve_flipkart.com"; shot browser-box-address; in_page "lekin recieve flipkart.com" "nothing is corrected"
+    stop_browser; no_crash "browser"
+}
+
 # Pictures of the keyboard in different states, to compare builds. Ends with an empty field and lower case letters.
 SHIFT="85 2050"; SYMBOLS="88 2198"; KEY_P="1026 1755"; BACKSPACE="990 2050"
 looks() {
@@ -145,6 +196,13 @@ sleep 45
 
 echo "== Previous build"
 adb install "$OLD" | tail -1
+if [ "${ONLY:-}" = browser ]; then
+    open_keyboard; start_browser; open_page; tap_bar; type_keys "recieve"; shot old-browser-bar; type_keys "%1"
+    echo "NOTE previous build, suggestion tapped in the address bar: '$(bar_text)'"; stop_browser
+    adb logcat -c; adb install -r "$NEW" | tail -1; open_keyboard
+    browser_test
+    echo "== $failures failure(s)"; [ "$failures" = 0 ]; exit
+fi
 open_keyboard; shot old-keyboard; looks old
 type_keys "teh"; echo "previous build typed: $(field_text)"
 for _ in 1 2 3; do measure "previous build"; done; shot old-typed
@@ -227,6 +285,8 @@ type_keys "_please_send_the_documemt_"; expect "please send the document " "fast
 type_keys "kal^raha_"; expect "kal raha " "a tap just above the space bar is a space"
 [ "$(sh_ settings get secure default_input_method)" = "$IME" ] || fail "autocorrect was tested with another keyboard"
 no_crash "autocorrect"
+
+browser_test
 
 echo "== Swipe typing"
 swipe() { python3 "$HERE/swipe.py" "$@" | adb shell > /dev/null; sleep 3; }

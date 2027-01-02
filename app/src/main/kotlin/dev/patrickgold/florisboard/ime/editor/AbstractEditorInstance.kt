@@ -3,7 +3,8 @@
  *
  * Modified by Avatartype (2026): reading the expected text no longer needs a blocking coroutine;
  * subclasses are told when the app reports the text;
- * text before the cursor can be replaced; a replaced word no longer upsets fast typing.
+ * text before the cursor can be replaced; a replaced word no longer upsets fast typing;
+ * words are composed in searches and address bars (SearchFields).
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -300,7 +301,7 @@ abstract class AbstractEditorInstance(context: Context) {
     abstract fun determineComposer(composerName: ExtensionComponentName): Composer
 
     protected open fun shouldDetermineComposingRegion(editorInfo: FlorisEditorInfo): Boolean {
-        return editorInfo.isRichInputEditor && !editorInfo.inputAttributes.flagTextNoSuggestions
+        return editorInfo.isRichInputEditor && SearchFields.areSuggestionsAllowed(editorInfo)
     }
 
     private suspend fun determineLocalComposing(

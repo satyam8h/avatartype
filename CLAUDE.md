@@ -121,6 +121,14 @@ privacy. The plan and to-do list are in `docs/PLAN.md`. Keep it updated when wor
 - No corrections in single-line fields that don't ask for them, inside addresses, or for words typed with a capital in
   the middle of a sentence.
 
+## Fields that ask for no suggestions
+
+- `SearchFields` decides. Browsers put the flag on their address bar and on page fields with autocomplete off (Google's search
+  box): words are offered there, but nothing is corrected, learned, turned into Hindi or given a space by itself.
+  Elsewhere the flag is obeyed. In the middle of an address ("www.flipk") nothing is suggested.
+- Chrome completes addresses by itself while typing; the browser part of the emulator test (`[browser]` runs only that)
+  checks that this doesn't mix up letters.
+
 ## Hindi script
 
 - `HindiScript` converts, `HindiTyping` keeps it loaded and remembers picks. It uses the path of autocorrect: space, punctuation, a

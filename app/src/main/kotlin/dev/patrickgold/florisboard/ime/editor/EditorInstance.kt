@@ -1,7 +1,8 @@
 /*
  * Copyright (C) 2021-2025 The FlorisBoard Contributors
  *
- * Modified by Avatartype (2026): no suggestions in fields that ask for none (TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+ * Modified by Avatartype (2026): no suggestions in fields that ask for none (TYPE_TEXT_FLAG_NO_SUGGESTIONS), except
+ * searches and address bars (SearchFields);
  * words the user has typed are passed on for learning;
  * autocorrection with undo;
  * long pastes are sent in pieces, never with a space in front; Copy and Cut ask the app itself first;
@@ -196,7 +197,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
             else -> activeState.keyVariation != KeyVariation.PASSWORD &&
                 prefs.suggestion.enabled.get() &&
                 // Avatartype: respect fields that ask for no suggestions (terminals, code editors, ...)
-                !editorInfo.inputAttributes.flagTextNoSuggestions
+                SearchFields.areSuggestionsAllowed(editorInfo)
         }
         activeState.isIncognitoMode = when (prefs.suggestion.incognitoMode.get()) {
             IncognitoMode.FORCE_OFF -> false
@@ -229,18 +230,22 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
         isLearningAllowed = prefs.suggestion.learnWords.get() && !activeState.isIncognitoMode &&
                 // Not in fields for passwords, numbers, addresses, codes, ...
                 activeState.isComposingEnabled && activeState.keyVariation == KeyVariation.NORMAL &&
-                !activeInfo.isRawInputEditor
+                !activeInfo.isRawInputEditor && !activeInfo.inputAttributes.flagTextNoSuggestions
         typedText.onFieldOpened(isLearningAllowed)
         val attributes = activeInfo.inputAttributes
         codeModeFlow.value = prefs.keyboard.codeMode.get() && CodeApps.isCodeApp(activeInfo.packageName)
         isHindiAllowed = !isCodeMode && activeState.isComposingEnabled && activeState.keyVariation == KeyVariation.NORMAL &&
-            !activeInfo.isRawInputEditor
+            !activeInfo.isRawInputEditor && !attributes.flagTextNoSuggestions
         // A single line that doesn't ask for corrections is a name, a search or something like that.
         isAutocorrectAllowed = !isCodeMode && activeState.isComposingEnabled && activeState.keyVariation == KeyVariation.NORMAL &&
-            !activeInfo.isRawInputEditor &&
+            !activeInfo.isRawInputEditor && !attributes.flagTextNoSuggestions &&
             (attributes.flagTextAutoCorrect || attributes.flagTextMultiLine || attributes.flagTextImeMultiLine)
         taps.clear()
     }
+
+    /** Whether the cursor is in the middle of a web address, where words would only be in the way. */
+    fun isInAddress(content: EditorContent): Boolean =
+        SearchFields.canHoldAddress(activeInfo) && SearchFields.endsInAddress(content.textBeforeSelection)
 
     override fun onContentReported() {
         reportText(typedLength = 0)
@@ -301,7 +306,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     private fun shouldInsertAutoSpaceBefore(text: String): Boolean {
         if (!prefs.correction.autoSpacePunctuation.get() || isCodeMode || text.isEmpty()) return false
         if (activeInfo.isRawInputEditor) return false
-        if (activeState.keyVariation != KeyVariation.NORMAL) return false
+        if (activeState.keyVariation != KeyVariation.NORMAL || activeInfo.inputAttributes.flagTextNoSuggestions) return false
 
         val punctuationRule = nlpManager.getActivePunctuationRule()
         val textBefore = activeContent.getTextBeforeCursor(1)
@@ -312,7 +317,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
     private fun shouldInsertAutoSpaceAfter(text: String): Boolean {
         if (!prefs.correction.autoSpacePunctuation.get() || isCodeMode || text.isEmpty()) return false
         if (activeInfo.isRawInputEditor) return false
-        if (activeState.keyVariation != KeyVariation.NORMAL) return false
+        if (activeState.keyVariation != KeyVariation.NORMAL || activeInfo.inputAttributes.flagTextNoSuggestions) return false
 
         val punctuationRule = nlpManager.getActivePunctuationRule()
         val content = activeContent
@@ -791,6 +796,7 @@ class EditorInstance(context: Context) : AbstractEditorInstance(context) {
          val content = activeContent
          val selection = content.selection
          if (!(isActive || forceActive) || selection.isNotValid || selection.start <= 0 || text.isEmpty()) return false
+         if (isInAddress(content)) return false
          val textBefore = content.getTextBeforeCursor(1)
          val punctuationRule = nlpManager.getActivePunctuationRule()
          if (!subtypeManager.activeSubtype.primaryLocale.supportsAutoSpace) return false;
